@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mots Croisés – Générateur par Thème</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#476973;--orange:#EE9249;--dark:#5A1743;--light:#FBF3EA;
+  --ok:#4CAF50;--err:#e53935;--hint:#FFD54F;--purple:#7C3AED;--red:#DC2626;
+}
+body{font-family:Verdana,sans-serif;background:var(--light);min-height:100vh;color:var(--dark)}
+.screen{display:none;flex-direction:column;min-height:100vh}
+.screen.active{display:flex}
+
+/* ── ACCUEIL ── */
+#s-home{
+  background:linear-gradient(150deg,var(--dark) 0%,#3a1030 55%,var(--teal) 100%);
+  align-items:center;padding-bottom:30px;overflow-y:auto
+}
+.home-hero{text-align:center;padding:36px 20px 10px}
+.home-hero h1{font-size:2.6em;color:var(--teal);text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.home-hero h1 span{color:var(--orange)}
+.home-hero p{color:rgba(255,255,255,.7);margin-top:8px;font-size:1.05em}
+/* Groupes thématiques */
+.group-block{width:100%;max-width:980px;padding:8px 24px 4px}
+.group-label{
+  display:flex;align-items:center;gap:10px;
+  color:#fff;font-size:1em;font-weight:700;
+  padding:8px 0 10px;border-bottom:2px solid rgba(255,255,255,.15);
+  margin-bottom:14px
+}
+.group-label .gl-badge{
+  padding:3px 12px;border-radius:20px;font-size:.78em;font-weight:700;color:#fff
+}
+.themes-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:16px;margin-bottom:8px
+}
+.t-card{
+  background:#fff;border-radius:16px;padding:22px 16px;text-align:center;
+  cursor:pointer;transition:transform .2s,box-shadow .2s;
+  box-shadow:0 4px 18px rgba(0,0,0,.22);border-top:5px solid var(--teal)
+}
+.t-card:hover{transform:translateY(-5px);box-shadow:0 10px 28px rgba(0,0,0,.3)}
+.t-card .t-ico{font-size:2.3em;margin-bottom:8px;display:block}
+.t-card h3{font-size:1em;margin-bottom:5px}
+.t-card p{font-size:.8em;color:#777;line-height:1.35}
+.t-badge{
+  display:inline-block;margin-top:10px;padding:3px 12px;
+  border-radius:20px;font-size:.72em;font-weight:700;color:#fff
+}
+.home-foot{color:rgba(255,255,255,.3);font-size:.78em;padding:14px;text-align:center}
+
+/* ── JEU ── */
+#s-game{background:var(--light)}
+.g-header{
+  background:var(--dark);color:#fff;padding:12px 18px;
+  display:flex;align-items:center;gap:14px;flex-shrink:0
+}
+.btn-back{background:none;border:none;color:#fff;font-size:1.6em;cursor:pointer;line-height:1}
+.g-titles{flex:1}
+.g-titles h2{font-size:1.05em;color:var(--teal);line-height:1.2}
+.g-titles small{font-size:.82em;opacity:.6}
+.g-stats{display:flex;gap:18px}
+.stat{text-align:center;font-size:.78em;line-height:1.1}
+.stat strong{display:block;font-size:1.25em;color:var(--orange)}
+
+.clue-bar{
+  background:var(--teal);color:#fff;padding:8px 16px;
+  font-size:.88em;display:flex;align-items:center;gap:8px;min-height:38px;flex-shrink:0
+}
+.clue-dir{
+  background:rgba(255,255,255,.25);padding:2px 9px;border-radius:12px;
+  font-size:.8em;font-weight:700;white-space:nowrap
+}
+
+.g-body{display:flex;flex:1;overflow:hidden;min-height:0}
+.crossword-wrap{
+  flex:1;padding:18px;overflow:auto;
+  display:flex;flex-direction:column;align-items:center;gap:10px
+}
+#cw-grid{display:inline-block;border:3px solid var(--dark);background:#333;flex-shrink:0}
+#cw-grid.hidden{display:none}
+.g-row{display:flex}
+/* Toutes les cellules de lettre ont TOUJOURS un fond blanc — jamais de fond sombre */
+.g-cell{width:34px;height:34px;position:relative;border:1px solid #555;flex-shrink:0;background:#fff}
+.g-cell.black{background:#252525;border-color:#555}
+/* Cellules blanches normales */
+.g-cell.white{border:1px solid #ccc;cursor:pointer}
+/* Mot sélectionné : fond bleu très clair */
+.g-cell.w-active{background:#dff6f4;border-color:#80cbc4}
+/* Cellule active (curseur) : fond blanc + contour teal épais, lettre toujours visible */
+.g-cell.c-active{background:#fff;outline:3px solid var(--teal);outline-offset:-3px;border-color:var(--teal);z-index:2}
+/* États de vérification */
+.g-cell.ok{background:#c8e6c9;border-color:#81c784}
+.g-cell.err{background:#ffcdd2;border-color:#e57373}
+.g-cell.hint-c{background:#fff9c4;border-color:#ffd54f}
+/* Correction complète : fond lavande, lettre en violet — différent du joueur */
+.g-cell.corrected{background:#ede9fe;border-color:#a78bfa}
+.g-cell.corrected .cell-inp{color:#6d28d9}
+.cell-num{
+  position:absolute;top:1px;left:2px;font-size:8.5px;font-weight:700;
+  color:var(--dark);line-height:1;pointer-events:none;z-index:3
+}
+.cell-inp{
+  width:100%;height:100%;border:none;background:transparent;
+  text-align:center;font-size:15px;font-weight:700;color:var(--dark);
+  text-transform:uppercase;outline:none;cursor:pointer;
+  caret-color:var(--teal);padding:0;position:relative;z-index:1
+}
+
+/* clues panel */
+.clues-panel{
+  width:270px;background:#fff;border-left:2px solid #ddd;
+  overflow-y:auto;padding:14px;flex-shrink:0
+}
+.cp-section{margin-bottom:18px}
+.cp-section h4{
+  font-size:.9em;color:#fff;padding:7px 12px;border-radius:8px;
+  margin-bottom:8px;background:var(--teal)
+}
+.cp-section.vert h4{background:var(--orange)}
+.c-item{
+  display:flex;gap:7px;padding:5px 8px;border-radius:7px;cursor:pointer;
+  font-size:.82em;line-height:1.35;margin-bottom:3px;transition:background .12s
+}
+.c-item:hover{background:#f0f0f0}
+.c-item.active{background:#e0f7f5}
+.c-item.done{color:var(--ok);text-decoration:line-through;opacity:.7}
+.c-num{font-weight:700;color:var(--teal);min-width:18px}
+.c-item.vert .c-num{color:var(--orange)}
+
+/* controls */
+.g-controls{
+  background:#fff;border-top:2px solid #e0e0e0;padding:11px 16px;
+  display:flex;gap:9px;justify-content:center;flex-wrap:wrap;flex-shrink:0
+}
+.btn{
+  padding:9px 18px;border:none;border-radius:22px;font-size:.88em;
+  font-weight:700;cursor:pointer;transition:transform .1s,box-shadow .1s
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.btn:active{transform:none}
+.btn-teal{background:var(--teal);color:#fff}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-outline{background:#fff;color:var(--dark);border:2px solid #ccc}
+.btn-hint{background:var(--hint);color:var(--dark)}
+.btn-clues{display:none;background:var(--orange);color:#fff}
+
+/* loading */
+.loading{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:14px;padding:60px;color:#666
+}
+.spinner{
+  width:42px;height:42px;border:4px solid #ddd;
+  border-top-color:var(--teal);border-radius:50%;animation:spin .8s linear infinite
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* modal */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);
+  z-index:200;align-items:center;justify-content:center
+}
+.overlay.on{display:flex}
+.modal{
+  background:#fff;border-radius:22px;padding:40px;max-width:400px;
+  width:92%;text-align:center;animation:mIn .28s ease
+}
+@keyframes mIn{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.modal .big{font-size:4em;margin-bottom:12px}
+.modal h2{font-size:1.9em;color:var(--teal);margin-bottom:8px}
+.modal p{color:#777;margin-bottom:24px;line-height:1.5}
+.modal-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* theme selector on game over */
+.theme-btn-wrap{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+
+/* Responsive */
+@media(max-width:640px){
+  .clues-panel{display:none}
+  .clues-panel.mobile-on{
+    display:block;width:100%;border-left:none;
+    border-top:2px solid #ddd;max-height:220px;overflow-y:auto
+  }
+  .btn-clues{display:inline-block}
+  .g-cell{width:28px;height:28px}
+  .cell-inp{font-size:13px}
+  .cell-num{font-size:7px}
+  .home-hero h1{font-size:2em}
+  .themes-grid{grid-template-columns:repeat(2,1fr);padding:15px;gap:12px}
+  .t-card{padding:16px 12px}
+  .t-card .t-ico{font-size:2em}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ ACCUEIL ═══════════════════════ -->
+<div id="s-home" class="screen active">
+  <div class="home-hero">
+    <h1>🔤 Mots <span>Croisés</span></h1>
+    <p>Générateur de grilles par thème · Jeux Numériques</p>
+  </div>
+  <!-- Groupe Loiret -->
+  <div class="group-block">
+    <div class="group-label">
+      🗺️ Thèmes Loiret
+      <span class="gl-badge" style="background:#EE9249">4 thèmes</span>
+    </div>
+    <div class="themes-grid" id="grid-loiret"></div>
+  </div>
+  <!-- Groupe Numérique -->
+  <div class="group-block" style="margin-top:8px">
+    <div class="group-label">
+      💻 Thèmes Numériques
+      <span class="gl-badge" style="background:#476973">4 thèmes</span>
+    </div>
+    <div class="themes-grid" id="grid-numerique"></div>
+  </div>
+  <div class="home-foot">DTBmax · Jeux Éducatifs</div>
+</div>
+
+<!-- ═══════════════════════ JEU ═══════════════════════════ -->
+<div id="s-game" class="screen">
+  <div class="g-header">
+    <button class="btn-back" onclick="goHome()">←</button>
+    <div class="g-titles">
+      <h2 id="g-theme-title">Mots Croisés</h2>
+      <small id="g-theme-sub"></small>
+    </div>
+    <div class="g-stats">
+      <div class="stat">⏱<strong id="timer">0:00</strong></div>
+      <div class="stat">✓<strong id="sc">0/0</strong></div>
+    </div>
+  </div>
+
+  <div class="clue-bar" id="clue-bar">
+    <span style="opacity:.7">Cliquez sur un mot pour commencer…</span>
+  </div>
+  <!-- Barre d'aide contextuelle -->
+  <div id="help-bar" style="background:#fff7ed;border-bottom:1px solid #ffe0b2;padding:6px 14px;font-size:.78em;color:#b45309;display:flex;gap:16px;flex-shrink:0;flex-wrap:wrap;">
+    <span>🖱 <b>Clic</b> = sélectionner</span>
+    <span>⌨ <b>Tapez</b> la lettre directement</span>
+    <span>⬅ <b>Retour</b> = effacer</span>
+    <span>↵ <b>Entrée</b> = changer de sens</span>
+    <span>⇥ <b>Tab</b> = mot suivant</span>
+    <button onclick="document.getElementById('help-bar').style.display='none'" style="margin-left:auto;border:none;background:none;cursor:pointer;color:#b45309;font-size:1.1em">✕</button>
+  </div>
+
+  <div class="g-body">
+    <div class="crossword-wrap" id="cw-wrap">
+      <div class="loading" id="loading"><div class="spinner"></div><p>Génération de la grille…</p></div>
+      <div id="cw-grid" class="hidden"></div>
+    </div>
+    <div class="clues-panel" id="clues-panel">
+      <div class="cp-section horiz">
+        <h4>→ Horizontalement</h4>
+        <div id="cl-h"></div>
+      </div>
+      <div class="cp-section vert">
+        <h4>↓ Verticalement</h4>
+        <div id="cl-v"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g-controls">
+    <button class="btn btn-clues" onclick="toggleCluesPanel()">📋 Indices</button>
+    <button class="btn btn-hint" onclick="revealLetter()">💡 Indice</button>
+    <button class="btn btn-teal" onclick="checkAll()">✓ Vérifier</button>
+    <button class="btn btn-orange" onclick="newGame()">🔄 Nouvelle grille</button>
+    <button class="btn" style="background:#7C3AED;color:#fff" onclick="askRevealAll()">👁 Correction</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MODAL CORRECTION ═════════════ -->
+<div class="overlay" id="correct-overlay">
+  <div class="modal">
+    <div class="big">🔍</div>
+    <h2 style="color:#7C3AED">Voir la correction ?</h2>
+    <p>Toutes les cases non trouvées seront révélées en <span style="color:#6d28d9;font-weight:700">violet</span>.<br>
+    Le chrono s'arrête et la grille ne sera pas comptée comme réussie.</p>
+    <div class="modal-btns">
+      <button class="btn" style="background:#7C3AED;color:#fff" onclick="revealAll()">👁 Oui, afficher la correction</button>
+      <button class="btn btn-outline" onclick="document.getElementById('correct-overlay').classList.remove('on')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ MODAL VICTOIRE ════════════════ -->
+<div class="overlay" id="win-overlay">
+  <div class="modal">
+    <div class="big">🎉</div>
+    <h2>Bravo !</h2>
+    <p id="win-msg">Grille complétée !</p>
+    <div class="modal-btns">
+      <button class="btn btn-teal" onclick="newGame();closeOverlay()">🔄 Rejouer</button>
+      <button class="btn btn-outline" onclick="closeOverlay();goHome()">🏠 Accueil</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  DONNÉES DES THÈMES  (groupe + thème)
+// ══════════════════════════════════════════════════════════
+const THEMES = {
+
+  // ─────────── GROUPE LOIRET ───────────
+  loiret:{
+    group:"loiret", name:"Patrimoine & Nature", icon:"🏰",
+    desc:"Villes, paysages et faune du Loiret", color:"#D76F30",
+    words:[
+      {w:"ORLEANS",     cl:"Préfecture du Loiret, ville de Jeanne d'Arc"},
+      {w:"LOIRE",       cl:"Fleuve classé au patrimoine mondial de l'UNESCO"},
+      {w:"SOLOGNE",     cl:"Région naturelle et forestière du sud du Loiret"},
+      {w:"MONTARGIS",   cl:"Sous-préfecture, ville du Gâtinais"},
+      {w:"GIEN",        cl:"Ville célèbre pour sa faïence depuis le XIXe siècle"},
+      {w:"BEAUCE",      cl:"Grande plaine agricole du nord du Loiret"},
+      {w:"OLIVET",      cl:"Commune touristique du val de Loire"},
+      {w:"CHATEAU",     cl:"Monument historique des bords de Loire"},
+      {w:"PATRIMOINE",  cl:"Héritage culturel et historique protégé"},
+      {w:"SANGLIER",    cl:"Animal sauvage typique des forêts de Sologne"},
+      {w:"ETANG",       cl:"Plan d'eau typique du paysage solognot"},
+      {w:"FORET",       cl:"Massif boisé riche en biodiversité"},
+      {w:"VELO",        cl:"Mode de déplacement sur la Loire à Vélo"},
+      {w:"CERF",        cl:"Grand cervidé des forêts de Sologne"},
+    ]
+  },
+
+  gastronomie:{
+    group:"loiret", name:"Gastronomie du Loiret", icon:"🍽️",
+    desc:"Saveurs et spécialités culinaires du Loiret", color:"#B2571F",
+    words:[
+      {w:"VINAIGRE",    cl:"Condiment célèbre fabriqué à Orléans depuis le Moyen Âge"},
+      {w:"COTIGNAC",    cl:"Pâte de coing, spécialité emblématique d'Orléans"},
+      {w:"ASPERGE",     cl:"Légume délicat cultivé en Val de Loire"},
+      {w:"TARTE",       cl:"Pâtisserie plate garnie de fruits ou de crème"},
+      {w:"FROMAGE",     cl:"Produit laitier affiné, riche en saveurs"},
+      {w:"MIEL",        cl:"Produit sucré récolté par les abeilles du Gâtinais"},
+      {w:"GIBIER",      cl:"Viande d'animaux sauvages chassés en Sologne"},
+      {w:"CHAMPIGNON",  cl:"Cryptogame comestible des sous-bois solognots"},
+      {w:"PINTADE",     cl:"Volaille très appréciée sur les tables de Sologne"},
+      {w:"CARPE",       cl:"Poisson des nombreux étangs de Sologne"},
+      {w:"SAFRAN",      cl:"Épice précieuse cultivée dans le Gâtinais depuis des siècles"},
+      {w:"RECETTE",     cl:"Liste d'ingrédients et d'étapes culinaires"},
+      {w:"CONFITURE",   cl:"Préparation de fruits cuits avec du sucre"},
+      {w:"GIBIER",      cl:"Viande sauvage emblématique de la cuisine solognote"},
+    ]
+  },
+
+  personnages:{
+    group:"loiret", name:"Personnages Célèbres", icon:"🎭",
+    desc:"Figures historiques et contemporaines du Loiret", color:"#5A1743",
+    words:[
+      {w:"JEANNE",      cl:"La Pucelle d'Orléans, libératrice de la ville en 1429"},
+      {w:"PEGUY",       cl:"Poète et essayiste né à Orléans en 1873"},
+      {w:"DUNOIS",      cl:"Compagnon d'armes de Jeanne d'Arc, dit le Bâtard d'Orléans"},
+      {w:"POTHIER",     cl:"Grand juriste né à Orléans, père du droit des obligations"},
+      {w:"CAPET",       cl:"Hugues Capet, premier roi capétien, associé à Orléans"},
+      {w:"SULLY",       cl:"Duc-ministre d'Henri IV dont la ville porte le nom"},
+      {w:"DESSAUX",     cl:"Célèbre famille de vinaigriers orléanais"},
+      {w:"GIRODET",     cl:"Peintre néoclassique né à Montargis en 1767"},
+      {w:"LIGER",       cl:"Agronome et auteur né à Montargis au XVIIe siècle"},
+      {w:"CLOVIS",      cl:"Roi des Francs qui traversa la Loire et unifia le royaume"},
+      {w:"FOURNIER",    cl:"Alain-Fournier, auteur du Grand Meaulnes, enfant de Sologne"},
+      {w:"VOLTAIRE",    cl:"Philosophe des Lumières qui séjourna à Orléans"},
+      {w:"CHARLES",     cl:"Dauphin couronné à Reims grâce à Jeanne d'Arc"},
+    ]
+  },
+
+  histoire:{
+    group:"loiret", name:"Histoire & Inventions", icon:"⚗️",
+    desc:"Grandes pages de l'histoire et inventions loirétaines", color:"#7A2550",
+    words:[
+      {w:"FAIENCE",     cl:"Art céramique célèbre de Gien depuis le XIXe siècle"},
+      {w:"CANAL",       cl:"Voie navigable creusée au XVIIe siècle reliant Orléans à Montargis"},
+      {w:"SIEGE",       cl:"Résistance orléanaise face aux Anglais en 1428-1429"},
+      {w:"CENABUM",     cl:"Nom gallo-romain d'Orléans, ville de commerce antique"},
+      {w:"SAFRAN",      cl:"Épice du Gâtinais cultivée depuis le Moyen Âge"},
+      {w:"VINAIGRE",    cl:"Savoir-faire artisanal orléanais reconnu dans le monde entier"},
+      {w:"CATHEDRALE",  cl:"La Sainte-Croix d'Orléans, chef-d'œuvre de l'art gothique"},
+      {w:"LEVEE",       cl:"Digue historique qui protège les bords de Loire depuis des siècles"},
+      {w:"NAVIGATION",  cl:"Commerce historique sur la Loire, axe vital du royaume"},
+      {w:"UNIVERSITE",  cl:"Fondée à Orléans en 1235, l'une des plus anciennes de France"},
+      {w:"DRAPERIE",    cl:"Industrie textile médiévale florissante à Orléans"},
+      {w:"IMPRIMERIE",  cl:"Art diffusé à Orléans dès le XVe siècle"},
+      {w:"TABAC",       cl:"Culture historique dans les terres du Val de Loire"},
+    ]
+  },
+
+  // ─────────── GROUPE NUMÉRIQUE ───────────
+  numerique:{
+    group:"numerique", name:"Vocabulaire Numérique", icon:"💻",
+    desc:"Les mots essentiels de l'informatique et d'Internet", color:"#476973",
+    words:[
+      {w:"INTERNET",    cl:"Réseau mondial de communication numérique"},
+      {w:"NAVIGATEUR",  cl:"Logiciel pour consulter des pages Internet"},
+      {w:"CLAVIER",     cl:"Périphérique d'entrée à touches"},
+      {w:"SOURIS",      cl:"Accessoire de pointage numérique"},
+      {w:"LOGICIEL",    cl:"Programme informatique spécialisé"},
+      {w:"FICHIER",     cl:"Document stocké sur l'ordinateur"},
+      {w:"BUREAU",      cl:"Écran d'accueil de l'ordinateur"},
+      {w:"ECRAN",       cl:"Surface d'affichage numérique"},
+      {w:"WIFI",        cl:"Connexion réseau sans fil"},
+      {w:"DONNEES",     cl:"Informations traitées en format numérique"},
+      {w:"ICONE",       cl:"Petit symbole représentant un programme"},
+      {w:"STREAMING",   cl:"Diffusion numérique de vidéo en direct"},
+      {w:"MOTDEPASSE",  cl:"Code secret pour se connecter à un service"},
+      {w:"RESEAU",      cl:"Ensemble d'ordinateurs et appareils connectés"},
+      {w:"SERVEUR",     cl:"Ordinateur central qui héberge et partage des données"},
+      {w:"TELECHARGEMENT", cl:"Action de copier un fichier depuis Internet"},
+    ]
+  },
+
+  securite:{
+    group:"numerique", name:"Sécurité Numérique", icon:"🔐",
+    desc:"Protéger sa vie privée et ses données en ligne", color:"#921D2D",
+    words:[
+      {w:"PHISHING",    cl:"Escroquerie par courriel imitant un organisme officiel"},
+      {w:"VIRUS",       cl:"Programme malveillant qui infecte un ordinateur"},
+      {w:"ANTIVIRUS",   cl:"Logiciel de protection contre les programmes malveillants"},
+      {w:"PIRATE",      cl:"Personne qui attaque des systèmes informatiques"},
+      {w:"SAUVEGARDE",  cl:"Copie de sécurité des données importantes"},
+      {w:"PAREFEU",     cl:"Barrière logicielle de protection réseau"},
+      {w:"SPAM",        cl:"Message indésirable non sollicité"},
+      {w:"IDENTITE",    cl:"Ensemble de vos informations personnelles en ligne"},
+      {w:"CRYPTAGE",    cl:"Technique de chiffrement pour sécuriser les données"},
+      {w:"MOTDEPASSE",  cl:"Code secret pour sécuriser l'accès à un compte"},
+      {w:"MALWARE",     cl:"Terme générique pour tout logiciel malveillant"},
+      {w:"ARNAQUE",     cl:"Tromperie visant à soutirer de l'argent ou des données"},
+      {w:"CONNEXION",   cl:"Liaison établie entre votre appareil et un réseau"},
+      {w:"CERTIFICAT",  cl:"Document numérique qui garantit l'identité d'un site web"},
+    ]
+  },
+
+  droits:{
+    group:"numerique", name:"Accès aux Droits & France Services", icon:"🏛️",
+    desc:"Démarches administratives et accès aux services publics", color:"#6B8B94",
+    words:[
+      {w:"FORMULAIRE",  cl:"Document officiel à remplir pour une démarche administrative"},
+      {w:"ALLOCATION",  cl:"Aide financière versée par un organisme public"},
+      {w:"RETRAITE",    cl:"Droit à une pension après une vie de travail"},
+      {w:"DOSSIER",     cl:"Ensemble de documents à fournir pour une démarche"},
+      {w:"MAIRIE",      cl:"Premier lieu d'accueil des services publics locaux"},
+      {w:"IDENTITE",    cl:"Carte officielle prouvant qui vous êtes"},
+      {w:"GUICHET",     cl:"Point d'accueil physique d'un service public"},
+      {w:"IMPOTS",      cl:"Déclaration annuelle obligatoire de vos revenus"},
+      {w:"MUTUELLE",    cl:"Organisme de protection santé complémentaire"},
+      {w:"PREFECTURE",  cl:"Administration principale du département"},
+      {w:"INCLUSION",   cl:"Garantir l'accès de tous aux services et aux droits"},
+      {w:"NUMERIQUE",   cl:"Dématérialisation progressive des démarches publiques"},
+      {w:"PERMANENCE",  cl:"Présence régulière d'un service à des horaires fixes"},
+      {w:"ACCOMPAGNEMENT", cl:"Aide apportée à une personne pour ses démarches"},
+    ]
+  },
+
+  accessibilite:{
+    group:"numerique", name:"Accessibilité Numérique", icon:"♿",
+    desc:"Rendre le numérique accessible à toutes et tous", color:"#EE9249",
+    words:[
+      {w:"BRAILLE",     cl:"Système d'écriture tactile inventé par Louis Braille"},
+      {w:"INCLUSION",   cl:"Principe garantissant l'accès de tous au numérique"},
+      {w:"CONTRASTE",   cl:"Rapport de couleur entre le texte et son fond"},
+      {w:"LECTEUR",     cl:"Logiciel qui lit le contenu d'un écran à voix haute"},
+      {w:"DALTONISME",  cl:"Trouble de la perception des couleurs"},
+      {w:"HANDICAP",    cl:"Situation nécessitant des adaptations numériques spécifiques"},
+      {w:"TRANSCRIPTION", cl:"Version textuelle d'un contenu audio ou vidéo"},
+      {w:"ERGONOMIE",   cl:"Facilité d'utilisation d'un outil ou d'une interface"},
+      {w:"SYNTHESE",    cl:"Production automatique de parole à partir de texte écrit"},
+      {w:"ZOOM",        cl:"Agrandissement de l'affichage pour les malvoyants"},
+      {w:"NAVIGATION",  cl:"Se déplacer sur un site sans utiliser la souris"},
+      {w:"PICTOGRAMME", cl:"Symbole graphique universel facilitant la compréhension"},
+      {w:"MALVOYANT",   cl:"Personne ayant une déficience visuelle partielle"},
+      {w:"POLICE",      cl:"Choix de caractères adaptés pour une bonne lisibilité"},
+    ]
+  },
+};
+
+// ══════════════════════════════════════════════════════════
+//  GÉNÉRATEUR DE MOTS CROISÉS
+// ══════════════════════════════════════════════════════════
+class CWGenerator {
+  constructor(rawWords){
+    this.words = rawWords
+      .map(o=>({...o, w:o.w.toUpperCase().replace(/[^A-Z]/g,'')}))
+      .filter(o=>o.w.length>=3)
+      .sort((a,b)=>b.w.length-a.w.length);
+    this.grid={};
+    this.placed=[];
+  }
+
+  generate(){
+    if(!this.words.length) return null;
+    // Place longest word horizontally
+    this._placeWord(this.words[0],0,0,'H');
+    const rem=[...this.words.slice(1)];
+    let pass=0;
+    while(rem.length && pass<6){
+      const before=rem.length;
+      for(let i=rem.length-1;i>=0;i--){
+        if(this._tryPlace(rem[i])) rem.splice(i,1);
+      }
+      pass = rem.length===before ? pass+1 : 0;
+    }
+    return this._normalize();
+  }
+
+  _tryPlace(wo){
+    const w=wo.w;
+    let best=null, bestScore=-9999;
+    for(const p of this.placed){
+      const nd = p.dir==='H'?'V':'H';
+      for(let pi=0;pi<p.w.length;pi++){
+        for(let wi=0;wi<w.length;wi++){
+          if(p.w[pi]!==w[wi]) continue;
+          let nr,nc;
+          if(p.dir==='H'){nr=p.row-wi; nc=p.col+pi;}
+          else{nr=p.row+pi; nc=p.col-wi;}
+          if(this._canPlace(w,nr,nc,nd)){
+            const sc=this._score(w,nr,nc,nd);
+            if(sc>bestScore){bestScore=sc;best={r:nr,c:nc,d:nd};}
+          }
+        }
+      }
+    }
+    if(best){this._placeWord(wo,best.r,best.c,best.d);return true;}
+    return false;
+  }
+
+  _canPlace(w,row,col,dir){
+    const dr=dir==='V'?1:0, dc=dir==='H'?1:0;
+    // check before & after
+    if(this._get(row-dr,col-dc)!==null) return false;
+    if(this._get(row+dr*w.length,col+dc*w.length)!==null) return false;
+    let inter=0;
+    for(let i=0;i<w.length;i++){
+      const r=row+dr*i, c=col+dc*i;
+      const ex=this._get(r,c);
+      if(ex!==null){
+        if(ex!==w[i]) return false;
+        inter++;
+      } else {
+        // perpendicular adjacency
+        const pr=dir==='H'?1:0, pc=dir==='H'?0:1;
+        if(this._get(r+pr,c+pc)!==null||this._get(r-pr,c-pc)!==null) return false;
+      }
+    }
+    return inter>0;
+  }
+
+  _score(w,row,col,dir){
+    const dr=dir==='V'?1:0, dc=dir==='H'?1:0;
+    let s=0;
+    for(let i=0;i<w.length;i++){
+      if(this._get(row+dr*i,col+dc*i)!==null) s+=3;
+    }
+    const ks=Object.keys(this.grid);
+    if(!ks.length) return s;
+    let mr=0,mc=0;
+    for(const k of ks){const[r,c]=k.split(',').map(Number);mr+=r;mc+=c;}
+    mr/=ks.length; mc/=ks.length;
+    const er=row+dr*(w.length-1), ec=col+dc*(w.length-1);
+    s -= Math.abs((row+er)/2-mr)*0.12 + Math.abs((col+ec)/2-mc)*0.12;
+    return s;
+  }
+
+  _placeWord(wo,row,col,dir){
+    const dr=dir==='V'?1:0, dc=dir==='H'?1:0;
+    for(let i=0;i<wo.w.length;i++) this._set(row+dr*i,col+dc*i,wo.w[i]);
+    this.placed.push({...wo,row,col,dir});
+  }
+
+  _get(r,c){return this.grid[`${r},${c}`]??null;}
+  _set(r,c,v){this.grid[`${r},${c}`]=v;}
+
+  _normalize(){
+    const keys=Object.keys(this.grid);
+    if(!keys.length) return null;
+    let minR=Infinity,minC=Infinity,maxR=-Infinity,maxC=-Infinity;
+    for(const k of keys){
+      const[r,c]=k.split(',').map(Number);
+      minR=Math.min(minR,r);minC=Math.min(minC,c);
+      maxR=Math.max(maxR,r);maxC=Math.max(maxC,c);
+    }
+    const rows=maxR-minR+1, cols=maxC-minC+1;
+    const grid=Array.from({length:rows},()=>Array(cols).fill(null));
+    for(const k of keys){
+      const[r,c]=k.split(',').map(Number);
+      grid[r-minR][c-minC]=this.grid[k];
+    }
+    const placed=this.placed.map(p=>({...p,row:p.row-minR,col:p.col-minC}));
+    // Numbering
+    const startSet=new Set();
+    placed.forEach(p=>startSet.add(`${p.row},${p.col}`));
+    const starts=[...startSet].map(k=>{const[r,c]=k.split(',').map(Number);return{r,c};});
+    starts.sort((a,b)=>a.r!==b.r?a.r-b.r:a.c-b.c);
+    const numMap={};
+    starts.forEach((s,i)=>numMap[`${s.r},${s.c}`]=i+1);
+    placed.forEach(p=>p.num=numMap[`${p.row},${p.col}`]);
+    return{grid,placed,rows,cols,numMap};
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  ÉTAT DU JEU
+// ══════════════════════════════════════════════════════════
+let CUR_THEME=null, CW=null, userGrid=null;
+let selCell=null, selWord=null;
+let timerSec=0, timerIv=null, hintsUsed=0;
+
+// ══════════════════════════════════════════════════════════
+//  INIT ACCUEIL
+// ══════════════════════════════════════════════════════════
+function initHome(){
+  const card=([k,t])=>`
+    <div class="t-card" onclick="startGame('${k}')" style="border-top-color:${t.color}">
+      <span class="t-ico">${t.icon}</span>
+      <h3>${t.name}</h3>
+      <p>${t.desc}</p>
+      <span class="t-badge" style="background:${t.color}">${t.words.length} mots</span>
+    </div>`;
+  const loiretThemes=Object.entries(THEMES).filter(([,t])=>t.group==='loiret');
+  const numThemes=Object.entries(THEMES).filter(([,t])=>t.group==='numerique');
+  document.getElementById('grid-loiret').innerHTML=loiretThemes.map(card).join('');
+  document.getElementById('grid-numerique').innerHTML=numThemes.map(card).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goHome(){clearInterval(timerIv);showScreen('s-home');}
+
+// ══════════════════════════════════════════════════════════
+//  DÉMARRER / NOUVELLE GRILLE
+// ══════════════════════════════════════════════════════════
+function startGame(key){
+  CUR_THEME=key;
+  showScreen('s-game');
+  document.getElementById('g-theme-title').textContent='🔤 Mots Croisés';
+  document.getElementById('g-theme-sub').textContent=THEMES[key].name;
+  document.getElementById('cw-grid').classList.add('hidden');
+  document.getElementById('loading').style.display='flex';
+  setTimeout(()=>buildGame(key),80);
+}
+
+function newGame(){
+  closeOverlay();
+  if(CUR_THEME) startGame(CUR_THEME);
+}
+
+function buildGame(key){
+  const theme=THEMES[key];
+  let wlist=shuffle([...theme.words]);
+  if(wlist.length>13) wlist=wlist.slice(0,13);
+  let cw=new CWGenerator(wlist).generate();
+  if(!cw||cw.placed.length<4){
+    cw=new CWGenerator(wlist.slice(0,8)).generate();
+  }
+  if(!cw){
+    document.getElementById('loading').innerHTML='<p style="color:#e53935">Impossible de générer la grille. Réessayez.</p>';
+    return;
+  }
+  CW=cw;
+  userGrid=cw.grid.map(row=>row.map(c=>c?'':null));
+  hintsUsed=0; timerSec=0;
+  clearInterval(timerIv);
+  timerIv=setInterval(()=>{
+    timerSec++;
+    const m=Math.floor(timerSec/60), s=timerSec%60;
+    document.getElementById('timer').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  },1000);
+  updateScore();
+  renderGrid();
+  renderClues();
+  document.getElementById('loading').style.display='none';
+  document.getElementById('cw-grid').classList.remove('hidden');
+  // auto-select first word
+  if(cw.placed.length) selectWord(cw.placed[0]);
+}
+
+// ══════════════════════════════════════════════════════════
+//  RENDU GRILLE
+// ══════════════════════════════════════════════════════════
+function renderGrid(){
+  const {grid,numMap,rows,cols}=CW;
+  const g=document.getElementById('cw-grid');
+  g.innerHTML='';
+  for(let r=0;r<rows;r++){
+    const row=document.createElement('div');
+    row.className='g-row';
+    for(let c=0;c<cols;c++){
+      const cell=document.createElement('div');
+      cell.className='g-cell '+(grid[r][c]?'white':'black');
+      cell.id=`c${r}_${c}`;
+      if(grid[r][c]){
+        const num=numMap[`${r},${c}`];
+        if(num){const n=document.createElement('div');n.className='cell-num';n.textContent=num;cell.appendChild(n);}
+        const inp=document.createElement('input');
+        inp.type='text';inp.maxLength=1;inp.className='cell-inp';
+        inp.dataset.r=r;inp.dataset.c=c;
+        inp.autocomplete='off';inp.autocorrect='off';inp.spellcheck=false;
+        inp.autocapitalize='characters';inp.inputMode='text';
+        // Clic normal - pas de preventDefault pour que le focus/clavier mobile fonctionne
+        inp.addEventListener('click',e=>{e.stopPropagation();onCellClick(r,c);});
+        // Au focus : on sélectionne le contenu pour que la frappe remplace la lettre existante
+        inp.addEventListener('focus',()=>{setTimeout(()=>inp.select(),0);});
+        inp.addEventListener('input',e=>onInput(e,r,c));
+        inp.addEventListener('keydown',e=>onKey(e,r,c));
+        cell.appendChild(inp);
+      }
+      row.appendChild(cell);
+    }
+    g.appendChild(row);
+  }
+  // fit grid on small screens
+  requestAnimationFrame(fitGrid);
+}
+
+function fitGrid(){
+  const wrap=document.getElementById('cw-wrap');
+  const g=document.getElementById('cw-grid');
+  g.style.transform='';
+  const avail=wrap.clientWidth-32;
+  const gw=g.offsetWidth;
+  if(gw>avail&&avail>0){
+    const sc=avail/gw;
+    g.style.transform=`scale(${sc})`;
+    g.style.transformOrigin='top center';
+    g.style.marginBottom=`${(gw*sc-gw)}px`;
+  }
+}
+window.addEventListener('resize',fitGrid);
+
+// ══════════════════════════════════════════════════════════
+//  RENDU INDICES
+// ══════════════════════════════════════════════════════════
+function renderClues(){
+  const H=CW.placed.filter(p=>p.dir==='H').sort((a,b)=>a.num-b.num);
+  const V=CW.placed.filter(p=>p.dir==='V').sort((a,b)=>a.num-b.num);
+  document.getElementById('cl-h').innerHTML=H.map(p=>
+    `<div class="c-item horiz" id="ci_H_${p.num}" onclick="selectWord(getWD(${p.num},'H'))">
+      <span class="c-num">${p.num}</span><span>${p.cl}</span></div>`).join('');
+  document.getElementById('cl-v').innerHTML=V.map(p=>
+    `<div class="c-item vert" id="ci_V_${p.num}" onclick="selectWord(getWD(${p.num},'V'))">
+      <span class="c-num">${p.num}</span><span>${p.cl}</span></div>`).join('');
+}
+
+function getWD(num,dir){return CW.placed.find(p=>p.num===num&&p.dir===dir);}
+
+// ══════════════════════════════════════════════════════════
+//  SÉLECTION MOT / CELLULE
+// ══════════════════════════════════════════════════════════
+function selectWord(wd){
+  if(!wd) return;
+
+  // ── Retirer le highlight de l'ANCIEN mot seulement (pas de boucle sur toute la grille)
+  if(selWord && selWord!==wd){
+    eachCell(selWord,(r,c)=>{
+      const el=document.getElementById(`c${r}_${c}`);
+      if(el){el.classList.remove('w-active','c-active');el.classList.add('white');}
+    });
+  }
+  selWord=wd;
+
+  // ── Surligner le nouveau mot
+  eachCell(wd,(r,c)=>{
+    const el=document.getElementById(`c${r}_${c}`);
+    if(el){el.classList.remove('white','c-active');el.classList.add('w-active');}
+  });
+
+  // ── Barre d'indice
+  const arrow=wd.dir==='H'?'→':'↓';
+  document.getElementById('clue-bar').innerHTML=
+    `<span class="clue-dir">${arrow} ${wd.num}</span><span>${wd.cl}</span>`;
+
+  // ── Indice actif dans la liste
+  document.querySelectorAll('.c-item').forEach(el=>el.classList.remove('active'));
+  const ci=document.getElementById(`ci_${wd.dir}_${wd.num}`);
+  if(ci){ci.classList.add('active');ci.scrollIntoView({block:'nearest',behavior:'smooth'});}
+
+  // ── Focus sur la première case vide (ou la première case si tout est rempli)
+  const dr=wd.dir==='V'?1:0, dc=wd.dir==='H'?1:0;
+  let target={r:wd.row,c:wd.col};
+  for(let i=0;i<wd.w.length;i++){
+    const r=wd.row+dr*i, c=wd.col+dc*i;
+    if(!userGrid[r][c]){target={r,c};break;}
+  }
+  setSelCell(target.r,target.c);
+  setTimeout(()=>focusCell(target.r,target.c),20);
+}
+
+function setSelCell(r,c){
+  // Retirer l'ancienne cellule active (elle revient en w-active si elle fait partie du mot sélectionné)
+  if(selCell){
+    const prev=document.getElementById(`c${selCell.r}_${selCell.c}`);
+    if(prev && prev.classList.contains('c-active')){
+      prev.classList.remove('c-active');
+      // Si cette cellule appartient au mot courant → w-active, sinon white
+      const inCurrent=selWord&&inWord(selCell.r,selCell.c,selWord);
+      prev.classList.add(inCurrent?'w-active':'white');
+    }
+  }
+  selCell={r,c};
+  const el=document.getElementById(`c${r}_${c}`);
+  if(el){el.classList.remove('w-active','white');el.classList.add('c-active');}
+}
+
+function focusCell(r,c){
+  const inp=document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+  if(inp){
+    inp.focus({preventScroll:true});
+    // Sélectionner le contenu pour que la prochaine lettre remplace
+    setTimeout(()=>inp.select(),0);
+  }
+}
+
+function onCellClick(r,c){
+  // Si même mot : juste repositionner le curseur sur cette cellule
+  if(selWord&&inWord(r,c,selWord)){
+    setSelCell(r,c);
+    focusCell(r,c);
+    return;
+  }
+  // Trouver les mots qui passent par cette cellule
+  const ws=CW.placed.filter(p=>inWord(r,c,p));
+  if(!ws.length) return;
+  if(ws.length===1){selectWord(ws[0]);setSelCell(r,c);focusCell(r,c);return;}
+  // 2 mots se croisent ici : on alterne la direction à chaque clic
+  const same=ws.find(p=>p.dir===selWord?.dir&&p!==selWord)||ws.find(p=>p!==selWord)||ws[0];
+  selectWord(same);setSelCell(r,c);focusCell(r,c);
+}
+
+function inWord(r,c,wd){
+  const dr=wd.dir==='V'?1:0, dc=wd.dir==='H'?1:0;
+  for(let i=0;i<wd.w.length;i++)
+    if(wd.row+dr*i===r&&wd.col+dc*i===c) return true;
+  return false;
+}
+
+function eachCell(wd,fn){
+  const dr=wd.dir==='V'?1:0, dc=wd.dir==='H'?1:0;
+  for(let i=0;i<wd.w.length;i++) fn(wd.row+dr*i,wd.col+dc*i,i);
+}
+
+// ══════════════════════════════════════════════════════════
+//  SAISIE
+// ══════════════════════════════════════════════════════════
+function onInput(e,r,c){
+  const inp=e.target;
+  // On garde uniquement des lettres A-Z, on prend la dernière tapée si plusieurs
+  let v=inp.value.toUpperCase().replace(/[^A-Z]/g,'');
+  if(v.length>1) v=v[v.length-1]; // lettre la plus récente
+  inp.value=v;
+  userGrid[r][c]=v;
+  const el=document.getElementById(`c${r}_${c}`);
+  if(el) el.classList.remove('ok','err','hint-c');
+  if(v) advanceCell(r,c); // avancer automatiquement
+  autoCheck();
+}
+
+function onKey(e,r,c){
+  if(e.key==='Backspace'||e.key==='Delete'){
+    if(!userGrid[r][c]) retreatCell(r,c);
+    userGrid[r][c]='';
+    const inp=document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+    if(inp) inp.value='';
+    const el=document.getElementById(`c${r}_${c}`);
+    if(el) el.classList.remove('ok','err','hint-c');
+    e.preventDefault();return;
+  }
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const dir=e.shiftKey?-1:1;
+    const same=CW.placed.filter(p=>p.dir===selWord?.dir).sort((a,b)=>a.num-b.num);
+    if(!same.length) return;
+    const idx=same.indexOf(selWord);
+    const next=same[(idx+dir+same.length)%same.length];
+    selectWord(next);return;
+  }
+  if(e.key==='Enter'){
+    e.preventDefault();
+    const ws=CW.placed.filter(p=>inWord(r,c,p));
+    if(ws.length>1){const i=ws.indexOf(selWord);selectWord(ws[(i+1)%ws.length]);setSelCell(r,c);}
+    return;
+  }
+  const arrows={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowDown:[1,0],ArrowUp:[-1,0]};
+  if(arrows[e.key]){
+    e.preventDefault();
+    const[dr,dc]=arrows[e.key];
+    moveToAdj(r+dr,c+dc);
+  }
+}
+
+function advanceCell(r,c){
+  if(!selWord) return;
+  const dr=selWord.dir==='V'?1:0, dc=selWord.dir==='H'?1:0;
+  for(let i=0;i<selWord.w.length-1;i++){
+    if(selWord.row+dr*i===r&&selWord.col+dc*i===c){
+      const nr=selWord.row+dr*(i+1), nc=selWord.col+dc*(i+1);
+      setSelCell(nr,nc);
+      setTimeout(()=>focusCell(nr,nc),10);
+      return;
+    }
+  }
+  // Dernière cellule du mot : rester dessus (ne pas sauter au mot suivant)
+}
+
+function retreatCell(r,c){
+  if(!selWord) return;
+  const dr=selWord.dir==='V'?1:0, dc=selWord.dir==='H'?1:0;
+  for(let i=1;i<selWord.w.length;i++){
+    if(selWord.row+dr*i===r&&selWord.col+dc*i===c){
+      const pr=selWord.row+dr*(i-1), pc=selWord.col+dc*(i-1);
+      setSelCell(pr,pc);
+      setTimeout(()=>focusCell(pr,pc),10);
+      return;
+    }
+  }
+}
+
+function moveToAdj(r,c){
+  if(r<0||c<0||r>=CW.rows||c>=CW.cols||!CW.grid[r][c]) return;
+  const ws=CW.placed.filter(p=>inWord(r,c,p));
+  if(!ws.length) return;
+  const pref=ws.find(p=>p.dir===selWord?.dir)||ws[0];
+  if(pref!==selWord) selectWord(pref);
+  setSelCell(r,c);focusCell(r,c);
+}
+
+// ══════════════════════════════════════════════════════════
+//  VÉRIFICATION
+// ══════════════════════════════════════════════════════════
+function autoCheck(){
+  // silently check completed words only
+  let done=0;
+  for(const wd of CW.placed){
+    if(isWordDone(wd)&&isWordCorrect(wd)){
+      done++;
+      markWord(wd,'ok');
+      const ci=document.getElementById(`ci_${wd.dir}_${wd.num}`);
+      if(ci) ci.classList.add('done');
+    }
+  }
+  updateScore();
+  if(done===CW.placed.length) setTimeout(showWin,500);
+}
+
+function checkAll(){
+  for(const wd of CW.placed){
+    const dr=wd.dir==='V'?1:0, dc=wd.dir==='H'?1:0;
+    for(let i=0;i<wd.w.length;i++){
+      const r=wd.row+dr*i, c=wd.col+dc*i;
+      const el=document.getElementById(`c${r}_${c}`);
+      const v=userGrid[r][c];
+      if(el&&v){
+        el.classList.remove('ok','err','hint-c');
+        el.classList.add(v===wd.w[i]?'ok':'err');
+      }
+    }
+  }
+  autoCheck();
+}
+
+function isWordDone(wd){
+  let ok=true;
+  eachCell(wd,(r,c)=>{if(!userGrid[r][c]) ok=false;});
+  return ok;
+}
+function isWordCorrect(wd){
+  let ok=true;
+  const dr=wd.dir==='V'?1:0, dc=wd.dir==='H'?1:0;
+  for(let i=0;i<wd.w.length;i++)
+    if(userGrid[wd.row+dr*i][wd.col+dc*i]!==wd.w[i]) ok=false;
+  return ok;
+}
+function markWord(wd,cls){
+  eachCell(wd,(r,c)=>{
+    const el=document.getElementById(`c${r}_${c}`);
+    if(el&&!el.classList.contains('hint-c')){el.classList.remove('ok','err');el.classList.add(cls);}
+  });
+}
+
+function updateScore(){
+  let done=CW.placed.filter(wd=>isWordDone(wd)&&isWordCorrect(wd)).length;
+  document.getElementById('sc').textContent=`${done}/${CW.placed.length}`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  INDICE (révèle une lettre)
+// ══════════════════════════════════════════════════════════
+function revealLetter(){
+  if(!selCell||!selWord||!CW) return;
+  const{r,c}=selCell;
+  const correct=CW.grid[r][c];
+  if(!correct) return;
+  const inp=document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+  if(inp) inp.value=correct;
+  userGrid[r][c]=correct;
+  const el=document.getElementById(`c${r}_${c}`);
+  if(el){el.classList.remove('ok','err');el.classList.add('hint-c');}
+  hintsUsed++;
+  advanceCell(r,c);
+  autoCheck();
+}
+
+// ══════════════════════════════════════════════════════════
+//  VICTOIRE
+// ══════════════════════════════════════════════════════════
+function showWin(){
+  clearInterval(timerIv);
+  const m=Math.floor(timerSec/60), s=timerSec%60;
+  const t=`${m}:${s.toString().padStart(2,'0')}`;
+  const msg=hintsUsed>0
+    ?`Grille complétée en ${t} avec ${hintsUsed} indice${hintsUsed>1?'s':''}. Bien joué !`
+    :`Parfait ! Grille complétée en ${t} sans aucune aide !`;
+  document.getElementById('win-msg').textContent=msg;
+  document.getElementById('win-overlay').classList.add('on');
+}
+
+function closeOverlay(){document.getElementById('win-overlay').classList.remove('on');}
+
+// ══════════════════════════════════════════════════════════
+//  CORRECTION COMPLÈTE DE LA GRILLE
+// ══════════════════════════════════════════════════════════
+function askRevealAll(){
+  if(!CW) return;
+  document.getElementById('correct-overlay').classList.add('on');
+}
+
+function revealAll(){
+  document.getElementById('correct-overlay').classList.remove('on');
+  if(!CW) return;
+
+  // Arrêter le chrono
+  clearInterval(timerIv);
+
+  // Remplir toutes les cases non correctes avec la bonne lettre
+  for(let r=0; r<CW.rows; r++){
+    for(let c=0; c<CW.cols; c++){
+      if(!CW.grid[r][c]) continue;          // case noire → ignorer
+      const correct = CW.grid[r][c];
+      const alreadyOk = userGrid[r][c] === correct;
+      if(!alreadyOk){
+        // Écrire la bonne lettre
+        userGrid[r][c] = correct;
+        const inp = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`);
+        if(inp) inp.value = correct;
+        // Colorer en violet "correction"
+        const el = document.getElementById(`c${r}_${c}`);
+        if(el){
+          el.classList.remove('ok','err','hint-c','w-active','c-active','white');
+          el.classList.add('corrected');
+        }
+      }
+    }
+  }
+
+  // Marquer tous les indices comme résolus visuellement
+  document.querySelectorAll('.c-item').forEach(el=>el.classList.add('done'));
+
+  // Mettre à jour le score affiché
+  document.getElementById('sc').textContent=`${CW.placed.length}/${CW.placed.length}`;
+
+  // Réinitialiser la sélection
+  selWord=null; selCell=null;
+  document.getElementById('clue-bar').innerHTML=
+    '<span style="opacity:.7">Correction affichée — les cases <span style="color:#6d28d9;font-weight:bold">violettes</span> étaient à trouver.</span>';
+}
+
+// ══════════════════════════════════════════════════════════
+//  PANNEAU INDICES MOBILE
+// ══════════════════════════════════════════════════════════
+function toggleCluesPanel(){
+  document.getElementById('clues-panel').classList.toggle('mobile-on');
+}
+
+// ══════════════════════════════════════════════════════════
+//  UTILITAIRES
+// ══════════════════════════════════════════════════════════
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+// ── Démarrage ──
+initHome();
+</script>
+</body>
+</html>
