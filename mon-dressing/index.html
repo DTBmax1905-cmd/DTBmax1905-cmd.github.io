@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon dressing 2.0</title>
+<meta name="description" content="Dressing numérique : tenues du jour selon la météo, suivi des portés, placard dormant.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4a2545">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon dressing">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#faf6f8;--card:#ffffff;--ink:#2a1c29;--muted:#74647a;--line:#eadfe7;
+  --prune:#4a2545;--bordeaux:#8a1f45;--orange:#e8833a;--canard:#137c8b;
+  --accent:#4a2545;--on-accent:#ffffff;--accent-soft:#f1e6ef;--ok:#137c8b;--danger:#a3162f;
+  --shadow:0 2px 10px rgba(74,37,69,.08);--radius:16px;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#171017;--card:#241824;--ink:#f4eaf3;--muted:#b9a5b6;--line:#3a2a38;
+  --accent:#e0b0da;--on-accent:#2a1228;--accent-soft:#3a2539;--ok:#4fc3d3;--danger:#ff8d9f;
+  --shadow:0 2px 10px rgba(0,0,0,.4);color-scheme:dark;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#171017;--card:#241824;--ink:#f4eaf3;--muted:#b9a5b6;--line:#3a2a38;
+    --accent:#e0b0da;--on-accent:#2a1228;--accent-soft:#3a2539;--ok:#4fc3d3;--danger:#ff8d9f;
+    --shadow:0 2px 10px rgba(0,0,0,.4);color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.4}
+body.locked{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+#app{max-width:640px;margin:0 auto;min-height:100vh}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 16px 8px}
+header.top h1{margin:0;font-size:1.35rem;color:var(--accent);letter-spacing:-.01em}
+header.top small{display:block;color:var(--muted);font-size:.85rem;text-transform:capitalize}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--accent)}
+main{padding:8px 16px calc(100px + env(safe-area-inset-bottom))}
+h2{font-size:1.1rem;margin:20px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.btn{min-height:46px;padding:10px 18px;border-radius:14px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.sec{background:transparent;color:var(--accent)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--accent)}
+.btn.danger{border-color:var(--danger);background:transparent;color:var(--danger)}
+.btn.block{width:100%}
+.btn.orange{background:var(--orange);border-color:var(--orange);color:#2a1228}
+.btn:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.scrollx{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.scrollx::-webkit-scrollbar{display:none}
+.scrollx .chip{flex:0 0 auto}
+.weather{display:flex;gap:12px;align-items:center}
+.weather .big{font-size:2.2rem;line-height:1}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:1.2rem;color:var(--accent)}
+.notice{border-left:4px solid var(--orange);background:var(--accent-soft);padding:10px 12px;border-radius:10px;margin:10px 0;font-size:.92rem}
+.notice.err{border-color:var(--danger)}
+.outfit{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.piece{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.pimg{border:0;padding:0;background:var(--accent-soft);aspect-ratio:1/1;display:block;width:100%}
+.pimg img{width:100%;height:100%;object-fit:contain;display:block}
+.pinfo{padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.pinfo small{display:block;color:var(--muted)}
+.lockbtn{min-height:34px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:.85rem;color:var(--accent)}
+.lockbtn[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#2a1228;font-weight:700}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0;overflow:hidden;aspect-ratio:1/1}
+.cell img{width:100%;height:100%;object-fit:contain;background:var(--accent-soft)}
+.cell .badge{position:absolute;left:4px;bottom:4px;right:4px;background:rgba(42,28,41,.78);color:#fff;font-size:.68rem;padding:2px 6px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.cell .dot{position:absolute;top:6px;right:6px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.cell.sel{outline:4px solid var(--orange)}
+.cell .tick{position:absolute;top:4px;left:4px;background:var(--orange);color:#2a1228;font-weight:800;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.85rem}
+input[type=text],input[type=search],input[type=number],select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+textarea{min-height:90px;resize:vertical}
+label.lbl{display:block;font-weight:600;margin:14px 0 6px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);padding:0;position:relative}
+.sw[aria-pressed="true"]{outline:3px solid var(--orange);outline-offset:2px}
+.sw.light{border-color:#bbb}
+.tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar nav{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tab{border:0;background:transparent;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.7rem;color:var(--muted);position:relative}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="page"]{color:var(--accent);font-weight:700}
+.tab.plus .pl{width:46px;height:46px;border-radius:50%;background:var(--orange);color:#2a1228;display:grid;place-items:center;margin-top:-18px;box-shadow:var(--shadow)}
+.tab.plus svg{stroke:#2a1228}
+.cnt{position:absolute;top:6px;right:calc(50% - 22px);background:var(--bordeaux);color:#fff;font-size:.65rem;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+.overlay{position:fixed;inset:0;background:rgba(20,10,20,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sheet .sh h3{margin:0;font-size:1.15rem}
+.preview{width:100%;max-height:260px;object-fit:contain;background:var(--accent-soft);border-radius:14px}
+.dlg{z-index:60;align-items:center;padding:20px}
+.dlgbox{background:var(--card);border-radius:18px;padding:20px;max-width:420px;width:100%}
+.dlgbox .row{margin-top:14px;justify-content:flex-end}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));background:#2a1c29;color:#fff;padding:10px 18px;border-radius:999px;z-index:80;max-width:90vw;box-shadow:var(--shadow);font-size:.92rem}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{text-align:center;font-size:.72rem;color:var(--muted);padding:4px 0}
+.day{position:relative;aspect-ratio:1/1.05;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0;overflow:hidden}
+.day.empty{border:0;background:transparent}
+.day .n{position:absolute;top:2px;left:4px;font-size:.68rem;font-weight:700;color:var(--ink);z-index:2;background:rgba(255,255,255,.75);border-radius:6px;padding:0 3px}
+:root[data-theme="dark"] .day .n{background:rgba(23,16,23,.75)}
+.day .mini{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;width:100%;height:100%}
+.day .mini img{width:100%;height:100%;object-fit:cover}
+.day.today{outline:3px solid var(--orange)}
+.day.future{opacity:.45}
+.day .nt{position:absolute;bottom:2px;right:3px;width:8px;height:8px;border-radius:50%;background:var(--canard);z-index:2}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:42px;border:0;background:var(--card);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.hist{display:flex;gap:10px;overflow-x:auto}
+.hist .h{flex:0 0 auto;width:96px}
+.hist .h .mini{display:grid;grid-template-columns:1fr 1fr;border-radius:10px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1/1}
+.hist .h .mini img{width:100%;height:100%;object-fit:cover}
+.empty-state{text-align:center;padding:30px 10px}
+.empty-state .big{font-size:3rem}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div><h1>Mon dressing 2.0</h1><small id="today-label"></small></div>
+    <button class="iconbtn" data-act="settings" aria-label="Réglages">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<div class="tabbar"><nav aria-label="Navigation principale">
+  <button class="tab" data-view="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Aujourd’hui</button>
+  <button class="tab" data-view="wardrobe"><svg viewBox="0 0 24 24"><path d="M8 3L3 6l2 4 3-1v11h8V9l3 1 2-4-5-3a4 4 0 01-8 0z"/></svg>Dressing</button>
+  <button class="tab plus" data-act="add" aria-label="Ajouter des vêtements"><span class="pl"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button class="tab" data-view="calendar"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendrier</button>
+  <button class="tab" data-view="dormant"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>Dormants<span class="cnt" id="dormcnt" hidden></span></button>
+</nav></div>
+
+<div id="sheet" class="overlay" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet-body"></div></div>
+<div id="dlg" class="overlay dlg" hidden><div class="dlgbox" role="alertdialog" aria-modal="true" id="dlg-body"></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="file-cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="file-multi" accept="image/*" multiple hidden>
+<input type="file" id="file-import" accept="application/json,.json" hidden>
+<input type="file" id="file-replace" accept="image/*" hidden>
+
+<script>
+'use strict';
+/* ============ Utilitaires ============ */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayStr=()=>dstr(new Date());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const addMonths=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x};
+const fmtLong=s=>parseD(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const fmtShort=s=>parseD(s).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'});
+function ago(days){
+  if(days<=0) return 'aujourd’hui'; if(days===1) return 'hier'; if(days<31) return `il y a ${days} jours`;
+  const m=Math.floor(days/30.4); if(m<12) return `il y a ${m} mois`;
+  const y=Math.floor(m/12), r=m%12; return `il y a ${y} an${y>1?'s':''}${r?` et ${r} mois`:''}`;
+}
+
+/* ============ Référentiels ============ */
+const SLOTS={haut:'Hauts',couche:'Vestes et couches',bas:'Bas',robe:'Robes et combinaisons',chaussures:'Chaussures',accessoire:'Accessoires'};
+const SEAS=[['h','Hiver'],['m','Mi-saison'],['e','Été']];
+const OCCS=[['pro','Pro standard'],['rdv','Pro RDV'],['deco','Décontracté'],['soiree','Soirée'],['sport','Sportwear']];
+const COND=[['neuf','Neuf avec étiquette'],['tresbon','Très bon état'],['bon','Bon état'],['correct','État correct']];
+const mkT=(id,label,slot,warm,min,max,seasons,occ)=>({id,label,slot,warm,min,max,seasons:seasons.split(''),occ:occ.split(' ').filter(Boolean)});
+const TYPES=[
+ mkT('tee','Tee-shirt','haut',1,-99,99,'me','deco sport'),
+ mkT('debardeur','Débardeur','haut',0,20,99,'e','deco sport'),
+ mkT('polo','Polo','haut',1,-99,99,'me','pro deco'),
+ mkT('chemise','Chemise','haut',1,-99,99,'hme','pro rdv deco soiree'),
+ mkT('blouse','Blouse / top','haut',1,-99,99,'hme','pro rdv deco soiree'),
+ mkT('sweat','Sweat','haut',3,-99,20,'hm','deco sport'),
+ mkT('pull','Pull','haut',3,-99,19,'hm','pro rdv deco soiree'),
+ mkT('gilet','Gilet','couche',2,-99,22,'hm','pro rdv deco'),
+ mkT('veste_sweat','Veste sweat','couche',2,-99,22,'hm','deco sport'),
+ mkT('veste','Veste / blazer','couche',2,-99,24,'hme','pro rdv soiree'),
+ mkT('blouson','Blouson','couche',3,-99,20,'hm','deco sport soiree'),
+ mkT('manteau','Manteau','couche',4,-99,15,'h','pro rdv deco soiree'),
+ mkT('impermeable','Imperméable / K-way','couche',2,-99,25,'hme','deco sport pro'),
+ mkT('pantalon','Pantalon','bas',2,-99,99,'hme','pro rdv deco soiree'),
+ mkT('jean','Jean','bas',2,-99,99,'hme','deco soiree'),
+ mkT('jogging','Jogging / legging','bas',1,-99,99,'hme','sport deco'),
+ mkT('pantacourt','Pantacourt','bas',1,17,99,'me','deco sport'),
+ mkT('short','Short','bas',0,20,99,'e','deco sport'),
+ mkT('jupe','Jupe','bas',1,-99,99,'hme','pro rdv deco soiree'),
+ mkT('robe','Robe','robe',1,-99,99,'hme','pro rdv deco soiree'),
+ mkT('combi','Combinaison','robe',1,-99,99,'hme','rdv deco soiree'),
+ mkT('baskets','Baskets','chaussures',2,-99,99,'hme','deco sport'),
+ mkT('ville','Chaussures de ville','chaussures',2,-99,99,'hme','pro rdv soiree'),
+ mkT('bottines','Bottines','chaussures',3,-99,99,'hm','pro rdv deco soiree'),
+ mkT('bottes','Bottes','chaussures',3,-99,17,'h','deco'),
+ mkT('sandales','Sandales','chaussures',0,20,99,'e','deco soiree'),
+ mkT('echarpe','Écharpe','accessoire',3,-99,12,'h','pro rdv deco soiree'),
+ mkT('bonnet','Bonnet','accessoire',3,-99,8,'h','deco sport'),
+ mkT('gants','Gants','accessoire',3,-99,6,'h','pro rdv deco soiree'),
+ mkT('ceinture','Ceinture','accessoire',0,-99,99,'hme','pro rdv deco soiree'),
+ mkT('sac','Sac','accessoire',0,-99,99,'hme','pro rdv deco soiree'),
+ mkT('autre_acc','Autre accessoire','accessoire',0,-99,99,'hme','pro rdv deco soiree sport')
+];
+const TYPEMAP=Object.fromEntries(TYPES.map(t=>[t.id,t]));
+const COLORS=[
+ ['noir','Noir','#1c1b1d',0],['blanc','Blanc','#f6f4ef',0],['gris','Gris','#9b9a9f',0],['beige','Beige','#d8c4a0',0],
+ ['marine','Marine','#1f2d57',0],['denim','Denim','#4d6e9a',0],['marron','Marron / camel','#7a5233',0],['kaki','Kaki','#6c7140',0],
+ ['rouge','Rouge','#c62d2d',1],['bordeaux','Bordeaux','#7d1f3f',1],['orange','Orange','#ee7b2d',1],['jaune','Jaune','#f1c40f',1],
+ ['vert','Vert','#2e8b57',1],['turquoise','Turquoise / canard','#137c8b',1],['bleu','Bleu vif','#2f6fd1',1],['violet','Violet','#7b3fa0',1],
+ ['rose','Rose','#e670a4',1],['motif','Motif / multicolore','conic',1]
+];
+const COLMAP=Object.fromEntries(COLORS.map(c=>[c[0],{id:c[0],label:c[1],hex:c[2],vivid:!!c[3]}]));
+const swBg=c=>c.hex==='conic'?'conic-gradient(#e8833a,#137c8b,#8a1f45,#f1c40f,#e8833a)':c.hex;
+const def=i=>TYPEMAP[i.type]||TYPEMAP.autre_acc;
+const colLabel=i=>(COLMAP[i.color]?.label||'').split(' / ')[0];
+const occLabel=id=>id==='all'?'Toutes':(OCCS.find(o=>o[0]===id)||[,id])[1];
+const WCODE={0:['Dégagé','☀️'],1:['Plutôt dégagé','🌤️'],2:['Partiellement nuageux','⛅'],3:['Couvert','☁️'],45:['Brouillard','🌫️'],48:['Brouillard givrant','🌫️']};
+function wInfo(c){
+  if(c in WCODE) return WCODE[c];
+  if(c>=51&&c<=57) return ['Bruine','🌦️']; if(c>=61&&c<=67) return ['Pluie','🌧️'];
+  if(c>=71&&c<=77) return ['Neige','🌨️']; if(c>=80&&c<=82) return ['Averses','🌦️'];
+  if(c>=85&&c<=86) return ['Averses de neige','🌨️']; if(c>=95) return ['Orage','⛈️']; return ['—','🌡️'];
+}
+
+/* ============ Base locale (IndexedDB) ============ */
+let db=null;
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open('mon-dressing-2',1);
+  r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items',{keyPath:'id'});d.createObjectStore('days',{keyPath:'date'});d.createObjectStore('kv',{keyPath:'key'});};
+  r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
+});}
+function tx(store,mode,fn){return new Promise((res,rej)=>{
+  const t=db.transaction(store,mode), s=t.objectStore(store); let out; const rq=fn(s);
+  if(rq&&'onsuccess' in rq) rq.onsuccess=()=>{out=rq.result};
+  t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error);
+});}
+const dbAll=s=>tx(s,'readonly',st=>st.getAll());
+const dbPut=(s,v)=>tx(s,'readwrite',st=>st.put(v));
+const dbDel=(s,k)=>tx(s,'readwrite',st=>st.delete(k));
+const dbClear=s=>tx(s,'readwrite',st=>st.clear());
+
+/* ============ État ============ */
+const DEFAULTS={city:'Orléans',lat:47.9029,lon:1.9093,dormantMonths:6,theme:'auto',lastBackup:null};
+const state={
+  items:[],days:{},settings:{...DEFAULTS},view:'today',weather:null,manualTemp:15,tempAdj:0,rainOverride:null,
+  occ:'all',outfit:null,locks:{},shown:new Set(),history:[],editingToday:false,msg:'',warns:[],relaxed:false,
+  wFilter:'all',wQuery:'',showArchived:false,calMonth:new Date(),stats:{last:{},count:{}},tombs:[]
+};
+const getItem=id=>state.items.find(i=>i.id===id);
+function buildStats(excludeToday){
+  const last={},count={},t=todayStr();
+  for(const d of Object.values(state.days)){
+    if(excludeToday&&d.date===t) continue;
+    for(const id of d.items||[]){count[id]=(count[id]||0)+1;if(!last[id]||d.date>last[id]) last[id]=d.date;}
+  }
+  return {last,count};
+}
+const refreshStats=()=>{state.stats=buildStats(false)};
+async function tomb(table,id){
+  state.tombs=state.tombs.filter(x=>!(x.table===table&&x.id===id));
+  state.tombs.push({table,id,updatedAt:new Date().toISOString()});
+  await dbPut('kv',{key:'tombs',list:state.tombs});scheduleSync();
+}
+async function tombAll(){for(const i of state.items)await tomb('items',i.id);for(const d of Object.values(state.days))await tomb('days',d.date);}
+async function saveItem(it){
+  it.updatedAt=new Date().toISOString();
+  await dbPut('items',it);const k=state.items.findIndex(x=>x.id===it.id);if(k>=0)state.items[k]=it;else state.items.push(it);
+  scheduleSync();
+}
+async function saveDay(d){
+  if(!(d.items&&d.items.length)&&!(d.note&&d.note.trim())){
+    const had=!!state.days[d.date];await dbDel('days',d.date);delete state.days[d.date];if(had)await tomb('days',d.date);
+  }else{d.updatedAt=new Date().toISOString();await dbPut('days',d);state.days[d.date]=d;scheduleSync();}
+  refreshStats();
+}
+async function saveSettings(){await dbPut('kv',{key:'settings',...state.settings});applyTheme();}
+function applyTheme(){
+  const t=state.settings.theme, r=document.documentElement;
+  if(t==='light'||t==='dark') r.dataset.theme=t; else delete r.dataset.theme;
+  const dark=t==='dark'||(t==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  $('meta[name=theme-color]').content=dark?'#171017':'#4a2545';
+}
+
+/* ============ UI de base ============ */
+let toastT=null;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},2800);}
+function openSheet(html){const b=$('#sheet-body');b.onclick=null;b.oninput=null;b.innerHTML=html;$('#sheet').hidden=false;document.body.classList.add('locked');}
+function closeSheet(){const b=$('#sheet-body');b.onclick=null;b.oninput=null;$('#sheet').hidden=true;document.body.classList.remove('locked');b.innerHTML='';form=null;pickerCb=null;}
+function confirmBox(html,buttons){return new Promise(res=>{
+  $('#dlg-body').innerHTML=`<div>${html}</div><div class="row">${buttons.map((b,k)=>`<button class="btn ${b.cls||'sec'}" data-dlg="${k}">${esc(b.label)}</button>`).join('')}</div>`;
+  $('#dlg').hidden=false;
+  $('#dlg-body').onclick=e=>{const b=e.target.closest('[data-dlg]');if(!b)return;$('#dlg').hidden=true;res(buttons[+b.dataset.dlg].value);};
+});}
+function setView(v){state.view=v;render();window.scrollTo(0,0);}
+
+/* ============ Photos ============ */
+function loadImg(file){return new Promise((res,rej)=>{
+  const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>res({im,u}); im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'));}; im.src=u;
+});}
+function shrink(im,max,q){
+  const w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,max/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',q);
+}
+async function compress(file){
+  const {im,u}=await loadImg(file);
+  try{return {photo:shrink(im,900,.78),thumb:shrink(im,260,.7)};}finally{URL.revokeObjectURL(u);}
+}
+
+/* ============ Météo (Open-Meteo, sans clé) ============ */
+async function loadWeather(){
+  const s=state.settings;
+  try{
+    const ctrl=new AbortController(),to=setTimeout(()=>ctrl.abort(),8000);
+    const url=`https://api.open-meteo.com/v1/forecast?latitude=${s.lat}&longitude=${s.lon}&current=temperature_2m,apparent_temperature&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,weather_code&timezone=auto&forecast_days=1`;
+    const r=await fetch(url,{signal:ctrl.signal});clearTimeout(to);
+    if(!r.ok) throw new Error('http');
+    const j=await r.json();
+    state.weather={ok:true,date:todayStr(),city:s.city,tmax:j.daily.temperature_2m_max[0],tmin:j.daily.temperature_2m_min[0],
+      pop:j.daily.precipitation_probability_max?.[0]??0,psum:j.daily.precipitation_sum?.[0]??0,code:j.daily.weather_code[0],now:j.current?.temperature_2m};
+    try{localStorage.setItem('md-weather',JSON.stringify(state.weather));}catch{}
+  }catch(e){
+    try{const c=JSON.parse(localStorage.getItem('md-weather')||'null');if(c&&c.date===todayStr()&&c.city===s.city){state.weather={...c,cached:true};return;}}catch{}
+    state.weather={ok:false};
+  }
+}
+function baseTemp(){const w=state.weather;return w&&w.ok?Math.round(w.tmax*0.6+w.tmin*0.4):state.manualTemp;}
+const refTemp=()=>baseTemp()+state.tempAdj;
+function isRain(){if(state.rainOverride!==null)return state.rainOverride;const w=state.weather;return !!(w&&w.ok&&(w.pop>=50||w.psum>=1.5));}
+
+/* ============ Moteur de suggestion ============ */
+const band=T=>T<10?0:T<19?1:2;
+const SIDX={h:0,m:1,e:2};
+const isWaterproof=i=>i.waterproof||i.type==='impermeable';
+function pieceScore(i,ctx){
+  const d=def(i);
+  if(ctx.T<d.min||ctx.T>d.max) return -99;
+  if(ctx.occ!=='all'&&d.slot!=='accessoire'&&!(i.occ||[]).includes(ctx.occ)) return -99;
+  const ss=(i.seasons&&i.seasons.length)?i.seasons:['h','m','e'];
+  const dist=Math.min(...ss.map(x=>Math.abs(SIDX[x]-band(ctx.T))));
+  if(dist>=2) return -99;
+  let s=-dist*1.5;
+  const last=ctx.stats.last[i.id];
+  if(last){const dd=daysBetween(last,todayStr()),k=d.slot==='chaussures'?.5:1;s-=(dd<=1?5:dd<=3?2.5:dd<=6?1:0)*k;}
+  const ref=last||i.baseline||(i.addedAt||'').slice(0,10)||todayStr();
+  const months=daysBetween(ref,todayStr())/30;
+  s+=Math.min(2.5,Math.max(0,months-1)*.35);
+  if(d.slot==='haut'){const target=ctx.T<10?3:ctx.T<17?2:1.2;s-=Math.abs(d.warm-target)*.8;}
+  return s+Math.random()*1.5;
+}
+function wpick(arr){
+  if(!arr.length) return null;
+  let tot=0;const w=arr.map(x=>{const v=Math.exp(x.s/2);tot+=v;return v;});
+  let r=Math.random()*tot;for(let k=0;k<arr.length;k++){r-=w[k];if(r<=0)return arr[k];}
+  return arr[arr.length-1];
+}
+function scoreOutfit(parts,ctx,strict){
+  let s=parts.reduce((a,p)=>a+p.s,0);
+  const items=parts.map(p=>p.i), clothes=items.filter(i=>def(i).slot!=='accessoire');
+  const vivid=new Set();
+  for(const i of clothes){const c=COLMAP[i.color];if(c&&c.vivid)vivid.add(i.color==='motif'?'motif:'+i.id:i.color);}
+  if(vivid.size>1){if(strict)return null;s-=8*(vivid.size-1);} else if(vivid.size===1) s+=.7;
+  const cols=clothes.map(i=>i.color);
+  if(cols.includes('marine')&&cols.includes('noir')) s-=1.5;
+  if(cols.includes('noir')&&cols.includes('marron')) s-=1.5;
+  const hd=clothes.find(i=>def(i).slot==='haut'),bd=clothes.find(i=>def(i).slot==='bas');
+  if(hd&&bd&&hd.color==='denim'&&bd.color==='denim') s-=1.5;
+  if(ctx.rain&&clothes.some(i=>i.type==='sandales')) s-=3;
+  let inter=null;
+  for(const i of clothes){const o=new Set(i.occ||[]);inter=inter?new Set([...inter].filter(x=>o.has(x))):o;}
+  s+=inter&&inter.size?1:-4;
+  return s;
+}
+function generate(){
+  const ctx={T:refTemp(),rain:isRain(),occ:state.occ,stats:buildStats(true)};
+  const T=ctx.T,L=state.locks,warns=[];
+  const act=state.items.filter(i=>i.status==='active'),byId=Object.fromEntries(act.map(i=>[i.id,i]));
+  const mk=slot=>{
+    if(L[slot]&&byId[L[slot]]) return [{i:byId[L[slot]],s:0}];
+    return act.filter(i=>def(i).slot===slot).map(i=>({i,s:pieceScore(i,ctx)})).filter(x=>x.s>-50);
+  };
+  const P={haut:mk('haut'),bas:mk('bas'),robe:mk('robe'),couche:mk('couche'),chaussures:mk('chaussures')};
+  const forceSep=!!(L.haut||L.bas), forceRobe=!!L.robe;
+  const canSep=!forceRobe&&P.haut.length>0&&P.bas.length>0, canRobe=!forceSep&&P.robe.length>0;
+  if(!canSep&&!canRobe){
+    const miss=[];if(!P.haut.length&&!P.robe.length)miss.push('haut');if(!P.bas.length&&!P.robe.length)miss.push('bas');
+    return {list:[],warns,msg:`Rien à proposer pour ${T}° (${occLabel(ctx.occ).toLowerCase()}) : il manque ${miss.join(' et ')||'des pièces compatibles'} dans ton dressing. Ajoute des pièces ou change d’occasion.`};
+  }
+  let cPool=P.couche,cMode='none';
+  const need=T<5?4:T<10?3:T<16?2:0;
+  const rainPool=P.couche.filter(x=>isWaterproof(x.i));
+  if(L.couche&&byId[L.couche]) cMode='req';
+  else if(ctx.rain&&T>=8&&T<22&&rainPool.length){cPool=rainPool;cMode='req';}
+  else if(need){
+    let c=cPool.filter(x=>def(x.i).warm>=need);if(!c.length)c=cPool.filter(x=>def(x.i).warm>=need-1);
+    if(c.length){cPool=c;cMode='req';} else warns.push(`Aucune veste assez chaude pour ${T}° dans ton dressing${ctx.occ!=='all'?' (pour cette occasion)':''}.`);
+  } else if(T<20&&cPool.length) cMode='opt';
+  const run=strict=>{
+    const seen=new Map();
+    for(let n=0;n<500;n++){
+      const useRobe=canRobe&&(!canSep||forceRobe||Math.random()<(P.robe.length>=3?.4:.2));
+      const parts=useRobe?[wpick(P.robe)]:[wpick(P.haut),wpick(P.bas)];
+      if(cMode==='req'||(cMode==='opt'&&Math.random()<.4)) parts.push(wpick(cPool));
+      if(P.chaussures.length) parts.push(wpick(P.chaussures));
+      const key=parts.map(p=>p.i.id).sort().join('|');
+      if(seen.has(key)) continue;
+      const sc=scoreOutfit(parts,ctx,strict);if(sc===null) continue;
+      seen.set(key,{key,items:parts.map(p=>p.i),score:sc});
+    }
+    return [...seen.values()].sort((a,b)=>b.score-a.score);
+  };
+  let list=run(true),relaxed=false;
+  if(!list.length){list=run(false);relaxed=true;}
+  if(!P.chaussures.length) warns.push('Aucune chaussure compatible avec la météo ou l’occasion.');
+  return {list,warns,relaxed,ctx};
+}
+function pickAcc(){
+  const T=refTemp(),act=state.items.filter(i=>i.status==='active'&&def(i).slot==='accessoire'&&T>=def(i).min&&T<=def(i).max);
+  const out=[];
+  for(const t of ['echarpe','bonnet','gants']){
+    const c=act.filter(i=>i.type===t&&(state.occ==='all'||(i.occ||[]).includes(state.occ)));
+    if(c.length) out.push(c[Math.floor(Math.random()*c.length)]);
+  }
+  return out;
+}
+function proposeNext(push=true){
+  const g=generate();
+  state.msg=g.msg||'';state.warns=g.warns||[];state.relaxed=!!g.relaxed;
+  if(!g.list.length){state.outfit=null;return;}
+  let cand=g.list.find(o=>!state.shown.has(o.key));
+  if(!cand){state.shown.clear();cand=g.list[0];}
+  state.shown.add(cand.key);
+  if(state.outfit&&push) state.history.push(state.outfit);
+  cand.acc=pickAcc();state.outfit=cand;
+}
+function outfitIds(o){return [...o.items,...(o.acc||[])].map(i=>i.id);}
+
+/* ============ Rendu : Aujourd'hui ============ */
+function pieceCard(i,slot){
+  const d=def(i),locked=slot&&state.locks[slot]===i.id;
+  return `<article class="piece"><button class="pimg" data-act="open" data-id="${i.id}" aria-label="Voir ${esc(d.label)} ${esc(colLabel(i))}"><img src="${i.photo}" alt="${esc(d.label+' '+colLabel(i))}"></button>
+  <div class="pinfo"><div><b>${esc(d.label)}</b><small>${esc(colLabel(i))}</small></div>
+  ${slot?`<button class="lockbtn" data-act="lock" data-slot="${slot}" aria-pressed="${!!locked}">${locked?'Gardé':'Garder'}</button>`:''}</div></article>`;
+}
+function miniCollage(ids,n=4){
+  const its=ids.map(getItem).filter(Boolean).slice(0,n);
+  return `<div class="mini">${its.map(i=>`<img src="${i.thumb}" alt="">`).join('')}</div>`;
+}
+function backupBanner(){
+  if(sbOn()&&SB.err) return `<div class="notice err"><b>Sauvegarde distante en échec.</b> ${esc(SB.err)}<div class="row" style="margin-top:8px"><button class="btn" data-act="settings">Ouvrir les réglages</button></div></div>`;
+  if(sbOn()&&SB.last&&Date.now()-Date.parse(SB.last)<3*864e5) return '';
+  if(state.items.length<10) return '';
+  const lb=state.settings.lastBackup,days=lb?daysBetween(lb.slice(0,10),todayStr()):999;
+  if(days<30) return '';
+  return `<div class="notice err"><b>Pense à sauvegarder.</b> ${lb?`Dernière sauvegarde ${ago(days)}.`:'Aucune sauvegarde faite.'} Tes photos ne sont que sur ce téléphone : si le navigateur vide ses données, tout disparaît.
+  <div class="row" style="margin-top:8px"><button class="btn" data-act="export">Sauvegarder maintenant</button></div></div>`;
+}
+function renderToday(){
+  const t=todayStr(),W=state.weather,T=refTemp(),rain=isRain(),active=state.items.filter(i=>i.status==='active');
+  let h=backupBanner();
+  if(!active.length){
+    return h+`<div class="card empty-state"><div class="big">👚</div><h2 style="margin-top:0">Ton dressing est vide</h2>
+    <p class="muted">Ajoute tes vêtements en photo (tu peux en choisir plusieurs d’un coup depuis ta galerie), puis reviens ici pour la tenue du jour.</p>
+    <button class="btn orange block" data-act="add">Ajouter mes premiers vêtements</button></div>`;
+  }
+  let wline;
+  if(W&&W.ok){const [lab,emo]=wInfo(W.code);
+    wline=`<div class="weather"><div class="big" aria-hidden="true">${emo}</div><div><b>${esc(W.city)}</b> · ${esc(lab)}<br><span class="muted">${Math.round(W.tmin)}° → ${Math.round(W.tmax)}° · pluie ${Math.round(W.pop)} %${W.cached?' · (données en cache)':''}</span></div></div>`;
+  } else wline=`<div class="weather"><div class="big" aria-hidden="true">🌡️</div><div><b>Météo indisponible</b><br><span class="muted">Hors ligne ? Règle la température à la main.</span></div></div>`;
+  h+=`<div class="card">${wline}
+   <div class="row spread" style="margin-top:12px"><div class="stepper" role="group" aria-label="Température prise en compte">
+    <button data-act="tadj" data-d="-1" aria-label="Un degré de moins">−</button><div><b>${T}°</b> <span class="muted small">pris en compte</span></div><button data-act="tadj" data-d="1" aria-label="Un degré de plus">+</button></div>
+    <button class="chip" data-act="rain" aria-pressed="${rain}">☔ Pluie</button></div></div>`;
+  h+=`<div class="scrollx" role="group" aria-label="Occasion"><button class="chip" data-act="occ" data-v="all" aria-pressed="${state.occ==='all'}">Toutes</button>${OCCS.map(o=>`<button class="chip" data-act="occ" data-v="${o[0]}" aria-pressed="${state.occ===o[0]}">${o[1]}</button>`).join('')}</div>`;
+  const day=state.days[t],validated=day&&day.items&&day.items.length&&!state.editingToday;
+  if(validated){
+    h+=`<h2>Tenue validée aujourd’hui</h2><div class="outfit">${day.items.map(getItem).filter(Boolean).map(i=>pieceCard(i,null)).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn sec" data-act="editToday">Changer la tenue</button></div>`;
+  } else {
+    const o=state.outfit;
+    h+=`<h2>Ma proposition</h2>`;
+    if(!o) h+=`<div class="notice err">${esc(state.msg||'Pas de proposition pour le moment.')}</div>`;
+    else {
+      const order=['haut','robe','bas','couche','chaussures'];
+      const its=[...o.items].sort((a,b)=>order.indexOf(def(a).slot)-order.indexOf(def(b).slot));
+      h+=`<div class="outfit">${its.map(i=>pieceCard(i,def(i).slot)).join('')}${(o.acc||[]).map(i=>pieceCard(i,null)).join('')}</div>`;
+      if(rain&&!o.items.some(isWaterproof)) h+=`<div class="notice">Il pleut : pense au parapluie, aucune veste imperméable dans cette tenue.</div>`;
+      if(state.relaxed) h+=`<div class="notice">Pas de combinaison idéale avec ton dressing actuel (couleurs ou occasions). Voici la moins mauvaise.</div>`;
+      state.warns.forEach(w=>h+=`<div class="notice">${esc(w)}</div>`);
+      h+=`<p class="muted small">Astuce : « Garder » fige une pièce, puis demande une autre proposition pour changer le reste.</p>
+      <button class="btn block orange" data-act="validate">Valider la tenue du jour</button>
+      <div class="row" style="margin-top:10px"><button class="btn sec" style="flex:1" data-act="next">Autre proposition</button>${state.history.length?`<button class="btn ghost" data-act="prev">Précédente</button>`:''}</div>`;
+    }
+    h+=`<label class="lbl" for="today-note">Événement du jour (facultatif)</label><input type="text" id="today-note" placeholder="Ex. RDV élus, réunion de service" value="${esc(day?.note||'')}">`;
+  }
+  const recent=Object.values(state.days).filter(d=>d.date<t).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4);
+  if(recent.length) h+=`<h2>Ces derniers jours</h2><div class="hist">${recent.map(d=>`<div class="h">${miniCollage(d.items||[])}<div class="small"><b>${esc(fmtShort(d.date))}</b>${d.note?`<br><span class="muted">${esc(d.note)}</span>`:''}</div></div>`).join('')}</div>`;
+  return h;
+}
+
+/* ============ Rendu : Dressing ============ */
+function wardrobeGrid(){
+  const f=state.wFilter,q=state.wQuery.trim().toLowerCase();
+  let list=state.items.filter(i=>state.showArchived?i.status!=='active':i.status==='active');
+  if(f!=='all') list=list.filter(i=>def(i).slot===f);
+  if(q) list=list.filter(i=>`${def(i).label} ${COLMAP[i.color]?.label||''} ${i.brand||''} ${i.note||''}`.toLowerCase().includes(q));
+  list.sort((a,b)=>(b.addedAt||'').localeCompare(a.addedAt||''));
+  if(!list.length) return `<p class="muted">Aucune pièce ici.</p>`;
+  return `<div class="grid3">${list.map(i=>{const c=COLMAP[i.color];return `<button class="cell" data-act="open" data-id="${i.id}" aria-label="${esc(def(i).label+' '+colLabel(i))}"><img src="${i.thumb}" alt="" loading="lazy"><span class="dot" style="background:${c?swBg(c):'#ccc'}"></span><span class="badge">${esc(def(i).label)}</span></button>`;}).join('')}</div>`;
+}
+function renderWardrobe(){
+  const act=state.items.filter(i=>i.status==='active'),arch=state.items.length-act.length;
+  const cnt=s=>act.filter(i=>def(i).slot===s).length;
+  return `<div class="row spread"><b>${act.length} pièce${act.length>1?'s':''}</b>${arch?`<button class="chip" data-act="archived" aria-pressed="${state.showArchived}">Archivés (${arch})</button>`:''}</div>
+  <input type="search" id="wq" placeholder="Rechercher (type, couleur, marque…)" value="${esc(state.wQuery)}" style="margin:10px 0" aria-label="Rechercher">
+  <div class="scrollx" role="group" aria-label="Filtrer par catégorie"><button class="chip" data-act="wf" data-v="all" aria-pressed="${state.wFilter==='all'}">Tout</button>
+  ${Object.entries(SLOTS).map(([s,l])=>`<button class="chip" data-act="wf" data-v="${s}" aria-pressed="${state.wFilter===s}">${l} (${cnt(s)})</button>`).join('')}</div>
+  <div id="wgrid" style="margin-top:10px">${wardrobeGrid()}</div>`;
+}
+
+/* ============ Rendu : Dormants ============ */
+function dormantList(){
+  const m=state.settings.dormantMonths,t=todayStr();
+  return state.items.filter(i=>i.status==='active').map(i=>{
+    const last=state.stats.last[i.id],ref=last||i.baseline||(i.addedAt||'').slice(0,10)||t;
+    return {i,last,days:daysBetween(ref,t)};
+  }).filter(x=>x.days>=m*30).sort((a,b)=>b.days-a.days);
+}
+function renderDormant(){
+  const m=state.settings.dormantMonths,list=dormantList();
+  let h=`<h2 style="margin-top:6px">Placard dormant</h2><p class="muted">Pièces non portées depuis plus de :</p>
+  <div class="seg" role="group" aria-label="Seuil">${[3,6,12].map(v=>`<button data-act="dm" data-v="${v}" aria-pressed="${m===v}">${v} mois</button>`).join('')}</div>`;
+  if(!list.length) return h+`<div class="card empty-state"><div class="big">🌿</div><p class="muted">Rien de dormant pour l’instant. Les pièces jamais portées comptent à partir de leur date d’ajout (ou de l’estimation donnée à l’ajout).</p></div>`;
+  h+=`<p style="margin-top:14px"><b>${list.length}</b> pièce${list.length>1?'s':''} à reconsidérer.</p>`;
+  h+=list.map(({i,last,days})=>`<div class="card"><div class="row" style="flex-wrap:nowrap"><button class="cell" style="width:88px;flex:0 0 88px" data-act="open" data-id="${i.id}" aria-label="Voir"><img src="${i.thumb}" alt=""></button>
+   <div><b>${esc(def(i).label)} ${esc(colLabel(i))}</b><br><span class="muted small">${last?`Porté ${ago(days)}`:`Jamais porté depuis ${ago(days).replace('il y a ','')}`}</span></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn sec" data-act="wear" data-id="${i.id}">Porté aujourd’hui</button><button class="btn orange" data-act="annonce" data-id="${i.id}">Vendre / donner</button></div></div>`).join('');
+  return h;
+}
+
+/* ============ Rendu : Calendrier ============ */
+function renderCalendar(){
+  const cm=state.calMonth,y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1),nb=new Date(y,mo+1,0).getDate(),off=(first.getDay()+6)%7,t=todayStr();
+  let cells='';for(let k=0;k<off;k++)cells+=`<div class="day empty"></div>`;
+  let n=0;
+  for(let d=1;d<=nb;d++){
+    const ds=`${y}-${pad(mo+1)}-${pad(d)}`,day=state.days[ds],fut=ds>t;
+    if(day&&day.items&&day.items.length) n++;
+    cells+=`<button class="day${ds===t?' today':''}${fut?' future':''}" data-act="day" data-d="${ds}" ${fut?'disabled':''} aria-label="${esc(fmtLong(ds))}${day?' : tenue enregistrée':''}"><span class="n">${d}</span>${day&&day.items&&day.items.length?miniCollage(day.items):''}${day&&day.note?'<span class="nt"></span>':''}</button>`;
+  }
+  const label=cm.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+  return `<div class="row spread" style="margin-bottom:10px"><button class="iconbtn" data-act="cal" data-d="-1" aria-label="Mois précédent">‹</button><b style="text-transform:capitalize">${label}</b><button class="iconbtn" data-act="cal" data-d="1" aria-label="Mois suivant">›</button></div>
+  <div class="cal">${['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].map(x=>`<div class="dow">${x}</div>`).join('')}${cells}</div>
+  <p class="muted small" style="margin-top:10px">${n} jour${n>1?'s':''} avec tenue ce mois-ci. Un point turquoise signale une note (événement).</p>`;
+}
+
+/* ============ Rendu : Réglages ============ */
+function storageInfo(){
+  const bytes=state.items.reduce((a,i)=>a+(i.photo?.length||0)+(i.thumb?.length||0),0);
+  return (bytes/1048576).toFixed(1);
+}
+function renderSettings(){
+  const s=state.settings,lb=s.lastBackup;
+  return `<div class="row"><button class="btn ghost" data-view="today">‹ Retour</button></div><h2 style="margin-top:0">Réglages</h2>
+  <div class="card"><b>Ville pour la météo</b><p class="muted small" style="margin:4px 0 8px">Actuelle : ${esc(s.city)}. Seule la position de la ville est envoyée à Open-Meteo (service gratuit, sans compte).</p>
+  <div class="row" style="flex-wrap:nowrap"><input type="search" id="cityq" placeholder="Chercher une ville" aria-label="Chercher une ville"><button class="btn" data-act="citysearch">OK</button></div>
+  <div id="cityres" style="margin-top:8px"></div><button class="btn sec" style="margin-top:8px" data-act="geoloc">Utiliser ma position</button></div>
+  <div class="card"><b>Seuil du placard dormant</b><div class="seg" style="margin-top:8px">${[3,6,12].map(v=>`<button data-act="dm" data-v="${v}" aria-pressed="${s.dormantMonths===v}">${v} mois</button>`).join('')}</div></div>
+  <div class="card"><b>Apparence</b><div class="seg" style="margin-top:8px">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([v,l])=>`<button data-act="theme" data-v="${v}" aria-pressed="${s.theme===v}">${l}</button>`).join('')}</div></div>
+  <div class="card"><b>Sauvegarde</b><p class="muted small" style="margin:4px 0 8px">Tout est stocké uniquement sur ce téléphone (${state.items.length} pièces, environ ${storageInfo()} Mo). Chrome sur iPhone peut vider les données d’un site peu utilisé : exporte régulièrement un fichier et garde-le dans Fichiers ou iCloud.<br>${lb?`Dernière sauvegarde : ${esc(ago(daysBetween(lb.slice(0,10),todayStr())))}.`:'Aucune sauvegarde faite.'}</p>
+  <div class="row"><button class="btn" data-act="export">Sauvegarder</button><button class="btn sec" data-act="download">Télécharger le fichier</button><button class="btn sec" data-act="import">Restaurer</button></div></div>
+  ${sbCard()}
+  <div class="card"><b>Diagnostic</b><p class="muted small" style="margin:4px 0 8px">En cas de perte de connexion ou de données, ouvre cette page juste après et lance le test.</p>
+  <button class="btn sec" data-act="diag">Lancer le diagnostic</button><pre id="diag-out" class="small" style="white-space:pre-wrap;margin:10px 0 0"></pre></div>
+  <div class="card"><b>Zone dangereuse</b><div class="row" style="margin-top:8px"><button class="btn danger" data-act="reset">Tout effacer</button></div></div>
+  <p class="muted small">Mon dressing 2.0 · version 1.0</p>`;
+}
+
+/* ============ Rendu général ============ */
+function render(){
+  $('#today-label').textContent=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const v=state.view,V=$('#view');
+  V.innerHTML=({today:renderToday,wardrobe:renderWardrobe,dormant:renderDormant,calendar:renderCalendar,settings:renderSettings}[v]||renderToday)();
+  $$('.tab[data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  const n=dormantList().length,c=$('#dormcnt');c.hidden=!n;c.textContent=n>99?'99+':n;
+}
+
+/* ============ Formulaire d'une pièce ============ */
+let form=null, pickerCb=null;
+const addQ={files:[],idx:0,added:0};
+function openForm(item,mode,q){form={mode,item,tS:mode==='edit',tO:mode==='edit',q};renderForm();}
+function renderForm(){
+  const it=form.item,edit=form.mode==='edit';
+  const opts=Object.entries(SLOTS).map(([s,l])=>`<optgroup label="${l}">${TYPES.filter(t=>t.slot===s).map(t=>`<option value="${t.id}">${esc(t.label)}</option>`).join('')}</optgroup>`).join('');
+  openSheet(`<div class="sh"><h3>${edit?'Modifier la pièce':`Nouvelle pièce ${form.q.n>1?`(${form.q.i}/${form.q.n})`:''}`}</h3><button class="iconbtn" data-act="closesheet" aria-label="Fermer">✕</button></div>
+  <img class="preview" src="${it.photo}" alt="Photo du vêtement">
+  ${edit?`<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="replacephoto">Changer la photo</button></div>`:''}
+  <label class="lbl" for="f-type">Type</label><select id="f-type"><option value="">Choisir…</option>${opts}</select>
+  <div class="lbl">Couleur principale</div><div class="swatches" role="group" aria-label="Couleur">${COLORS.map(c=>{const m=COLMAP[c[0]];return `<button class="sw${['blanc','beige'].includes(c[0])?' light':''}" data-act="fcolor" data-v="${c[0]}" style="background:${swBg(m)}" aria-label="${esc(m.label)}" title="${esc(m.label)}" aria-pressed="false"></button>`;}).join('')}</div>
+  <div class="small muted" id="f-collabel" style="margin-top:6px"></div>
+  <div class="lbl">Saisons</div><div class="chips">${SEAS.map(([v,l])=>`<button class="chip" data-act="fseason" data-v="${v}" aria-pressed="false">${l}</button>`).join('')}</div>
+  <div class="lbl">Occasions</div><div class="chips">${OCCS.map(([v,l])=>`<button class="chip" data-act="focc" data-v="${v}" aria-pressed="false">${l}</button>`).join('')}</div>
+  <div id="f-wp-row" class="chips" style="margin-top:12px" hidden><button class="chip" data-act="fwp" aria-pressed="false">☔ Imperméable</button></div>
+  ${edit?'':`<label class="lbl" for="f-since">Porté pour la dernière fois</label><select id="f-since"><option value="0">Récemment</option><option value="3">Il y a environ 3 mois</option><option value="6">Il y a environ 6 mois</option><option value="14">Il y a plus d’un an</option></select>`}
+  <details style="margin-top:14px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600">Détails pour une future annonce</summary>
+   <label class="lbl" for="f-brand">Marque</label><input type="text" id="f-brand" value="${esc(it.brand)}">
+   <label class="lbl" for="f-size">Taille</label><input type="text" id="f-size" value="${esc(it.size)}">
+   <label class="lbl" for="f-cond">État</label><select id="f-cond"><option value="">Non précisé</option>${COND.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
+   <label class="lbl" for="f-note">Note</label><input type="text" id="f-note" value="${esc(it.note)}"></details>
+  <div style="margin-top:18px;display:grid;gap:10px">
+   <button class="btn orange block" data-act="fsave">${edit?'Enregistrer':(form.q.i<form.q.n?'Enregistrer et suivant':'Enregistrer')}</button>
+   ${edit?`<div class="row"><button class="btn sec" data-act="wear" data-id="${it.id}">Porté aujourd’hui</button><button class="btn sec" data-act="annonce" data-id="${it.id}">Annonce</button></div>
+     <div class="row">${it.status==='active'?`<button class="btn sec" data-act="archive" data-id="${it.id}">Vendu / donné</button>`:`<button class="btn sec" data-act="unarchive" data-id="${it.id}">Remettre dans le dressing</button>`}<button class="btn danger" data-act="delete" data-id="${it.id}">Supprimer</button></div>`
+     :`<button class="btn ghost" data-act="fskip">Passer cette photo</button>`}
+  </div>`);
+  $('#f-type').value=it.type;$('#f-cond').value=it.cond||'';
+  syncForm();
+}
+function syncForm(){
+  const it=form.item;
+  $$('[data-act=fcolor]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===it.color));
+  $('#f-collabel').textContent=it.color?COLMAP[it.color].label+(COLMAP[it.color].vivid?' (couleur vive)':' (neutre)'):'';
+  $$('[data-act=fseason]').forEach(b=>b.setAttribute('aria-pressed',it.seasons.includes(b.dataset.v)));
+  $$('[data-act=focc]').forEach(b=>b.setAttribute('aria-pressed',it.occ.includes(b.dataset.v)));
+  const isC=it.type&&def(it).slot==='couche'&&it.type!=='impermeable';
+  $('#f-wp-row').hidden=!isC;$('[data-act=fwp]').setAttribute('aria-pressed',!!it.waterproof);
+}
+async function saveForm(){
+  const it=form.item;
+  if(!it.type){toast('Choisis le type de vêtement');$('#f-type').focus();return false;}
+  if(!it.color){toast('Choisis la couleur');return false;}
+  it.brand=$('#f-brand').value.trim();it.size=$('#f-size').value.trim();it.cond=$('#f-cond').value;it.note=$('#f-note').value.trim();
+  if(!it.seasons.length) it.seasons=[...def(it).seasons];
+  if(!it.occ.length) it.occ=[...def(it).occ];
+  if(form.mode==='add'){
+    it.id=uid();it.addedAt=new Date().toISOString();it.status='active';
+    it.baseline=dstr(addMonths(new Date(),-(+($('#f-since')?.value||0))));
+  }
+  await saveItem(it);return true;
+}
+async function startAdd(fileList){
+  addQ.files=[...fileList].filter(f=>f.type.startsWith('image/')||/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+  addQ.idx=0;addQ.added=0;if(!addQ.files.length){toast('Aucune image sélectionnée');return;}
+  await showQueued();
+}
+async function showQueued(){
+  if(addQ.idx>=addQ.files.length){closeSheet();toast(`${addQ.added} pièce${addQ.added>1?'s':''} ajoutée${addQ.added>1?'s':''}`);state.outfit=null;setView('wardrobe');return;}
+  openSheet('<p class="muted" style="padding:30px;text-align:center">Préparation de la photo…</p>');
+  try{
+    const {photo,thumb}=await compress(addQ.files[addQ.idx]);
+    openForm({photo,thumb,type:'',color:'',seasons:[],occ:[],waterproof:false,brand:'',size:'',cond:'',note:''},'add',{i:addQ.idx+1,n:addQ.files.length});
+  }catch(e){toast('Photo illisible, on passe à la suivante');addQ.idx++;showQueued();}
+}
+
+/* ============ Sélecteur de pièces (calendrier) ============ */
+function openPicker(date,preselected){
+  const sel=new Set(preselected||[]);let filt='all';
+  const draw=()=>{
+    const list=state.items.filter(i=>i.status==='active'||sel.has(i.id)).filter(i=>filt==='all'||def(i).slot===filt);
+    $('#pick-grid').innerHTML=list.map(i=>`<button class="cell${sel.has(i.id)?' sel':''}" data-pick="${i.id}" aria-pressed="${sel.has(i.id)}" aria-label="${esc(def(i).label+' '+colLabel(i))}"><img src="${i.thumb}" alt="">${sel.has(i.id)?'<span class="tick">✓</span>':''}<span class="badge">${esc(def(i).label)}</span></button>`).join('')||'<p class="muted">Aucune pièce.</p>';
+    $('#pick-ok').textContent=`Valider (${sel.size})`;
+    $$('[data-pf]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pf===filt));
+  };
+  openSheet(`<div class="sh"><h3>Pièces du ${esc(fmtLong(date))}</h3><button class="iconbtn" data-act="closesheet" aria-label="Fermer">✕</button></div>
+  <div class="scrollx"><button class="chip" data-pf="all">Tout</button>${Object.entries(SLOTS).map(([s,l])=>`<button class="chip" data-pf="${s}">${l}</button>`).join('')}</div>
+  <div id="pick-grid" class="grid3" style="margin:10px 0"></div><button class="btn orange block" id="pick-ok">Valider</button>`);
+  draw();
+  const body=$('#sheet-body');
+  pickerCb=async()=>{const d=state.days[date]||{date,items:[],note:''};d.items=[...sel];await saveDay(d);closeSheet();toast('Journée enregistrée');render();};
+  body.onclick=e=>{
+    const p=e.target.closest('[data-pick]'),f=e.target.closest('[data-pf]');
+    if(p){const id=p.dataset.pick;sel.has(id)?sel.delete(id):sel.add(id);draw();e.stopPropagation();return;}
+    if(f){filt=f.dataset.pf;draw();e.stopPropagation();return;}
+    if(e.target.id==='pick-ok'){e.stopPropagation();pickerCb&&pickerCb();}
+  };
+}
+function openDay(date){
+  const d=state.days[date],ids=d?.items||[];
+  openSheet(`<div class="sh"><h3 style="text-transform:capitalize">${esc(fmtLong(date))}</h3><button class="iconbtn" data-act="closesheet" aria-label="Fermer">✕</button></div>
+  ${ids.length?`<div class="outfit">${ids.map(getItem).filter(Boolean).map(i=>pieceCard(i,null)).join('')}</div>`:'<p class="muted">Aucune tenue enregistrée ce jour-là.</p>'}
+  <label class="lbl" for="day-note">Note (événement)</label><input type="text" id="day-note" value="${esc(d?.note||'')}" placeholder="Ex. RDV élus">
+  <div style="display:grid;gap:10px;margin-top:14px"><button class="btn orange block" data-act="daysave" data-d="${date}">Enregistrer la note</button>
+  <button class="btn sec block" data-act="daypick" data-d="${date}">${ids.length?'Modifier les pièces':'Ajouter une tenue'}</button>
+  ${d?`<button class="btn danger block" data-act="daydel" data-d="${date}">Supprimer cette journée</button>`:''}</div>`);
+}
+
+/* ============ Annonce vente / don ============ */
+function buildAnnonce(it,mode,price){
+  const d=def(it),col=colLabel(it).toLowerCase(),cond=(COND.find(c=>c[0]===it.cond)||[])[1];
+  const base=`${d.label} ${col}${it.brand?' '+it.brand:''}${it.size?', taille '+it.size:''}`;
+  const lines=mode==='don'
+    ?[`Je donne : ${base}.`,cond?`État : ${cond}.`:'',it.note||'','À venir chercher sur place, ou envoi possible à la charge du receveur.']
+    :[`${base}.`,cond?`État : ${cond}.`:'',it.note||'',price?`Prix : ${price} €.`:'','Remise en main propre possible, envoi sur demande.'];
+  const title=`${d.label} ${col}${it.brand?' '+it.brand:''}${it.size?' - '+it.size:''}`;
+  return `Titre : ${mode==='don'?'DON - ':''}${title}\n\n${lines.filter(Boolean).join('\n')}`;
+}
+function openAnnonce(id,mode='vente'){
+  const it=getItem(id);if(!it)return;
+  let price='';
+  const draw=()=>{$('#an-txt').value=buildAnnonce(it,mode,price);$$('[data-am]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.am===mode));};
+  openSheet(`<div class="sh"><h3>Annonce</h3><button class="iconbtn" data-act="closesheet" aria-label="Fermer">✕</button></div>
+  <div class="seg"><button data-am="vente" aria-pressed="true">Vendre</button><button data-am="don" aria-pressed="false">Donner</button></div>
+  <label class="lbl" for="an-brand">Marque</label><input type="text" id="an-brand" value="${esc(it.brand)}">
+  <label class="lbl" for="an-size">Taille</label><input type="text" id="an-size" value="${esc(it.size)}">
+  <label class="lbl" for="an-cond">État</label><select id="an-cond"><option value="">Non précisé</option>${COND.map(([v,l])=>`<option value="${v}" ${it.cond===v?'selected':''}>${l}</option>`).join('')}</select>
+  <label class="lbl" for="an-price">Prix (€, vente)</label><input type="number" id="an-price" inputmode="decimal" min="0">
+  <label class="lbl" for="an-txt">Texte à copier</label><textarea id="an-txt" style="min-height:170px"></textarea>
+  <div style="display:grid;gap:10px;margin-top:12px"><button class="btn orange block" id="an-copy">Copier le texte</button>
+  <button class="btn sec block" id="an-done">Marquer comme vendu / donné</button></div>`);
+  draw();
+  const body=$('#sheet-body');
+  body.oninput=async e=>{
+    if(e.target.id==='an-price'){price=e.target.value;}
+    else if(e.target.id==='an-brand'){it.brand=e.target.value.trim();}
+    else if(e.target.id==='an-size'){it.size=e.target.value.trim();}
+    else if(e.target.id==='an-cond'){it.cond=e.target.value;}
+    else return;
+    draw();clearTimeout(body._t);body._t=setTimeout(()=>saveItem(it),400);
+  };
+  body.onclick=async e=>{
+    const m=e.target.closest('[data-am]');
+    if(m){mode=m.dataset.am;draw();e.stopPropagation();return;}
+    if(e.target.id==='an-copy'){e.stopPropagation();await copyText($('#an-txt').value);toast('Texte copié, colle-le dans Vinted ou Leboncoin');}
+    if(e.target.id==='an-done'){e.stopPropagation();it.status=mode==='don'?'donated':'sold';await saveItem(it);closeSheet();toast('Pièce archivée');state.outfit=null;render();}
+  };
+}
+async function copyText(t){
+  try{await navigator.clipboard.writeText(t);}
+  catch{const a=$('#an-txt');a.select();try{document.execCommand('copy');}catch{}}
+}
+
+/* ============ Sauvegarde ============ */
+function buildExport(){return {app:'mon-dressing-2',version:1,exportedAt:new Date().toISOString(),settings:state.settings,items:state.items,days:Object.values(state.days)};}
+async function markBackup(){state.settings.lastBackup=new Date().toISOString();await saveSettings();render();}
+function download(file){const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+async function doExport(forceDownload){
+  const file=new File([JSON.stringify(buildExport())],`mon-dressing-${todayStr()}.json`,{type:'application/json'});
+  if(!forceDownload&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:'Sauvegarde Mon dressing'});await markBackup();toast('Sauvegarde envoyée');return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  download(file);await markBackup();toast('Fichier téléchargé');
+}
+async function doImport(file){
+  let data;
+  try{data=JSON.parse(await file.text());}catch{toast('Fichier illisible');return;}
+  if(!data||data.app!=='mon-dressing-2'||!Array.isArray(data.items)){toast('Ce fichier n’est pas une sauvegarde de Mon dressing');return;}
+  const choice=await confirmBox(`<b>Restaurer la sauvegarde</b><p>${data.items.length} pièces et ${(data.days||[]).length} journées dans le fichier.</p><p class="muted small">« Fusionner » garde ce qui existe déjà. « Remplacer » efface tout avant de restaurer.</p>`,
+    [{label:'Annuler',value:null},{label:'Fusionner',value:'merge',cls:'sec'},{label:'Remplacer',value:'replace'}]);
+  if(!choice) return;
+  if(choice==='replace'){await tombAll();await dbClear('items');await dbClear('days');state.items=[];state.days={};}
+  for(const it of data.items) await saveItem(it);
+  for(const d of data.days||[]){const ex=state.days[d.date];if(ex&&choice==='merge'){d.items=[...new Set([...(ex.items||[]),...(d.items||[])])];d.note=d.note||ex.note;}await saveDay(d);}
+  if(data.settings&&choice==='replace'){state.settings={...DEFAULTS,...data.settings};await saveSettings();}
+  refreshStats();state.outfit=null;toast('Sauvegarde restaurée');render();if(state.view==='today'){proposeNext(false);render();}
+}
+
+/* ============ Sauvegarde distante (Supabase, facultative) ============ */
+const SB={cfg:null,sess:null,busy:false,err:'',needAuth:false,last:null,timer:null,cur:{items:'1970-01-01T00:00:00.000Z',days:'1970-01-01T00:00:00.000Z'}};
+const TS=s=>Date.parse(s||0)||0;
+function sbLoad(rec){
+  try{
+    SB.cfg=JSON.parse(localStorage.getItem('md-sb-cfg')||'null');SB.sess=JSON.parse(localStorage.getItem('md-sb-sess')||'null');
+    SB.last=localStorage.getItem('md-sb-last');SB.cur=JSON.parse(localStorage.getItem('md-sb-cur')||'null')||SB.cur;
+  }catch{}
+  SB.bootSrc=(SB.cfg&&SB.sess)?'localStorage':'';
+  if(rec&&rec.cfg&&rec.sess&&(!SB.cfg||!SB.sess)){SB.cfg=rec.cfg;SB.sess=rec.sess;SB.last=rec.last||SB.last;SB.cur=rec.cur||SB.cur;SB.bootSrc='base locale (localStorage vide)';}
+}
+const sbOn=()=>!!(SB.cfg&&SB.sess);
+function sbSave(){try{
+  localStorage.setItem('md-sb-cfg',JSON.stringify(SB.cfg));localStorage.setItem('md-sb-sess',JSON.stringify(SB.sess));
+  localStorage.setItem('md-sb-cur',JSON.stringify(SB.cur));if(SB.last)localStorage.setItem('md-sb-last',SB.last);
+}catch{}
+  try{dbPut('kv',{key:'sb',cfg:SB.cfg,sess:SB.sess,cur:SB.cur,last:SB.last}).catch(()=>{});}catch{}
+}
+async function sbTokenReq(grant,body){
+  const r=await fetch(`${SB.cfg.url}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SB.cfg.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));
+  SB.sess={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in-60)*1000,uid:j.user?.id||SB.sess?.uid};
+  sbSave();
+}
+async function sbToken(){
+  if(Date.now()<SB.sess.exp) return SB.sess.access;
+  try{await sbTokenReq('refresh_token',{refresh_token:SB.sess.refresh});}catch(e){throw new Error('auth');}
+  return SB.sess.access;
+}
+async function sbFetch(path,opts={}){
+  const t=await sbToken();
+  const r=await fetch(SB.cfg.url+path,{...opts,headers:{apikey:SB.cfg.key,Authorization:'Bearer '+t,'Content-Type':'application/json',...(opts.headers||{})}});
+  const tx=await r.text();
+  if(!r.ok) throw new Error(`${r.status} ${tx.slice(0,160)}`);
+  return tx?JSON.parse(tx):null;
+}
+async function localRemove(table,k){
+  if(table==='items'){await dbDel('items',k);state.items=state.items.filter(i=>i.id!==k);}
+  else{await dbDel('days',k);delete state.days[k];}
+}
+async function sbPull(table){
+  const key=table==='items'?'id':'date';
+  const rows=await sbFetch(`/rest/v1/${table}?select=${key},updated_at,deleted&updated_at=gt.${encodeURIComponent(SB.cur[table])}&order=updated_at.asc&limit=1000`)||[];
+  let changed=false,max=TS(SB.cur[table]);const need=[];
+  for(const r of rows){
+    max=Math.max(max,TS(r.updated_at));
+    if(state.tombs.some(t=>t.table===table&&t.id===r[key])) continue;
+    const l=table==='items'?getItem(r[key]):state.days[r[key]];
+    if(l&&TS(l.updatedAt)>=TS(r.updated_at)) continue;
+    if(r.deleted){if(l){await localRemove(table,r[key]);changed=true;}continue;}
+    need.push(r[key]);
+  }
+  for(let k=0;k<need.length;k+=8){
+    const ids=need.slice(k,k+8).map(encodeURIComponent).join(',');
+    const cols=table==='items'?'id,data,photo,thumb,updated_at':'date,data,updated_at';
+    const got=await sbFetch(`/rest/v1/${table}?select=${cols}&${key}=in.(${ids})`)||[];
+    for(const g of got){
+      if(table==='items'){
+        const it={...g.data,id:g.id,photo:g.photo,thumb:g.thumb,updatedAt:g.updated_at,syncedAt:g.updated_at};
+        await dbPut('items',it);const x=state.items.findIndex(i=>i.id===it.id);x>=0?state.items[x]=it:state.items.push(it);
+      }else{
+        const d={...g.data,date:g.date,updatedAt:g.updated_at,syncedAt:g.updated_at};
+        await dbPut('days',d);state.days[d.date]=d;
+      }
+      changed=true;
+    }
+  }
+  SB.cur[table]=new Date(max).toISOString();
+  return changed;
+}
+async function sbPush(){
+  const uid=SB.sess.uid,now=()=>new Date().toISOString();
+  const upsert=(table,conflict,body)=>sbFetch(`/rest/v1/${table}?on_conflict=${conflict}`,{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+  const dirtyI=state.items.filter(i=>{i.updatedAt=i.updatedAt||i.addedAt||now();return !i.syncedAt||TS(i.updatedAt)>TS(i.syncedAt);});
+  for(let k=0;k<dirtyI.length;k+=5){
+    const ch=dirtyI.slice(k,k+5),sent=ch.map(i=>i.updatedAt);
+    await upsert('items','id',ch.map(i=>{const {photo,thumb,syncedAt,updatedAt,...data}=i;return {id:i.id,user_id:uid,data,photo,thumb,updated_at:i.updatedAt,deleted:false};}));
+    for(let n=0;n<ch.length;n++){const cur=getItem(ch[n].id);if(cur){cur.syncedAt=sent[n];await dbPut('items',cur);}}
+  }
+  const dirtyD=Object.values(state.days).filter(d=>{d.updatedAt=d.updatedAt||now();return !d.syncedAt||TS(d.updatedAt)>TS(d.syncedAt);});
+  for(let k=0;k<dirtyD.length;k+=40){
+    const ch=dirtyD.slice(k,k+40),sent=ch.map(d=>d.updatedAt);
+    await upsert('days','user_id,date',ch.map(d=>{const {date,syncedAt,updatedAt,...data}=d;return {user_id:uid,date,data,updated_at:d.updatedAt,deleted:false};}));
+    for(let n=0;n<ch.length;n++){const cur=state.days[ch[n].date];if(cur){cur.syncedAt=sent[n];await dbPut('days',cur);}}
+  }
+  const tm=[...state.tombs],ti=tm.filter(t=>t.table==='items'),td=tm.filter(t=>t.table==='days');
+  for(let k=0;k<ti.length;k+=40) await upsert('items','id',ti.slice(k,k+40).map(t=>({id:t.id,user_id:uid,data:{},photo:null,thumb:null,updated_at:t.updatedAt,deleted:true})));
+  for(let k=0;k<td.length;k+=40) await upsert('days','user_id,date',td.slice(k,k+40).map(t=>({user_id:uid,date:t.id,data:{},updated_at:t.updatedAt,deleted:true})));
+  if(tm.length){state.tombs=state.tombs.filter(x=>!tm.includes(x));await dbPut('kv',{key:'tombs',list:state.tombs});}
+}
+async function syncNow(){
+  if(!sbOn()||SB.busy||!navigator.onLine) return;
+  SB.busy=true;SB.err='';SB.needAuth=false;if(state.view==='settings')render();
+  try{
+    const c1=await sbPull('items'),c2=await sbPull('days');
+    await sbPush();
+    SB.last=new Date().toISOString();sbSave();
+    if(c1||c2){refreshStats();if(!state.days[todayStr()])proposeNext(false);}
+  }catch(e){
+    if(e.message==='auth'){SB.needAuth=true;SB.err='Reconnexion nécessaire : saisis ton mot de passe dans les réglages.';}
+    else SB.err='Échec de la synchro : '+e.message;
+  }finally{SB.busy=false;render();}
+}
+function scheduleSync(){if(!sbOn())return;clearTimeout(SB.timer);SB.timer=setTimeout(syncNow,4000);}
+function sbCard(){
+  if(sbOn()){
+    const when=SB.last?new Date(SB.last).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'';
+    return `<div class="card"><b>Sauvegarde distante (Supabase)</b>
+    <p class="muted small" style="margin:4px 0 8px">Connectée avec ${esc(SB.cfg.email)}. La synchro part automatiquement après chaque modification et à chaque ouverture, tant que le réseau est là.<br>
+    ${SB.busy?'Synchronisation en cours…':SB.err?`<span style="color:var(--danger)">${esc(SB.err)}</span>`:SB.last?`Dernière synchro : ${esc(when)}`:'Pas encore synchronisé.'}</p>
+    ${SB.needAuth?`<label class="lbl" for="sb-pw">Mot de passe</label><input type="password" id="sb-pw" autocomplete="current-password"><div class="row" style="margin-top:8px"><button class="btn" data-act="sbrelogin">Se reconnecter</button></div>`
+    :`<div class="row"><button class="btn" data-act="sbsync">Synchroniser maintenant</button><button class="btn sec" data-act="sbout">Se déconnecter</button></div>`}</div>`;
+  }
+  return `<div class="card"><b>Sauvegarde distante (Supabase)</b>
+  <p class="muted small" style="margin:4px 0 8px">Optionnelle. Tes photos et tenues sont envoyées à ton propre projet Supabase (voir supabase-setup.sql). La clé « anon » est publique par conception : c’est la sécurité de ligne (RLS) du fichier SQL qui protège tes données.</p>
+  <label class="lbl" for="sb-url">URL du projet</label><input type="text" id="sb-url" placeholder="https://xxxx.supabase.co" autocapitalize="off" autocorrect="off">
+  <label class="lbl" for="sb-key">Clé anon (publique)</label><input type="text" id="sb-key" autocapitalize="off" autocorrect="off">
+  <label class="lbl" for="sb-email">E-mail du compte</label><input type="text" id="sb-email" inputmode="email" autocomplete="username" autocapitalize="off">
+  <label class="lbl" for="sb-pw">Mot de passe</label><input type="password" id="sb-pw" autocomplete="current-password">
+  <div class="row" style="margin-top:10px"><button class="btn" data-act="sbconnect">Connecter et synchroniser</button></div></div>`;
+}
+
+/* ============ Actions ============ */
+const A={
+  async add(){openSheet(`<div class="sh"><h3>Ajouter des vêtements</h3><button class="iconbtn" data-act="closesheet" aria-label="Fermer">✕</button></div>
+   <p class="muted">Pose le vêtement à plat sur un fond uni, bien éclairé, en entier. Pour en ajouter beaucoup d’un coup, prends toutes les photos puis choisis-les ensemble dans ta galerie.</p>
+   <div style="display:grid;gap:10px"><button class="btn orange block" data-act="cam">Prendre une photo</button><button class="btn sec block" data-act="multi">Choisir des photos de la galerie</button></div>`);},
+  cam(){closeSheet();$('#file-cam').value='';$('#file-cam').click();},
+  multi(){closeSheet();$('#file-multi').value='';$('#file-multi').click();},
+  closesheet(){closeSheet();},
+  settings(){setView('settings');},
+  tadj(el){state.tempAdj+=+el.dataset.d;state.shown.clear();proposeNext(false);render();},
+  rain(){state.rainOverride=!isRain();state.shown.clear();proposeNext(false);render();},
+  occ(el){state.occ=el.dataset.v;state.shown.clear();state.locks={};state.history=[];proposeNext(false);render();},
+  next(){proposeNext(true);render();},
+  prev(){const p=state.history.pop();if(p){state.outfit=p;}render();},
+  lock(el){const s=el.dataset.slot,id=state.outfit.items.find(i=>def(i).slot===s)?.id;if(state.locks[s]===id)delete state.locks[s];else state.locks[s]=id;render();},
+  async validate(){
+    const t=todayStr(),note=$('#today-note')?.value.trim()||'';
+    await saveDay({date:t,items:outfitIds(state.outfit),note,occ:state.occ,temp:refTemp()});
+    state.locks={};state.history=[];state.editingToday=false;toast('Tenue du jour enregistrée');render();
+  },
+  editToday(){state.editingToday=true;state.shown.clear();proposeNext(false);render();},
+  async wear(el){
+    const id=el.dataset.id,t=todayStr(),d=state.days[t]||{date:t,items:[],note:''};
+    if(!d.items.includes(id)) d.items.push(id);
+    await saveDay(d);toast('Marqué comme porté aujourd’hui');if(form)closeSheet();render();
+  },
+  open(el){const it=getItem(el.dataset.id);if(it){if(!$('#sheet').hidden&&!form)closeSheet();openForm({...it,seasons:[...(it.seasons||[])],occ:[...(it.occ||[])]},'edit');}},
+  annonce(el){openAnnonce(el.dataset.id);},
+  wf(el){state.wFilter=el.dataset.v;render();},
+  archived(){state.showArchived=!state.showArchived;render();},
+  dm(el){state.settings.dormantMonths=+el.dataset.v;saveSettings();render();},
+  cal(el){const c=state.calMonth;state.calMonth=new Date(c.getFullYear(),c.getMonth()+ +el.dataset.d,1);render();},
+  day(el){openDay(el.dataset.d);},
+  daypick(el){const d=state.days[el.dataset.d];openPicker(el.dataset.d,d?.items||[]);},
+  async daysave(el){const date=el.dataset.d,d=state.days[date]||{date,items:[],note:''};d.note=$('#day-note').value.trim();await saveDay(d);closeSheet();toast('Note enregistrée');render();},
+  async daydel(el){await saveDay({date:el.dataset.d,items:[],note:''});closeSheet();toast('Journée supprimée');render();},
+  theme(el){state.settings.theme=el.dataset.v;saveSettings();render();},
+  export(){doExport(false);},download(){doExport(true);},import(){$('#file-import').value='';$('#file-import').click();},
+  async reset(){
+    const c=await confirmBox('<b>Tout effacer ?</b><p>Toutes les pièces, photos et tenues de ce téléphone seront supprimées. Pense à sauvegarder avant.</p>',[{label:'Annuler',value:false},{label:'Tout effacer',value:true,cls:'danger'}]);
+    if(!c)return;await tombAll();await dbClear('items');await dbClear('days');state.items=[];state.days={};refreshStats();state.outfit=null;toast(sbOn()?'Dressing vidé (la sauvegarde distante sera vidée aussi)':'Dressing vidé');render();
+  },
+  async citysearch(){
+    const q=$('#cityq').value.trim();if(!q)return;const box=$('#cityres');box.textContent='Recherche…';
+    try{
+      const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=fr&format=json`);const j=await r.json();
+      box.innerHTML=(j.results||[]).map(x=>`<button class="btn sec block" style="margin-bottom:6px;text-align:left" data-act="setcity" data-n="${esc(x.name)}" data-la="${x.latitude}" data-lo="${x.longitude}">${esc(x.name)}${x.admin1?', '+esc(x.admin1):''} (${esc(x.country_code||'')})</button>`).join('')||'Aucun résultat.';
+    }catch{box.textContent='Recherche impossible hors ligne.';}
+  },
+  async setcity(el){Object.assign(state.settings,{city:el.dataset.n,lat:+el.dataset.la,lon:+el.dataset.lo});await saveSettings();await loadWeather();state.shown.clear();proposeNext(false);toast('Ville enregistrée');render();},
+  geoloc(){
+    if(!navigator.geolocation){toast('Géolocalisation indisponible');return;}
+    navigator.geolocation.getCurrentPosition(async p=>{Object.assign(state.settings,{city:'Ma position',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)});await saveSettings();await loadWeather();state.shown.clear();proposeNext(false);toast('Position enregistrée');render();},
+      ()=>toast('Position refusée ou indisponible'),{timeout:10000});
+  },
+  async sbconnect(){
+    const url=$('#sb-url').value.trim().replace(/\/+$/,''),key=$('#sb-key').value.trim(),email=$('#sb-email').value.trim(),pw=$('#sb-pw').value;
+    if(!/^https:\/\/[^\s/]+$/i.test(url)||!key||!email||!pw){toast('Renseigne l’URL du projet, la clé anon, l’e-mail et le mot de passe');return;}
+    SB.cfg={url,key,email};SB.sess=null;
+    try{await sbTokenReq('password',{email,password:pw});}catch(e){SB.cfg=null;SB.sess=null;toast('Connexion refusée : '+e.message);return;}
+    sbSave();toast('Connecté, première synchro…');render();await syncNow();
+  },
+  async sbrelogin(){
+    const pw=$('#sb-pw').value;if(!pw){toast('Saisis ton mot de passe');return;}
+    try{await sbTokenReq('password',{email:SB.cfg.email,password:pw});}catch(e){toast('Connexion refusée : '+e.message);return;}
+    SB.err='';SB.needAuth=false;await syncNow();
+  },
+  async diag(){
+    const out=[];
+    try{localStorage.setItem('md-t','1');out.push('localStorage : '+(localStorage.getItem('md-t')==='1'?'OK':'lecture KO'));localStorage.removeItem('md-t');}catch(e){out.push('localStorage : ERREUR '+e.name);}
+    try{out.push(`Base locale : OK (${(await dbAll('items')).length} pièces, ${(await dbAll('days')).length} jours)`);}catch(e){out.push('Base locale : ERREUR '+e.name);}
+    try{out.push('Stockage protégé : '+(navigator.storage&&navigator.storage.persisted?((await navigator.storage.persisted())?'oui':'non'):'inconnu'));}catch{}
+    out.push('Adresse : '+location.origin);
+    out.push('Mode : '+(matchMedia('(display-mode: standalone)').matches?'application installée':'onglet du navigateur'));
+    out.push('Connexion Supabase retrouvée au démarrage : '+(SB.bootSrc||'non'));
+    out.push('Session : '+(SB.sess?('jeton valable jusqu’à '+new Date(SB.sess.exp).toLocaleTimeString('fr-FR')):'absente'));
+    out.push('Dernière erreur : '+(SB.err||'aucune'));
+    $('#diag-out').textContent=out.join('\n');
+  },
+  sbsync(){SB.err='';syncNow();},
+  async sbout(){
+    const c=await confirmBox('<b>Se déconnecter de Supabase ?</b><p>Tes données restent sur ce téléphone et dans ton projet Supabase. La synchro s’arrête.</p>',[{label:'Annuler',value:false},{label:'Se déconnecter',value:true}]);
+    if(!c)return;['md-sb-cfg','md-sb-sess','md-sb-cur','md-sb-last'].forEach(k=>{try{localStorage.removeItem(k)}catch{}});dbDel('kv','sb').catch(()=>{});
+    SB.cfg=null;SB.sess=null;SB.last=null;SB.err='';SB.cur={items:'1970-01-01T00:00:00.000Z',days:'1970-01-01T00:00:00.000Z'};render();
+  },
+  /* formulaire */
+  fcolor(el){form.item.color=el.dataset.v;syncForm();},
+  fseason(el){const s=form.item.seasons,v=el.dataset.v;form.tS=true;const k=s.indexOf(v);k>=0?s.splice(k,1):s.push(v);syncForm();},
+  focc(el){const s=form.item.occ,v=el.dataset.v;form.tO=true;const k=s.indexOf(v);k>=0?s.splice(k,1):s.push(v);syncForm();},
+  fwp(){form.item.waterproof=!form.item.waterproof;syncForm();},
+  async fsave(){
+    const mode=form.mode;if(!(await saveForm()))return;
+    if(mode==='edit'){closeSheet();toast('Pièce enregistrée');state.outfit=null;render();return;}
+    addQ.added++;addQ.idx++;await showQueued();
+  },
+  fskip(){addQ.idx++;showQueued();},
+  replacephoto(){$('#file-replace').value='';$('#file-replace').click();},
+  async archive(el){const it=getItem(el.dataset.id);const c=await confirmBox('<b>Vendu ou donné ?</b>',[{label:'Annuler',value:null},{label:'Donné',value:'donated',cls:'sec'},{label:'Vendu',value:'sold'}]);if(!c)return;it.status=c;await saveItem(it);closeSheet();state.outfit=null;toast('Pièce archivée');render();},
+  async unarchive(el){const it=getItem(el.dataset.id);it.status='active';await saveItem(it);closeSheet();toast('Pièce remise dans le dressing');render();},
+  async delete(el){
+    const it=getItem(el.dataset.id);
+    const c=await confirmBox(`<b>Supprimer définitivement ?</b><p>${esc(def(it).label)} ${esc(colLabel(it))} et son historique de ports seront effacés. Si elle est seulement vendue ou donnée, utilise plutôt « Vendu / donné ».</p>`,[{label:'Annuler',value:false},{label:'Supprimer',value:true,cls:'danger'}]);
+    if(!c)return;
+    await dbDel('items',it.id);state.items=state.items.filter(x=>x.id!==it.id);await tomb('items',it.id);
+    for(const d of Object.values(state.days)){if((d.items||[]).includes(it.id)){d.items=d.items.filter(x=>x!==it.id);await saveDay(d);}}
+    closeSheet();state.outfit=null;toast('Pièce supprimée');render();
+  }
+};
+document.addEventListener('click',e=>{
+  const dl=e.target.closest('[data-dlg]');if(dl)return;
+  const v=e.target.closest('[data-view]');if(v){closeSheet();setView(v.dataset.view);if(v.dataset.view==='today'&&!state.outfit&&!state.days[todayStr()]){proposeNext(false);render();}return;}
+  const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act]){A[el.dataset.act](el,e);}
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet();});
+document.addEventListener('change',e=>{
+  if(e.target.id==='f-type'&&form){
+    const it=form.item;it.type=e.target.value;
+    if(it.type){const d=def(it);if(!form.tS)it.seasons=[...d.seasons];if(!form.tO)it.occ=[...d.occ];}
+    syncForm();
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='wq'){state.wQuery=e.target.value;$('#wgrid').innerHTML=wardrobeGrid();}
+});
+document.addEventListener('focusout',async e=>{
+  if(e.target.id==='today-note'){const d=state.days[todayStr()];if(d){d.note=e.target.value.trim();await saveDay(d);}}
+});
+$('#file-cam').addEventListener('change',e=>startAdd(e.target.files));
+$('#file-multi').addEventListener('change',e=>startAdd(e.target.files));
+$('#file-import').addEventListener('change',e=>{if(e.target.files[0])doImport(e.target.files[0]);});
+$('#file-replace').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f||!form)return;
+  try{const {photo,thumb}=await compress(f);form.item.photo=photo;form.item.thumb=thumb;$('.preview').src=photo;}catch{toast('Photo illisible');}
+});
+
+/* ============ Démarrage ============ */
+async function boot(){
+  try{
+    db=await openDB();
+    state.items=await dbAll('items');
+    (await dbAll('days')).forEach(d=>state.days[d.date]=d);
+    const kv=await dbAll('kv'),st=kv.find(k=>k.key==='settings');
+    if(st){const {key,...rest}=st;state.settings={...DEFAULTS,...rest};}
+    state.tombs=(kv.find(k=>k.key==='tombs')||{}).list||[];
+    sbLoad(kv.find(k=>k.key==='sb'));
+    if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  }catch(e){
+    $('#view').innerHTML=`<div class="notice err"><b>Stockage local indisponible.</b> L’appli a besoin d’IndexedDB. Désactive la navigation privée et recharge la page.</div>`;return;
+  }
+  applyTheme();refreshStats();render();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sbOn())syncNow();});
+  window.addEventListener('online',()=>{if(sbOn())syncNow();});
+  const syncP=sbOn()?syncNow():null;
+  await loadWeather();
+  if(!state.days[todayStr()]) proposeNext(false);
+  render();
+  if(syncP) await syncP;
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  }
+}
+window.App={state,generate,proposeNext,render,saveItem,saveDay,setView,A,boot:()=>boot};
+boot();
+</script>
+</body>
+</html>

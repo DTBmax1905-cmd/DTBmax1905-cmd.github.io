@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover est nécessaire pour que les env(safe-area-inset-*) utilisés
+         dans base.css (encoche/Dynamic Island, barre de gestes) prennent effet une fois
+         l'appli installée en PWA plein écran. Le zoom manuel reste possible (accessibilité) :
+         pas de maximum-scale ni de user-scalable=no. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Carnet de recettes personnel pour multicuiseur : recherche par ingrédients disponibles, liste de courses automatique et moteur de menus familiaux équilibrés. 100% local, sans compte, sans publicité." />
+    <meta name="theme-color" content="#5a1743" />
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- PWA iOS (Safari ne lit pas complètement le manifest.webmanifest) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Mes recettes" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+
+    <title>Mes recettes Cookeo</title>
+    <script type="module" crossorigin src="./assets/index-Bp90HWhU.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CXWo7jvb.css">
+  <link rel="manifest" href="./manifest.webmanifest"></head>
+  <body>
+    <noscript>
+      Cette application a besoin de JavaScript pour fonctionner. Merci de l'activer dans les réglages de ton navigateur.
+    </noscript>
+    <div id="app"></div>
+  </body>
+</html>

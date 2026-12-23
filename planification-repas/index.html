@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planificateur de repas</title>
+<meta name="description" content="Planning de repas sur 3 ou 4 semaines, liste de courses du samedi et batch cooking du dimanche. Fonctionne hors ligne, données sur ton appareil.">
+<meta name="theme-color" content="#5A1743">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Repas">
+<style>:root{
+  --prune:#5A1743; --bordeaux:#921D2D; --abricot:#EE9249; --terrecuite:#D76F30; --canard:#476973; --blanc:#FFFFFF;
+  --texte:#2B1022; --doux:#6B5260; --fond:#FBF7FA; --carte:#FFFFFF; --trait:#E6D8E0; --ok:#2F6B4F; --prune-pale:#F3E8EF; --abricot-pale:#FDEFE2;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:Verdana,Geneva,sans-serif;font-size:14px;line-height:1.4;color:var(--texte);background:var(--fond);text-align:left}
+h1,h2,h3{line-height:1.25;margin:0 0 8px;color:var(--prune)}
+h1{font-size:20px} h2{font-size:17px} h3{font-size:15px}
+p{margin:0 0 10px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--terrecuite);outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:var(--prune);color:#fff;padding:8px 12px;z-index:100}
+.skip:focus{left:8px;top:8px}
+
+header.app{background:linear-gradient(135deg,var(--prune),var(--bordeaux));color:#fff;padding:14px 16px 12px;position:sticky;top:0;z-index:20}
+header.app .titre{font-size:17px;font-weight:bold;margin:0}
+header.app .sous{font-size:12px;opacity:.92;margin:2px 0 0}
+main{max-width:720px;margin:0 auto;padding:14px 16px 110px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--trait);display:flex;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs[hidden]{display:none}
+nav.tabs button{flex:1;border:0;background:none;padding:9px 2px 8px;font-size:11px;color:var(--doux);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;min-height:54px}
+nav.tabs button .ic{font-size:19px;line-height:1}
+nav.tabs button[aria-current=page]{color:var(--prune);font-weight:bold;box-shadow:inset 0 3px 0 var(--abricot)}
+
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:var(--r);padding:14px;margin:0 0 12px}
+.carte.pale{background:var(--prune-pale);border-color:#E3CFDB}
+.carte.alerte{background:var(--abricot-pale);border-color:#F1C9A3}
+.carte.erreur{background:#FBE9EC;border-color:#E5A9B2;color:#6D1220}
+.muted{color:var(--doux);font-size:12px}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.spacer{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:380px){.grid3{grid-template-columns:1fr 1fr}}
+
+.btn{border:2px solid var(--prune);background:#fff;color:var(--prune);border-radius:999px;padding:10px 16px;font-weight:bold;cursor:pointer;min-height:44px}
+.btn.prim{background:var(--abricot);border-color:var(--abricot);color:var(--prune)}
+.btn.sombre{background:var(--prune);color:#fff}
+.btn.petit{padding:6px 12px;min-height:34px;font-size:12px}
+.btn.lien{border:0;background:none;text-decoration:underline;padding:6px 4px;min-height:34px;font-weight:normal}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn.plein{width:100%}
+
+label.champ{display:block;margin:0 0 12px}
+label.champ>span{display:block;font-weight:bold;margin-bottom:4px;color:var(--prune)}
+input[type=number],input[type=text],input[type=date],input[type=time],input[type=search],select,textarea{width:100%;padding:10px 12px;border:2px solid var(--trait);border-radius:10px;background:#fff;min-height:44px}
+input:focus,select:focus,textarea:focus{border-color:var(--canard)}
+.choix{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:2px solid var(--trait);border-radius:12px;background:#fff;margin:0 0 8px;cursor:pointer}
+.choix input{margin-top:3px;width:18px;height:18px;accent-color:var(--prune);flex:none}
+.choix.sel{border-color:var(--prune);background:var(--prune-pale)}
+.choix b{display:block;color:var(--prune)}
+.choix small{color:var(--doux);display:block}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--trait);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px;font-size:13px}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip.sel{background:var(--prune);border-color:var(--prune);color:#fff}
+.chip:focus-within{outline:3px solid var(--terrecuite);outline-offset:2px}
+.chip .x{font-weight:bold}
+
+.etapes{display:flex;gap:6px;margin:0 0 14px}
+.etapes i{flex:1;height:6px;border-radius:3px;background:var(--trait)}
+.etapes i.on{background:var(--abricot)}
+
+.semaines{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin:0 -2px}
+.semaines button{flex:none;border:2px solid var(--trait);background:#fff;border-radius:12px;padding:8px 12px;font-size:12px;cursor:pointer;text-align:left;min-height:44px}
+.semaines button b{display:block;color:var(--prune);font-size:13px}
+.semaines button[aria-pressed=true]{border-color:var(--prune);background:var(--prune);color:#fff}
+.semaines button[aria-pressed=true] b{color:#fff}
+
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.kpi{background:var(--prune-pale);border-radius:12px;padding:8px 10px}
+.kpi b{display:block;font-size:16px;color:var(--prune)}
+.kpi span{font-size:11px;color:var(--doux)}
+.kpi.mauvais b{color:var(--bordeaux)}
+.kpi.bon b{color:var(--ok)}
+.regles{list-style:none;padding:0;margin:8px 0 0;font-size:12px}
+.regles li{padding:2px 0}
+.regles .v{color:var(--ok);font-weight:bold}
+.regles .a{color:var(--bordeaux);font-weight:bold}
+
+.jour{padding:0;overflow:hidden}
+.jour>h3{margin:0;padding:10px 14px;background:var(--prune-pale);display:flex;justify-content:space-between;align-items:baseline}
+.jour>h3 small{font-weight:normal;color:var(--doux);font-size:12px}
+.repas{display:flex;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid var(--trait);background:#fff;text-align:left;padding:10px 14px;cursor:pointer;min-height:56px}
+.repas:first-of-type{border-top:0}
+.repas .qui{width:62px;flex:none;font-size:11px;color:var(--doux);text-transform:uppercase;letter-spacing:.3px}
+.repas .nom{flex:1;font-weight:bold}
+.repas .kc{flex:none;font-size:12px;color:var(--doux);text-align:right}
+.badge{display:inline-block;font-size:11px;font-weight:normal;padding:2px 8px;border-radius:999px;background:var(--canard);color:#fff;margin:3px 4px 0 0}
+.badge.cong{background:var(--prune)}
+.badge.min{background:var(--terrecuite);color:#fff}
+.badge.alerte{background:var(--bordeaux)}
+.badge.clair{background:var(--prune-pale);color:var(--prune)}
+
+.rayon h3{margin:16px 0 6px;font-size:14px;padding-bottom:4px;border-bottom:2px solid var(--abricot)}
+.article{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--trait)}
+.article input[type=checkbox]{width:22px;height:22px;accent-color:var(--prune);flex:none;margin-top:1px}
+.article .corps{flex:1}
+.article.fait .nom{text-decoration:line-through;color:var(--doux)}
+.article .nom{font-weight:bold}
+.article .prix{flex:none;font-size:12px;color:var(--doux);text-align:right}
+.note{font-size:12px;color:var(--doux);display:block}
+.note.att{color:var(--bordeaux)}
+.note.cong{color:var(--prune);font-weight:bold}
+
+.tache{border-left:4px solid var(--abricot);padding:8px 0 8px 12px;margin:0 0 12px}
+.tache .heure{font-weight:bold;color:var(--terrecuite)}
+.tache.fait{opacity:.55}
+details{border:1px solid var(--trait);border-radius:10px;padding:8px 12px;margin:6px 0;background:#fff}
+summary{cursor:pointer;font-weight:bold;color:var(--prune);min-height:30px}
+ul.ingr{margin:6px 0;padding-left:18px}
+ol.etp{margin:6px 0;padding-left:20px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border-bottom:1px solid var(--trait);padding:6px 4px;text-align:left;vertical-align:top}
+th{color:var(--prune)}
+
+dialog{border:0;border-radius:18px;padding:0;max-width:560px;width:calc(100% - 20px);max-height:92vh;color:var(--texte)}
+dialog::backdrop{background:rgba(43,16,34,.55)}
+dialog .corps{padding:16px;overflow:auto;max-height:92vh}
+dialog .fermer{float:right}
+
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:var(--prune);color:#fff;padding:10px 16px;border-radius:999px;z-index:60;font-size:13px;max-width:90%}
+.barre{height:8px;background:var(--trait);border-radius:4px;overflow:hidden;margin:6px 0}
+.barre i{display:block;height:100%;background:var(--abricot)}
+
+@media print{
+  header.app,nav.tabs,.noprint,.btn,.toast{display:none !important}
+  body{background:#fff;font-size:12px}
+  main{padding:0;max-width:none}
+  .carte,.jour,.tache,details{break-inside:avoid;border-color:#bbb}
+  details{display:block} details>*{display:block}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#app">Aller au contenu</a>
+<header class="app"><p class="titre">Planificateur de repas</p><p class="sous" id="sous"></p></header>
+<main id="app" tabindex="-1"></main>
+<nav class="tabs" id="tabs" aria-label="Navigation principale" hidden>
+  <button data-vue="plan"><span class="ic" aria-hidden="true">🗓️</span>Planning</button>
+  <button data-vue="courses"><span class="ic" aria-hidden="true">🛒</span>Courses</button>
+  <button data-vue="batch"><span class="ic" aria-hidden="true">🍲</span>Batch</button>
+  <button data-vue="reglages"><span class="ic" aria-hidden="true">⚙️</span>Réglages</button>
+</nav>
+<dialog id="dlg" aria-label="Fiche recette"></dialog>
+<noscript><p style="padding:16px">Cette application nécessite JavaScript.</p></noscript>
+<script>window.BASE={"ing":{"tomate":{"id":"tomate","nom":"Tomates","ray":"FL","k":18.0,"p":0.5,"l":0.5,"g":3.4,"prix":3.2,"pk":500.0,"per":6,"ciq":"20276","pc":120.0,"al":[],"typ":""},"tomate_cerise":{"id":"tomate_cerise","nom":"Tomates cerises","ray":"FL","k":32.0,"p":1.3,"l":0.5,"g":5.6,"prix":7.0,"pk":250.0,"per":6,"ciq":"20172","pc":15.0,"al":[],"typ":""},"concombre":{"id":"concombre","nom":"Concombre","ray":"FL","k":17.0,"p":0.7,"l":0.1,"g":2.9,"prix":2.0,"pk":400.0,"per":7,"ciq":"20019","pc":400.0,"al":[],"typ":""},"courgette":{"id":"courgette","nom":"Courgettes","ray":"FL","k":17.0,"p":1.2,"l":0.3,"g":1.8,"prix":2.5,"pk":400.0,"per":6,"ciq":"20020","pc":250.0,"al":[],"typ":""},"aubergine":{"id":"aubergine","nom":"Aubergines","ray":"FL","k":23.0,"p":1.0,"l":0.2,"g":2.7,"prix":3.0,"pk":400.0,"per":6,"ciq":"20053","pc":300.0,"al":[],"typ":""},"poivron":{"id":"poivron","nom":"Poivrons","ray":"FL","k":23.0,"p":0.8,"l":0.3,"g":3.5,"prix":4.0,"pk":300.0,"per":7,"ciq":"20041","pc":180.0,"al":[],"typ":""},"carotte":{"id":"carotte","nom":"Carottes","ray":"FL","k":30.0,"p":0.8,"l":0.5,"g":5.2,"prix":1.4,"pk":1000.0,"per":14,"ciq":"20009","pc":80.0,"al":[],"typ":""},"oignon":{"id":"oignon","nom":"Oignons","ray":"FL","k":39.0,"p":1.1,"l":0.6,"g":6.2,"prix":1.5,"pk":1000.0,"per":30,"ciq":"20034","pc":110.0,"al":[],"typ":""},"ail":{"id":"ail","nom":"Ail (gousses)","ray":"FL","k":109.0,"p":5.3,"l":0.5,"g":18.6,"prix":8.0,"pk":100.0,"per":30,"ciq":"11000","pc":4.0,"al":[],"typ":""},"echalote":{"id":"echalote","nom":"Échalotes","ray":"FL","k":62.0,"p":1.8,"l":0.5,"g":12.2,"prix":4.5,"pk":250.0,"per":21,"ciq":"20097","pc":30.0,"al":[],"typ":""},"epinard":{"id":"epinard","nom":"Épinards frais","ray":"FL","k":33.0,"p":2.7,"l":0.4,"g":3.1,"prix":6.0,"pk":250.0,"per":4,"ciq":"20059","pc":0,"al":[],"typ":""},"brocoli":{"id":"brocoli","nom":"Brocoli","ray":"FL","k":32.0,"p":2.9,"l":0.4,"g":2.1,"prix":3.0,"pk":500.0,"per":5,"ciq":"20057","pc":0,"al":[],"typ":""},"chou_fleur":{"id":"chou_fleur","nom":"Chou-fleur","ray":"FL","k":25.0,"p":1.8,"l":0.7,"g":2.1,"prix":2.5,"pk":800.0,"per":6,"ciq":"20016","pc":0,"al":[],"typ":""},"chou_blanc":{"id":"chou_blanc","nom":"Chou blanc","ray":"FL","k":35.0,"p":1.4,"l":0.6,"g":4.6,"prix":1.2,"pk":1000.0,"per":14,"ciq":"20116","pc":0,"al":[],"typ":""},"haricot_vert":{"id":"haricot_vert","nom":"Haricots verts frais","ray":"FL","k":32.0,"p":1.8,"l":0.2,"g":4.1,"prix":4.5,"pk":500.0,"per":5,"ciq":"20061","pc":0,"al":[],"typ":""},"poireau":{"id":"poireau","nom":"Poireaux","ray":"FL","k":30.0,"p":1.5,"l":0.3,"g":4.5,"prix":2.5,"pk":600.0,"per":8,"ciq":"20039","pc":200.0,"al":[],"typ":""},"champignon":{"id":"champignon","nom":"Champignons de Paris","ray":"FL","k":21.0,"p":2.1,"l":0.4,"g":1.8,"prix":6.0,"pk":250.0,"per":5,"ciq":"20056","pc":0,"al":[],"typ":""},"salade":{"id":"salade","nom":"Salade verte","ray":"FL","k":15.0,"p":1.4,"l":0.2,"g":1.2,"prix":5.0,"pk":250.0,"per":4,"ciq":"20031","pc":200.0,"al":[],"typ":""},"roquette":{"id":"roquette","nom":"Roquette","ray":"FL","k":28.0,"p":2.6,"l":0.7,"g":2.1,"prix":14.0,"pk":125.0,"per":4,"ciq":"20217","pc":0,"al":[],"typ":""},"patate_douce":{"id":"patate_douce","nom":"Patates douces","ray":"FL","k":81.0,"p":1.6,"l":0.1,"g":17.1,"prix":3.0,"pk":1000.0,"per":14,"ciq":"4101","pc":250.0,"al":[],"typ":""},"pomme_de_terre":{"id":"pomme_de_terre","nom":"Pommes de terre","ray":"FL","k":80.0,"p":2.0,"l":0.1,"g":16.2,"prix":1.5,"pk":1000.0,"per":30,"ciq":"4008","pc":150.0,"al":[],"typ":""},"butternut":{"id":"butternut","nom":"Courge butternut","ray":"FL","k":30.0,"p":1.0,"l":0.1,"g":5.4,"prix":2.5,"pk":1000.0,"per":20,"ciq":"20138","pc":0,"al":[],"typ":""},"betterave":{"id":"betterave","nom":"Betterave cuite","ray":"FL","k":42.0,"p":1.4,"l":0.4,"g":7.1,"prix":3.5,"pk":500.0,"per":21,"ciq":"20003","pc":0,"al":[],"typ":""},"fenouil":{"id":"fenouil","nom":"Fenouil","ray":"FL","k":18.0,"p":1.0,"l":0.5,"g":2.6,"prix":3.5,"pk":400.0,"per":7,"ciq":"20028","pc":300.0,"al":[],"typ":""},"avocat":{"id":"avocat","nom":"Avocat","ray":"FL","k":203.0,"p":1.6,"l":20.6,"g":1.5,"prix":7.0,"pk":340.0,"per":4,"ciq":"13004","pc":170.0,"al":[],"typ":""},"citron":{"id":"citron","nom":"Citron","ray":"FL","k":24.0,"p":0.2,"l":0.5,"g":1.6,"prix":3.5,"pk":400.0,"per":14,"ciq":"13009","pc":100.0,"al":[],"typ":""},"pomme":{"id":"pomme","nom":"Pommes","ray":"FL","k":54.0,"p":0.2,"l":0.2,"g":11.6,"prix":2.5,"pk":1000.0,"per":21,"ciq":"13039","pc":150.0,"al":[],"typ":""},"banane":{"id":"banane","nom":"Bananes","ray":"FL","k":88.0,"p":1.1,"l":0.5,"g":19.7,"prix":2.0,"pk":1000.0,"per":5,"ciq":"13005","pc":120.0,"al":[],"typ":""},"orange":{"id":"orange","nom":"Oranges","ray":"FL","k":42.0,"p":0.8,"l":0.5,"g":8.0,"prix":2.2,"pk":1000.0,"per":10,"ciq":"13034","pc":200.0,"al":[],"typ":""},"poire":{"id":"poire","nom":"Poires","ray":"FL","k":57.0,"p":0.4,"l":0.3,"g":12.3,"prix":2.8,"pk":1000.0,"per":10,"ciq":"13037","pc":170.0,"al":[],"typ":""},"kiwi":{"id":"kiwi","nom":"Kiwis","ray":"FL","k":61.0,"p":0.9,"l":0.6,"g":11.0,"prix":4.0,"pk":500.0,"per":10,"ciq":"13021","pc":80.0,"al":[],"typ":""},"persil":{"id":"persil","nom":"Persil frais","ray":"FL","k":42.0,"p":3.0,"l":0.6,"g":4.1,"prix":20.0,"pk":30.0,"per":6,"ciq":"11014","pc":0,"al":[],"typ":""},"basilic":{"id":"basilic","nom":"Basilic frais","ray":"FL","k":35.0,"p":3.1,"l":0.6,"g":3.4,"prix":40.0,"pk":30.0,"per":5,"ciq":"11033","pc":0,"al":[],"typ":""},"coriandre":{"id":"coriandre","nom":"Coriandre fraîche","ray":"FL","k":22.0,"p":2.1,"l":0.5,"g":0.9,"prix":40.0,"pk":30.0,"per":5,"ciq":"11094","pc":0,"al":[],"typ":""},"gingembre":{"id":"gingembre","nom":"Gingembre frais","ray":"FL","k":33.0,"p":1.1,"l":1.1,"g":3.4,"prix":12.0,"pk":100.0,"per":21,"ciq":"11074","pc":0,"al":[],"typ":""},"poulet_filet":{"id":"poulet_filet","nom":"Filet de poulet","ray":"BO","k":110.0,"p":23.4,"l":1.5,"g":0.0,"prix":11.0,"pk":350.0,"per":3,"ciq":"36017","pc":0,"al":[],"typ":"volaille"},"poulet_cuisse":{"id":"poulet_cuisse","nom":"Haut de cuisse de poulet (sans peau)","ray":"BO","k":116.0,"p":19.7,"l":4.1,"g":0.0,"prix":8.0,"pk":500.0,"per":3,"ciq":"36019","pc":0,"al":[],"typ":"volaille"},"dinde_escalope":{"id":"dinde_escalope","nom":"Escalope de dinde","ray":"BO","k":108.0,"p":23.7,"l":1.5,"g":0.0,"prix":11.0,"pk":300.0,"per":3,"ciq":"36304","pc":0,"al":[],"typ":"volaille"},"boeuf_hache":{"id":"boeuf_hache","nom":"Bœuf haché 5 % MG","ray":"BO","k":130.0,"p":21.9,"l":4.6,"g":0.3,"prix":12.0,"pk":350.0,"per":3,"ciq":"6250","pc":0,"al":[],"typ":"viande_rouge"},"boeuf_mijoter":{"id":"boeuf_mijoter","nom":"Bœuf à mijoter","ray":"BO","k":144.0,"p":21.2,"l":6.5,"g":0.0,"prix":14.0,"pk":500.0,"per":3,"ciq":"6270","pc":0,"al":[],"typ":"viande_rouge"},"porc_filet":{"id":"porc_filet","nom":"Filet mignon de porc","ray":"BO","k":123.0,"p":21.2,"l":4.1,"g":0.4,"prix":10.0,"pk":500.0,"per":3,"ciq":"28204","pc":0,"al":[],"typ":"viande_rouge"},"agneau_epaule":{"id":"agneau_epaule","nom":"Épaule d'agneau désossée","ray":"BO","k":170.0,"p":18.3,"l":10.6,"g":0.5,"prix":18.0,"pk":500.0,"per":3,"ciq":"21504","pc":0,"al":[],"typ":"viande_rouge"},"jambon":{"id":"jambon","nom":"Jambon blanc","ray":"BO","k":125.0,"p":19.5,"l":4.5,"g":1.7,"prix":12.0,"pk":200.0,"per":5,"ciq":"28910","pc":0,"al":[],"typ":"charcuterie"},"lardons":{"id":"lardons","nom":"Lardons fumés","ray":"BO","k":269.0,"p":16.6,"l":22.1,"g":1.0,"prix":10.0,"pk":200.0,"per":10,"ciq":"28501","pc":0,"al":[],"typ":"charcuterie"},"saumon":{"id":"saumon","nom":"Pavés de saumon","ray":"PO","k":193.0,"p":20.5,"l":12.4,"g":0.0,"prix":20.0,"pk":250.0,"per":2,"ciq":"26036","pc":0,"al":["poisson"],"typ":"poisson"},"cabillaud":{"id":"cabillaud","nom":"Dos de cabillaud","ray":"PO","k":77.0,"p":18.1,"l":0.6,"g":0.0,"prix":22.0,"pk":300.0,"per":2,"ciq":"26043","pc":0,"al":["poisson"],"typ":"poisson"},"truite":{"id":"truite","nom":"Filets de truite","ray":"PO","k":132.0,"p":19.0,"l":6.2,"g":0.0,"prix":16.0,"pk":250.0,"per":2,"ciq":"27009","pc":0,"al":["poisson"],"typ":"poisson"},"poisson_blanc_surg":{"id":"poisson_blanc_surg","nom":"Filets de poisson blanc surgelés","ray":"SU","k":89.0,"p":15.1,"l":2.4,"g":1.7,"prix":12.0,"pk":450.0,"per":365,"ciq":"26048","pc":0,"al":["poisson"],"typ":"poisson"},"crevette":{"id":"crevette","nom":"Crevettes cuites","ray":"PO","k":89.0,"p":19.4,"l":1.1,"g":0.5,"prix":18.0,"pk":200.0,"per":3,"ciq":"10006","pc":0,"al":["crustaces"],"typ":"crustace"},"saumon_fume":{"id":"saumon_fume","nom":"Saumon fumé","ray":"PO","k":184.0,"p":22.2,"l":10.5,"g":0.1,"prix":30.0,"pk":120.0,"per":14,"ciq":"26037","pc":0,"al":["poisson"],"typ":"poisson"},"thon_boite":{"id":"thon_boite","nom":"Thon au naturel (boîte)","ray":"EP","k":143.0,"p":26.8,"l":3.9,"g":0.0,"prix":14.0,"pk":140.0,"per":700,"ciq":"26039","pc":0,"al":["poisson"],"typ":"poisson"},"sardine_boite":{"id":"sardine_boite","nom":"Sardines (boîte, égouttées)","ray":"EP","k":217.0,"p":23.3,"l":13.7,"g":0.3,"prix":12.0,"pk":135.0,"per":700,"ciq":"26034","pc":0,"al":["poisson"],"typ":"poisson"},"oeuf":{"id":"oeuf","nom":"Œufs","ray":"CR","k":140.0,"p":12.8,"l":9.8,"g":0.1,"prix":9.1,"pk":330.0,"per":21,"ciq":"22000","pc":55.0,"al":["oeuf"],"typ":"oeuf"},"lait":{"id":"lait","nom":"Lait demi-écrémé","ray":"CR","k":46.0,"p":3.1,"l":1.5,"g":4.9,"prix":1.1,"pk":1000.0,"per":7,"ciq":"19042","pc":0,"al":["lait"],"typ":"laitier"},"boisson_soja":{"id":"boisson_soja","nom":"Boisson au soja nature","ray":"CR","k":42.0,"p":3.5,"l":2.1,"g":1.9,"prix":1.6,"pk":1000.0,"per":90,"ciq":"18900","pc":0,"al":["soja"],"typ":""},"lait_coco":{"id":"lait_coco","nom":"Lait de coco (boîte)","ray":"EP","k":199.0,"p":1.9,"l":19.2,"g":4.3,"prix":4.0,"pk":400.0,"per":365,"ciq":"18041","pc":0,"al":[],"typ":""},"yaourt":{"id":"yaourt","nom":"Yaourt nature","ray":"CR","k":50.0,"p":3.8,"l":1.7,"g":4.3,"prix":2.2,"pk":500.0,"per":14,"ciq":"19593","pc":125.0,"al":["lait"],"typ":"laitier"},"skyr":{"id":"skyr","nom":"Skyr nature","ray":"CR","k":62.0,"p":11.0,"l":0.2,"g":4.0,"prix":6.0,"pk":450.0,"per":21,"ciq":"","pc":0,"al":["lait"],"typ":"laitier"},"fromage_blanc":{"id":"fromage_blanc","nom":"Fromage blanc 0 %","ray":"CR","k":48.0,"p":7.2,"l":0.1,"g":4.2,"prix":3.5,"pk":500.0,"per":10,"ciq":"19644","pc":0,"al":["lait"],"typ":"laitier"},"emmental":{"id":"emmental","nom":"Emmental râpé","ray":"CR","k":396.0,"p":29.1,"l":30.8,"g":0.0,"prix":10.0,"pk":200.0,"per":30,"ciq":"12099","pc":0,"al":["lait"],"typ":"laitier"},"feta":{"id":"feta","nom":"Feta","ray":"CR","k":284.0,"p":14.8,"l":24.3,"g":0.5,"prix":11.0,"pk":200.0,"per":30,"ciq":"12066","pc":0,"al":["lait"],"typ":"laitier"},"mozzarella":{"id":"mozzarella","nom":"Mozzarella","ray":"CR","k":227.0,"p":16.1,"l":17.7,"g":0.7,"prix":8.0,"pk":125.0,"per":14,"ciq":"19590","pc":0,"al":["lait"],"typ":"laitier"},"parmesan":{"id":"parmesan","nom":"Parmesan","ray":"CR","k":411.0,"p":30.5,"l":31.0,"g":1.1,"prix":22.0,"pk":100.0,"per":60,"ciq":"12120","pc":0,"al":["lait"],"typ":"laitier"},"chevre":{"id":"chevre","nom":"Fromage de chèvre","ray":"CR","k":285.0,"p":18.4,"l":23.3,"g":1.0,"prix":14.0,"pk":150.0,"per":21,"ciq":"12812","pc":0,"al":["lait"],"typ":"laitier"},"beurre":{"id":"beurre","nom":"Beurre","ray":"CR","k":753.0,"p":0.6,"l":83.0,"g":0.7,"prix":9.0,"pk":250.0,"per":60,"ciq":"16400","pc":0,"al":["lait"],"typ":"laitier"},"creme":{"id":"creme","nom":"Crème fraîche","ray":"CR","k":285.0,"p":2.3,"l":29.9,"g":1.4,"prix":5.5,"pk":200.0,"per":21,"ciq":"19410","pc":0,"al":["lait"],"typ":"laitier"},"tofu":{"id":"tofu","nom":"Tofu ferme","ray":"CR","k":147.0,"p":14.7,"l":8.5,"g":2.9,"prix":9.0,"pk":200.0,"per":21,"ciq":"20904","pc":0,"al":["soja"],"typ":""},"riz":{"id":"riz","nom":"Riz basmati","ray":"FE","k":350.0,"p":7.4,"l":0.8,"g":77.5,"prix":3.5,"pk":1000.0,"per":365,"ciq":"9100","pc":0,"al":[],"typ":""},"riz_complet":{"id":"riz_complet","nom":"Riz complet","ray":"FE","k":350.0,"p":7.4,"l":2.8,"g":71.4,"prix":3.0,"pk":1000.0,"per":365,"ciq":"9102","pc":0,"al":[],"typ":""},"pates":{"id":"pates","nom":"Pâtes","ray":"FE","k":364.0,"p":13.1,"l":1.6,"g":72.7,"prix":1.8,"pk":500.0,"per":365,"ciq":"9810","pc":0,"al":["gluten"],"typ":""},"pates_completes":{"id":"pates_completes","nom":"Pâtes complètes","ray":"FE","k":353.0,"p":12.6,"l":2.2,"g":67.6,"prix":2.2,"pk":500.0,"per":365,"ciq":"9870","pc":0,"al":["gluten"],"typ":""},"quinoa":{"id":"quinoa","nom":"Quinoa","ray":"FE","k":358.0,"p":14.1,"l":6.1,"g":58.1,"prix":7.0,"pk":500.0,"per":365,"ciq":"9340","pc":0,"al":[],"typ":""},"semoule":{"id":"semoule","nom":"Semoule","ray":"FE","k":350.0,"p":13.0,"l":1.3,"g":69.8,"prix":1.8,"pk":1000.0,"per":365,"ciq":"9610","pc":0,"al":["gluten"],"typ":""},"boulgour":{"id":"boulgour","nom":"Boulgour","ray":"FE","k":347.0,"p":12.6,"l":1.4,"g":65.8,"prix":3.0,"pk":500.0,"per":365,"ciq":"9690","pc":0,"al":["gluten"],"typ":""},"flocons_avoine":{"id":"flocons_avoine","nom":"Flocons d'avoine","ray":"FE","k":378.0,"p":18.1,"l":6.9,"g":55.7,"prix":2.5,"pk":500.0,"per":365,"ciq":"9310","pc":0,"al":["gluten"],"typ":""},"lentilles":{"id":"lentilles","nom":"Lentilles vertes","ray":"FE","k":327.0,"p":25.1,"l":1.8,"g":44.5,"prix":3.0,"pk":500.0,"per":365,"ciq":"20359","pc":0,"al":[],"typ":""},"lentilles_corail":{"id":"lentilles_corail","nom":"Lentilles corail","ray":"FE","k":328.0,"p":27.7,"l":0.8,"g":44.9,"prix":3.5,"pk":500.0,"per":365,"ciq":"20535","pc":0,"al":[],"typ":""},"pois_chiches":{"id":"pois_chiches","nom":"Pois chiches (boîte, égouttés)","ray":"FE","k":122.0,"p":6.7,"l":2.7,"g":15.0,"prix":2.0,"pk":400.0,"per":700,"ciq":"20532","pc":0,"al":[],"typ":""},"haricots_rouges":{"id":"haricots_rouges","nom":"Haricots rouges (boîte, égouttés)","ray":"FE","k":108.0,"p":8.3,"l":1.0,"g":13.0,"prix":2.0,"pk":400.0,"per":700,"ciq":"20524","pc":0,"al":[],"typ":""},"haricots_blancs":{"id":"haricots_blancs","nom":"Haricots blancs (boîte, égouttés)","ray":"FE","k":86.0,"p":5.9,"l":0.5,"g":10.9,"prix":2.0,"pk":400.0,"per":700,"ciq":"20511","pc":0,"al":[],"typ":""},"pain_complet":{"id":"pain_complet","nom":"Pain complet","ray":"BQ","k":234.0,"p":9.5,"l":1.7,"g":41.2,"prix":4.0,"pk":400.0,"per":4,"ciq":"7110","pc":0,"al":["gluten"],"typ":""},"wrap":{"id":"wrap","nom":"Wraps de blé","ray":"BQ","k":320.0,"p":8.8,"l":7.5,"g":53.0,"prix":6.0,"pk":320.0,"per":14,"ciq":"7815","pc":40.0,"al":["gluten"],"typ":""},"farine_pois_chiche":{"id":"farine_pois_chiche","nom":"Farine de pois chiche","ray":"EP","k":359.0,"p":22.4,"l":6.7,"g":47.0,"prix":4.0,"pk":500.0,"per":365,"ciq":"9580","pc":0,"al":[],"typ":""},"poudre_amande":{"id":"poudre_amande","nom":"Poudre d'amande","ray":"FS","k":631.0,"p":25.8,"l":52.5,"g":8.8,"prix":15.0,"pk":250.0,"per":365,"ciq":"15041","pc":0,"al":["fruits_coque"],"typ":""},"miel":{"id":"miel","nom":"Miel","ray":"EP","k":331.0,"p":0.7,"l":0.0,"g":82.1,"prix":10.0,"pk":250.0,"per":730,"ciq":"31008","pc":0,"al":[],"typ":"miel"},"cacao":{"id":"cacao","nom":"Cacao en poudre non sucré","ray":"EP","k":387.0,"p":22.4,"l":20.6,"g":11.6,"prix":14.0,"pk":250.0,"per":730,"ciq":"18100","pc":0,"al":[],"typ":""},"chocolat_noir":{"id":"chocolat_noir","nom":"Chocolat noir 70 %","ray":"EP","k":591.0,"p":10.4,"l":46.3,"g":26.9,"prix":12.0,"pk":200.0,"per":365,"ciq":"31074","pc":0,"al":[],"typ":""},"beurre_cacahuete":{"id":"beurre_cacahuete","nom":"Beurre de cacahuète","ray":"EP","k":643.0,"p":25.4,"l":51.4,"g":17.3,"prix":8.0,"pk":350.0,"per":365,"ciq":"15202","pc":0,"al":["arachide"],"typ":""},"amandes":{"id":"amandes","nom":"Amandes","ray":"FS","k":615.0,"p":22.6,"l":51.3,"g":9.5,"prix":14.0,"pk":200.0,"per":365,"ciq":"15000","pc":0,"al":["fruits_coque"],"typ":""},"noix":{"id":"noix","nom":"Noix","ray":"FS","k":709.0,"p":15.7,"l":67.3,"g":6.9,"prix":14.0,"pk":200.0,"per":365,"ciq":"15005","pc":0,"al":["fruits_coque"],"typ":""},"graines_chia":{"id":"graines_chia","nom":"Graines de chia","ray":"FS","k":454.0,"p":19.5,"l":30.7,"g":7.7,"prix":15.0,"pk":250.0,"per":365,"ciq":"15047","pc":0,"al":[],"typ":""},"graines_courge":{"id":"graines_courge","nom":"Graines de courge","ray":"FS","k":618.0,"p":35.6,"l":49.1,"g":5.4,"prix":10.0,"pk":200.0,"per":365,"ciq":"15064","pc":0,"al":[],"typ":""},"tahini":{"id":"tahini","nom":"Purée de sésame (tahini)","ray":"EP","k":631.0,"p":20.3,"l":53.4,"g":13.8,"prix":12.0,"pk":300.0,"per":365,"ciq":"15203","pc":0,"al":["sesame"],"typ":""},"dattes":{"id":"dattes","nom":"Dattes","ray":"FS","k":287.0,"p":1.8,"l":0.2,"g":64.7,"prix":8.0,"pk":250.0,"per":180,"ciq":"13011","pc":0,"al":[],"typ":""},"huile_olive":{"id":"huile_olive","nom":"Huile d'olive","ray":"CO","k":899.0,"p":0.2,"l":99.9,"g":0.0,"prix":10.0,"pk":750.0,"per":365,"ciq":"17270","pc":0,"al":[],"typ":""},"huile_colza":{"id":"huile_colza","nom":"Huile de colza","ray":"CO","k":900.0,"p":0.0,"l":100.0,"g":0.0,"prix":3.5,"pk":1000.0,"per":365,"ciq":"17130","pc":0,"al":[],"typ":""},"vinaigre":{"id":"vinaigre","nom":"Vinaigre","ray":"CO","k":21.0,"p":0.2,"l":0.0,"g":0.6,"prix":2.0,"pk":500.0,"per":365,"ciq":"11220","pc":0,"al":[],"typ":""},"moutarde":{"id":"moutarde","nom":"Moutarde","ray":"CO","k":151.0,"p":6.9,"l":11.2,"g":4.3,"prix":5.0,"pk":200.0,"per":180,"ciq":"11013","pc":0,"al":["moutarde"],"typ":""},"sauce_soja":{"id":"sauce_soja","nom":"Sauce soja","ray":"CO","k":40.0,"p":7.2,"l":0.5,"g":1.7,"prix":8.0,"pk":250.0,"per":365,"ciq":"11104","pc":0,"al":["soja","gluten"],"typ":""},"concentre_tomate":{"id":"concentre_tomate","nom":"Concentré de tomate","ray":"EP","k":99.0,"p":4.4,"l":0.5,"g":17.1,"prix":5.0,"pk":140.0,"per":365,"ciq":"20068","pc":0,"al":[],"typ":""},"tomates_concassees":{"id":"tomates_concassees","nom":"Tomates concassées (boîte)","ray":"EP","k":22.0,"p":0.8,"l":0.2,"g":3.1,"prix":1.5,"pk":400.0,"per":700,"ciq":"20137","pc":0,"al":[],"typ":""},"bouillon":{"id":"bouillon","nom":"Bouillon de légumes (cube)","ray":"EP","k":287.0,"p":9.7,"l":16.0,"g":26.0,"prix":16.0,"pk":100.0,"per":365,"ciq":"11041","pc":0,"al":["celeri"],"typ":""},"olives":{"id":"olives","nom":"Olives noires","ray":"EP","k":173.0,"p":1.4,"l":17.2,"g":0.1,"prix":10.0,"pk":150.0,"per":180,"ciq":"13032","pc":0,"al":[],"typ":""},"compote":{"id":"compote","nom":"Compote sans sucre ajouté","ray":"EP","k":64.0,"p":0.2,"l":0.1,"g":15.1,"prix":2.5,"pk":400.0,"per":365,"ciq":"13151","pc":0,"al":[],"typ":""},"epinard_surg":{"id":"epinard_surg","nom":"Épinards surgelés","ray":"SU","k":25.0,"p":3.0,"l":0.5,"g":1.0,"prix":2.8,"pk":1000.0,"per":365,"ciq":"","pc":0,"al":[],"typ":""},"petits_pois_surg":{"id":"petits_pois_surg","nom":"Petits pois surgelés","ray":"SU","k":70.0,"p":5.5,"l":0.5,"g":9.0,"prix":2.8,"pk":1000.0,"per":365,"ciq":"","pc":0,"al":[],"typ":""},"legumes_wok_surg":{"id":"legumes_wok_surg","nom":"Poêlée de légumes surgelée","ray":"SU","k":50.0,"p":2.6,"l":1.5,"g":5.0,"prix":3.0,"pk":1000.0,"per":365,"ciq":"20262","pc":0,"al":[],"typ":""},"fruits_rouges_surg":{"id":"fruits_rouges_surg","nom":"Fruits rouges surgelés","ray":"SU","k":45.0,"p":0.9,"l":0.3,"g":8.0,"prix":8.0,"pk":500.0,"per":365,"ciq":"","pc":0,"al":[],"typ":""}},"rec":[{"id":"chili_sin_carne","nom":"Chili sin carne et riz","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":4,"cg":1,"i":[["haricots_rouges",120],["tomates_concassees",120],["poivron",60],["oignon",40],["riz",60],["huile_olive",5],["concentre_tomate",10]],"s":["Faire revenir l'oignon et le poivron en dés dans l'huile.","Ajouter tomates, concentré et haricots rouges, mijoter 30 min avec cumin et paprika.","Cuire le riz à part et servir."],"k":450,"p":16.7,"l":7.4,"g":72.1,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.03,"prot":[]},{"id":"dahl_corail_epinards","nom":"Dahl de lentilles corail et épinards","t":"plat","m":"batch","c":"mijote","pr":10,"ck":25,"fr":4,"cg":1,"i":[["lentilles_corail",70],["lait_coco",60],["tomates_concassees",80],["oignon",40],["ail",4],["gingembre",5],["epinard_surg",60],["riz",50]],"s":["Faire revenir oignon, ail et gingembre.","Ajouter lentilles rincées, tomates, lait de coco et 2 volumes d'eau, cuire 20 min.","Incorporer les épinards en fin de cuisson. Servir avec le riz."],"k":578,"p":27.4,"l":13.3,"g":79.2,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan"],"cout":1.1,"prot":[]},{"id":"curry_pois_chiches","nom":"Curry de pois chiches et épinards","t":"plat","m":"batch","c":"mijote","pr":10,"ck":20,"fr":4,"cg":1,"i":[["pois_chiches",130],["lait_coco",70],["epinard_surg",80],["oignon",40],["tomates_concassees",80],["riz",55]],"s":["Faire revenir l'oignon avec le curry.","Ajouter tomates, pois chiches et lait de coco, mijoter 15 min.","Ajouter les épinards, servir sur le riz."],"k":544,"p":17.6,"l":18.2,"g":70.9,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.14,"prot":[]},{"id":"soupe_lentilles_carottes","nom":"Soupe épaisse de lentilles et carottes","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":4,"cg":1,"i":[["lentilles",55],["carotte",120],["oignon",40],["bouillon",4],["huile_olive",5],["pain_complet",40]],"s":["Faire suer oignon et carottes en dés.","Ajouter lentilles, bouillon et eau, cuire 30 min.","Mixer à moitié et servir avec le pain."],"k":381,"p":19.4,"l":8.1,"g":50.7,"al":["celeri","gluten"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.67,"prot":[]},{"id":"ratatouille_quinoa","nom":"Ratatouille et quinoa","t":"plat","m":"batch","c":"mijote","pr":20,"ck":35,"fr":4,"cg":1,"i":[["courgette",100],["aubergine",80],["poivron",60],["tomate",100],["oignon",40],["huile_olive",10],["quinoa",60]],"s":["Couper les légumes en dés et les faire revenir à l'huile d'olive.","Couvrir et mijoter 30 min avec thym et ail.","Cuire le quinoa à part et servir."],"k":388,"p":11.9,"l":15.0,"g":46.8,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.63,"prot":[]},{"id":"gratin_courgettes_chevre","nom":"Gratin de courgettes au chèvre","t":"plat","m":"batch","c":"four","pr":15,"ck":35,"fr":3,"cg":1,"i":[["courgette",220],["chevre",40],["creme",30],["oeuf",30],["emmental",15]],"s":["Trancher les courgettes, les disposer dans un plat.","Mélanger crème, œuf et chèvre émietté, verser dessus, saupoudrer d'emmental.","Cuire au four à 180 °C pendant 35 min."],"k":338,"p":18.9,"l":26.5,"g":4.8,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":1.7,"prot":["laitier","oeuf"]},{"id":"gratin_pates_legumes","nom":"Gratin de pâtes aux légumes","t":"plat","m":"batch","c":"four","pr":15,"ck":30,"fr":3,"cg":1,"i":[["pates",80],["courgette",80],["tomates_concassees",100],["mozzarella",50],["parmesan",10],["oignon",30]],"s":["Cuire les pâtes al dente.","Mélanger avec courgettes revenues, tomates et oignon, déposer dans un plat.","Couvrir de mozzarella et parmesan, gratiner 20 min à 200 °C."],"k":493,"p":23.7,"l":13.8,"g":65.0,"al":["gluten","lait"],"dt":["omnivore","vegetarien","pescetarien"],"cout":1.16,"prot":["laitier"]},{"id":"veloute_butternut_pois_chiches","nom":"Velouté de butternut et pois chiches","t":"plat","m":"batch","c":"mijote","pr":15,"ck":30,"fr":4,"cg":1,"i":[["butternut",250],["oignon",30],["lait_coco",30],["bouillon",4],["huile_olive",5],["pois_chiches",70],["graines_courge",10]],"s":["Faire suer l'oignon, ajouter la courge en dés et couvrir d'eau avec le bouillon.","Cuire 25 min puis mixer avec le lait de coco.","Servir avec pois chiches rôtis à la poêle et graines de courge."],"k":350,"p":12.0,"l":18.6,"g":28.7,"al":["celeri"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.14,"prot":[]},{"id":"tajine_legumes_semoule","nom":"Tajine de légumes et pois chiches, semoule","t":"plat","m":"batch","c":"mijote","pr":20,"ck":40,"fr":4,"cg":1,"i":[["pois_chiches",100],["carotte",80],["courgette",80],["oignon",40],["tomates_concassees",80],["semoule",60],["huile_olive",6]],"s":["Faire revenir oignon et carottes avec ras-el-hanout.","Ajouter courgettes, tomates, pois chiches et un verre d'eau, mijoter 35 min.","Servir avec la semoule."],"k":457,"p":17.2,"l":10.5,"g":67.4,"al":["gluten"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.86,"prot":[]},{"id":"gratin_chou_fleur","nom":"Gratin de chou-fleur à l'emmental","t":"plat","m":"batch","c":"four","pr":15,"ck":35,"fr":3,"cg":1,"i":[["chou_fleur",250],["emmental",35],["creme",35],["oeuf",30]],"s":["Cuire le chou-fleur en fleurettes 8 min à la vapeur.","Mélanger crème et œuf, napper, ajouter l'emmental.","Gratiner 25 min à 190 °C."],"k":343,"p":19.3,"l":25.9,"g":5.8,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":1.44,"prot":["laitier","oeuf"]},{"id":"shakshuka","nom":"Shakshuka (œufs pochés en sauce tomate)","t":"plat","m":"minute","c":"plaque","pr":10,"ck":20,"fr":2,"cg":0,"i":[["oeuf",110],["tomates_concassees",150],["poivron",60],["oignon",40],["huile_olive",8],["pain_complet",50]],"s":["Faire revenir oignon et poivron, ajouter les tomates et épices, mijoter 10 min.","Creuser des puits et y casser les œufs, couvrir 6 min.","Servir avec du pain."],"k":405,"p":21.0,"l":20.3,"g":29.9,"al":["gluten","oeuf"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.81,"prot":["oeuf"]},{"id":"bowl_quinoa_pois_chiches","nom":"Bowl de quinoa, pois chiches et crudités","t":"plat","m":"batch","c":"cru","pr":15,"ck":15,"fr":3,"cg":0,"i":[["quinoa",60],["pois_chiches",80],["carotte",60],["concombre",60],["tahini",15],["citron",20],["huile_olive",5]],"s":["Cuire le quinoa et le laisser refroidir.","Mélanger avec pois chiches et crudités en dés.","Assaisonner d'une sauce tahini-citron."],"k":485,"p":17.8,"l":19.3,"g":54.1,"al":["sesame"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.08,"prot":[]},{"id":"salade_lentilles_betterave","nom":"Salade de lentilles, betterave et chèvre","t":"plat","m":"batch","c":"cru","pr":15,"ck":25,"fr":4,"cg":0,"i":[["lentilles",55],["betterave",80],["echalote",15],["vinaigre",8],["huile_colza",10],["chevre",30]],"s":["Cuire les lentilles 25 min et égoutter.","Ajouter betterave en dés, échalote et vinaigrette.","Émietter le chèvre au moment de servir."],"k":400,"p":20.7,"l":18.4,"g":32.3,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.98,"prot":["laitier"]},{"id":"salade_pates_thon","nom":"Salade de pâtes au thon et olives","t":"plat","m":"batch","c":"cru","pr":10,"ck":12,"fr":3,"cg":0,"i":[["pates",70],["thon_boite",70],["tomate_cerise",60],["concombre",60],["huile_olive",10],["olives",15]],"s":["Cuire les pâtes, les rincer à l'eau froide.","Mélanger avec thon émietté, tomates, concombre et olives.","Assaisonner à l'huile d'olive et citron."],"k":500,"p":29.4,"l":16.8,"g":56.0,"al":["gluten","poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":1.9,"prot":["poisson"]},{"id":"riz_saute_tofu","nom":"Riz sauté au tofu et légumes","t":"plat","m":"batch","c":"plaque","pr":15,"ck":20,"fr":3,"cg":0,"i":[["tofu",120],["riz",60],["legumes_wok_surg",150],["sauce_soja",15],["huile_colza",8]],"s":["Cuire le riz et le laisser refroidir.","Saisir le tofu en cubes puis les légumes.","Ajouter le riz et la sauce soja, sauter 5 min."],"k":539,"p":27.1,"l":21.0,"g":57.7,"al":["gluten","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan"],"cout":1.89,"prot":[]},{"id":"boulgour_legumes_rotis","nom":"Boulgour et légumes rôtis aux pois chiches","t":"plat","m":"batch","c":"four","pr":15,"ck":35,"fr":4,"cg":1,"i":[["boulgour",65],["courgette",80],["poivron",80],["aubergine",60],["huile_olive",10],["pois_chiches",60]],"s":["Rôtir courgette, poivron et aubergine en dés avec l'huile 30 min à 200 °C.","Cuire le boulgour.","Mélanger avec les pois chiches égouttés."],"k":434,"p":14.4,"l":13.1,"g":57.6,"al":["gluten"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.11,"prot":[]},{"id":"minestrone_haricots_blancs","nom":"Minestrone aux haricots blancs","t":"plat","m":"batch","c":"mijote","pr":15,"ck":30,"fr":4,"cg":1,"i":[["haricots_blancs",100],["carotte",80],["poireau",80],["pomme_de_terre",100],["bouillon",4],["huile_olive",6]],"s":["Faire suer poireau et carotte.","Ajouter pomme de terre en dés, bouillon et eau, cuire 25 min.","Ajouter les haricots blancs, réchauffer 5 min."],"k":279,"p":10.1,"l":7.9,"g":35.9,"al":["celeri"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.79,"prot":[]},{"id":"frittata_epinards_feta","nom":"Frittata aux épinards et à la feta","t":"plat","m":"batch","c":"four","pr":10,"ck":25,"fr":3,"cg":1,"i":[["oeuf",165],["epinard_surg",100],["feta",40],["oignon",30],["huile_olive",5]],"s":["Faire revenir oignon et épinards égouttés.","Verser les œufs battus avec la feta émiettée.","Cuire au four 20 min à 180 °C."],"k":426,"p":30.4,"l":31.6,"g":3.2,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto","mediterraneen"],"cout":2.32,"prot":["laitier","oeuf"]},{"id":"curry_tofu_brocoli","nom":"Curry de tofu, coco et brocoli","t":"plat","m":"batch","c":"plaque","pr":10,"ck":20,"fr":3,"cg":1,"i":[["tofu",140],["lait_coco",90],["brocoli",130],["huile_colza",6]],"s":["Saisir le tofu en cubes dans l'huile.","Ajouter le brocoli en fleurettes, le lait de coco et du curry.","Mijoter 12 min."],"k":480,"p":26.1,"l":35.7,"g":10.7,"al":["soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto"],"cout":2.03,"prot":[]},{"id":"poulet_basquaise","nom":"Poulet basquaise et riz","t":"plat","m":"batch","c":"mijote","pr":15,"ck":40,"fr":3,"cg":1,"i":[["poulet_cuisse",150],["poivron",100],["tomates_concassees",100],["oignon",40],["huile_olive",8],["riz",55]],"s":["Dorer le poulet à l'huile, réserver.","Faire revenir oignon et poivrons, ajouter tomates et le poulet, mijoter 35 min.","Servir avec le riz."],"k":499,"p":35.7,"l":15.3,"g":51.7,"al":[],"dt":["omnivore","mediterraneen"],"cout":2.08,"prot":["volaille"]},{"id":"poulet_curry_coco","nom":"Poulet curry coco et riz","t":"plat","m":"batch","c":"mijote","pr":15,"ck":25,"fr":3,"cg":1,"i":[["poulet_filet",130],["lait_coco",70],["oignon",40],["legumes_wok_surg",80],["riz",55]],"s":["Dorer le poulet en morceaux avec l'oignon.","Ajouter curry, lait de coco et légumes, mijoter 15 min.","Servir avec le riz."],"k":530,"p":38.3,"l":17.3,"g":52.1,"al":[],"dt":["omnivore"],"cout":2.2,"prot":["volaille"]},{"id":"poulet_roti_legumes","nom":"Poulet rôti, carottes et pommes de terre","t":"plat","m":"batch","c":"four","pr":15,"ck":45,"fr":3,"cg":1,"i":[["poulet_cuisse",160],["carotte",100],["pomme_de_terre",150],["oignon",30],["huile_olive",8]],"s":["Disposer légumes et poulet dans un plat avec l'huile et les herbes.","Cuire 45 min à 200 °C en retournant à mi-cuisson."],"k":419,"p":35.7,"l":15.4,"g":31.4,"al":[],"dt":["omnivore","mediterraneen"],"cout":1.77,"prot":["volaille"]},{"id":"chili_con_carne","nom":"Chili con carne et riz","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":4,"cg":1,"i":[["boeuf_hache",100],["haricots_rouges",80],["tomates_concassees",120],["poivron",50],["oignon",40],["riz",50]],"s":["Faire revenir oignon, poivron et bœuf haché.","Ajouter tomates, haricots rouges et épices, mijoter 30 min.","Servir avec le riz."],"k":445,"p":34.0,"l":6.4,"g":57.4,"al":[],"dt":["omnivore"],"cout":1.97,"prot":["viande_rouge"]},{"id":"boeuf_carottes_champignons","nom":"Bœuf mijoté aux carottes et champignons","t":"plat","m":"batch","c":"mijote","pr":20,"ck":90,"fr":4,"cg":1,"i":[["boeuf_mijoter",140],["carotte",100],["oignon",40],["champignon",80],["pomme_de_terre",130],["concentre_tomate",8]],"s":["Dorer la viande, ajouter oignon, carottes et concentré.","Couvrir d'eau, mijoter 1 h 15.","Ajouter champignons et pommes de terre pour les 25 dernières minutes."],"k":376,"p":35.6,"l":10.3,"g":31.5,"al":[],"dt":["omnivore"],"cout":2.88,"prot":["viande_rouge"]},{"id":"bolognaise_pates","nom":"Pâtes sauce bolognaise maison","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":4,"cg":1,"i":[["boeuf_hache",90],["tomates_concassees",130],["carotte",40],["oignon",40],["pates",80],["parmesan",8]],"s":["Faire revenir oignon, carotte râpée et viande.","Ajouter tomates, mijoter 30 min.","Servir sur les pâtes avec le parmesan."],"k":497,"p":34.4,"l":8.6,"g":67.1,"al":["gluten","lait"],"dt":["omnivore"],"cout":1.71,"prot":["laitier","viande_rouge"]},{"id":"parmentier_boeuf","nom":"Hachis parmentier maison","t":"plat","m":"batch","c":"four","pr":20,"ck":35,"fr":3,"cg":1,"i":[["boeuf_hache",100],["pomme_de_terre",200],["lait",30],["oignon",30],["emmental",15]],"s":["Cuire les pommes de terre et les écraser avec le lait.","Faire revenir viande et oignon, disposer au fond du plat.","Couvrir de purée et d'emmental, gratiner 20 min."],"k":375,"p":31.5,"l":10.1,"g":36.0,"al":["lait"],"dt":["omnivore"],"cout":1.73,"prot":["laitier","viande_rouge"]},{"id":"blanquette_dinde","nom":"Blanquette de dinde et riz","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":3,"cg":1,"i":[["dinde_escalope",140],["champignon",80],["creme",30],["carotte",60],["riz",55]],"s":["Cuire dinde et carottes à l'eau 25 min.","Ajouter champignons puis crème en fin de cuisson.","Servir avec le riz."],"k":464,"p":40.1,"l":12.1,"g":47.6,"al":["lait"],"dt":["omnivore"],"cout":2.46,"prot":["laitier","volaille"]},{"id":"porc_moutarde_lentilles","nom":"Filet mignon moutarde et lentilles","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":3,"cg":1,"i":[["porc_filet",130],["moutarde",10],["creme",30],["lentilles",55],["carotte",50]],"s":["Cuire les lentilles avec la carotte 25 min.","Dorer le porc en médaillons, ajouter moutarde et crème 5 min.","Servir ensemble."],"k":455,"p":43.1,"l":16.7,"g":28.4,"al":["lait","moutarde"],"dt":["omnivore"],"cout":1.75,"prot":["laitier","viande_rouge"]},{"id":"agneau_pois_chiches_semoule","nom":"Agneau, carottes et pois chiches, semoule","t":"plat","m":"batch","c":"mijote","pr":20,"ck":60,"fr":4,"cg":1,"i":[["agneau_epaule",110],["carotte",100],["pois_chiches",70],["oignon",40],["semoule",55]],"s":["Dorer l'agneau avec l'oignon.","Ajouter carottes, pois chiches, épices et eau, mijoter 50 min.","Servir avec la semoule."],"k":510,"p":33.2,"l":15.0,"g":57.1,"al":["gluten"],"dt":["omnivore"],"cout":2.42,"prot":["viande_rouge"]},{"id":"boulettes_poulet_tomate","nom":"Boulettes de poulet sauce tomate et pâtes","t":"plat","m":"batch","c":"mijote","pr":25,"ck":25,"fr":3,"cg":1,"i":[["poulet_filet",130],["oignon",30],["oeuf",20],["tomates_concassees",120],["pates",70]],"s":["Hacher le poulet avec oignon et œuf, former des boulettes.","Les dorer puis les mijoter 20 min dans la sauce tomate.","Servir avec les pâtes."],"k":464,"p":43.4,"l":5.5,"g":56.5,"al":["gluten","oeuf"],"dt":["omnivore"],"cout":1.96,"prot":["oeuf","volaille"]},{"id":"couscous_poulet","nom":"Couscous poulet et légumes","t":"plat","m":"batch","c":"mijote","pr":20,"ck":40,"fr":3,"cg":1,"i":[["poulet_cuisse",120],["semoule",65],["carotte",80],["courgette",80],["pois_chiches",60],["oignon",30],["huile_olive",6]],"s":["Faire revenir oignon et poulet, couvrir d'eau avec épices.","Ajouter carottes puis courgettes et pois chiches, cuire 35 min.","Gonfler la semoule et servir."],"k":543,"p":38.1,"l":14.2,"g":61.8,"al":["gluten"],"dt":["omnivore","mediterraneen"],"cout":1.61,"prot":["volaille"]},{"id":"gratin_poulet_brocoli","nom":"Gratin de poulet et brocoli","t":"plat","m":"batch","c":"four","pr":15,"ck":30,"fr":3,"cg":1,"i":[["poulet_filet",120],["brocoli",150],["creme",40],["emmental",25]],"s":["Cuire le brocoli 6 min.","Disposer avec le poulet en dés, napper de crème et d'emmental.","Gratiner 25 min à 190 °C."],"k":393,"p":40.6,"l":22.1,"g":3.7,"al":["lait"],"dt":["omnivore","keto"],"cout":2.24,"prot":["laitier","volaille"]},{"id":"poulet_roti_chou_fleur","nom":"Poulet rôti et chou-fleur rôti","t":"plat","m":"batch","c":"four","pr":10,"ck":45,"fr":3,"cg":1,"i":[["poulet_cuisse",170],["chou_fleur",200],["huile_olive",12],["beurre",10]],"s":["Disposer poulet et chou-fleur en fleurettes dans un plat avec huile et beurre.","Rôtir 45 min à 200 °C."],"k":430,"p":37.2,"l":28.7,"g":4.3,"al":["lait"],"dt":["omnivore","keto"],"cout":2.07,"prot":["laitier","volaille"]},{"id":"chou_lardons_creme","nom":"Chou blanc aux lardons et à la crème","t":"plat","m":"batch","c":"plaque","pr":10,"ck":30,"fr":3,"cg":1,"i":[["chou_blanc",170],["lardons",60],["creme",40],["huile_olive",5]],"s":["Faire dorer les lardons, ajouter le chou émincé.","Cuire 20 min à couvert, ajouter la crème 5 min."],"k":380,"p":13.3,"l":31.2,"g":9.0,"al":["lait"],"dt":["omnivore","keto"],"cout":1.07,"prot":["charcuterie","laitier"]},{"id":"porc_champignons_creme","nom":"Filet mignon, champignons et épinards à la crème","t":"plat","m":"batch","c":"plaque","pr":10,"ck":25,"fr":3,"cg":1,"i":[["porc_filet",150],["champignon",150],["creme",50],["huile_olive",6],["epinard",80]],"s":["Dorer le porc en médaillons, réserver.","Faire revenir les champignons, ajouter la crème et les épinards.","Remettre la viande 5 min."],"k":439,"p":38.3,"l":28.0,"g":6.5,"al":["lait"],"dt":["omnivore","keto"],"cout":3.21,"prot":["laitier","viande_rouge"]},{"id":"courgettes_boeuf_gratin","nom":"Gratin courgettes-bœuf mozzarella","t":"plat","m":"batch","c":"four","pr":15,"ck":30,"fr":3,"cg":1,"i":[["boeuf_hache",120],["courgette",200],["mozzarella",50],["tomates_concassees",40],["huile_olive",5]],"s":["Faire revenir la viande.","Alterner courgettes en rondelles, viande et sauce, finir par la mozzarella.","Cuire 25 min à 190 °C."],"k":357,"p":37.1,"l":20.0,"g":5.5,"al":["lait"],"dt":["omnivore","keto"],"cout":2.45,"prot":["laitier","viande_rouge"]},{"id":"saumon_brocoli_creme","nom":"Saumon, brocoli et sauce crème","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":2,"cg":0,"i":[["saumon",150],["brocoli",150],["creme",30],["huile_olive",5]],"s":["Cuire le brocoli à la vapeur 7 min.","Saisir le saumon 4 min par face.","Chauffer la crème avec citron et poivre, napper."],"k":468,"p":35.8,"l":33.2,"g":3.6,"al":["lait","poisson"],"dt":["omnivore","pescetarien","keto"],"cout":3.67,"prot":["laitier","poisson"]},{"id":"cabillaud_epinards_creme","nom":"Cabillaud et épinards à la crème","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":2,"cg":0,"i":[["cabillaud",160],["epinard",150],["creme",40],["beurre",5]],"s":["Faire tomber les épinards au beurre.","Cuire le cabillaud 8 min à la poêle.","Servir avec la crème chauffée."],"k":324,"p":34.0,"l":17.7,"g":5.2,"al":["lait","poisson"],"dt":["omnivore","pescetarien","keto"],"cout":4.68,"prot":["laitier","poisson"]},{"id":"omelette_fromage_champignons","nom":"Omelette fromage et champignons","t":"plat","m":"minute","c":"plaque","pr":5,"ck":10,"fr":1,"cg":0,"i":[["oeuf",165],["champignon",80],["emmental",30],["beurre",5],["salade",50]],"s":["Faire sauter les champignons.","Cuire les œufs battus, garnir de fromage et champignons.","Servir avec de la salade."],"k":412,"p":32.3,"l":30.0,"g":2.2,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":2.58,"prot":["laitier","oeuf"]},{"id":"salade_cesar_poulet","nom":"Salade césar au poulet","t":"plat","m":"minute","c":"plaque","pr":10,"ck":10,"fr":2,"cg":0,"i":[["poulet_filet",130],["salade",100],["parmesan",15],["oeuf",55],["huile_olive",12],["citron",10],["moutarde",5]],"s":["Griller le poulet en lamelles.","Cuire l'œuf 9 min, l'écaler.","Dresser avec salade, parmesan et une sauce huile-citron-moutarde."],"k":414,"p":43.8,"l":24.8,"g":1.8,"al":["lait","moutarde","oeuf"],"dt":["omnivore","keto","mediterraneen"],"cout":2.94,"prot":["laitier","oeuf","volaille"]},{"id":"avocat_thon_oeuf","nom":"Avocat garni au thon et à l'œuf","t":"plat","m":"minute","c":"cru","pr":10,"ck":9,"fr":2,"cg":0,"i":[["thon_boite",100],["avocat",120],["oeuf",55],["huile_olive",5],["citron",10],["salade",40]],"s":["Cuire l'œuf dur.","Mélanger thon, citron et huile.","Garnir les avocats et servir avec l'œuf et la salade."],"k":517,"p":36.4,"l":39.1,"g":2.5,"al":["oeuf","poisson"],"dt":["omnivore","pescetarien","keto","mediterraneen"],"cout":3.03,"prot":["oeuf","poisson"]},{"id":"bowl_saumon_avocat","nom":"Bowl saumon, avocat et riz","t":"plat","m":"minute","c":"plaque","pr":10,"ck":15,"fr":2,"cg":0,"i":[["saumon",120],["riz",55],["avocat",70],["concombre",60],["sauce_soja",8]],"s":["Cuire le riz.","Poêler le saumon 8 min.","Dresser avec avocat, concombre et sauce soja."],"k":580,"p":30.8,"l":29.8,"g":45.6,"al":["gluten","poisson","soja"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":3.27,"prot":["poisson"]},{"id":"cabillaud_four_legumes","nom":"Cabillaud au four, légumes et pommes de terre","t":"plat","m":"minute","c":"four","pr":10,"ck":25,"fr":2,"cg":0,"i":[["cabillaud",150],["courgette",100],["tomate_cerise",80],["huile_olive",8],["citron",10],["pomme_de_terre",150]],"s":["Disposer légumes et pommes de terre en dés avec l'huile 10 min à 200 °C.","Ajouter le poisson et le citron, cuire 15 min."],"k":352,"p":32.4,"l":9.8,"g":30.7,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":4.45,"prot":["poisson"]},{"id":"saumon_haricots_riz","nom":"Saumon, haricots verts et riz complet","t":"plat","m":"minute","c":"plaque","pr":5,"ck":20,"fr":2,"cg":0,"i":[["saumon",120],["haricot_vert",150],["riz_complet",55],["citron",10],["huile_olive",5]],"s":["Cuire le riz complet 20 min.","Cuire les haricots verts 8 min.","Poêler le saumon 8 min, servir au citron."],"k":519,"p":31.4,"l":21.8,"g":45.6,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":3.33,"prot":["poisson"]},{"id":"truite_quinoa_epinards","nom":"Truite, quinoa et épinards","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":2,"cg":0,"i":[["truite",130],["quinoa",55],["epinard",100],["citron",10],["huile_olive",8]],"s":["Cuire le quinoa 12 min.","Poêler la truite 4 min par face.","Faire tomber les épinards, servir."],"k":476,"p":35.2,"l":19.9,"g":35.2,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":3.18,"prot":["poisson"]},{"id":"crevettes_saute_riz","nom":"Crevettes sautées, légumes et riz","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["crevette",120],["legumes_wok_surg",150],["riz",55],["sauce_soja",10],["huile_colza",6]],"s":["Cuire le riz.","Faire sauter légumes puis crevettes.","Ajouter la sauce soja."],"k":432,"p":32.0,"l":10.1,"g":50.9,"al":["crustaces","gluten","soja"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":2.9,"prot":["crustace"]},{"id":"papillote_poisson_legumes","nom":"Papillote de poisson blanc et légumes","t":"plat","m":"minute","c":"four","pr":10,"ck":20,"fr":2,"cg":0,"i":[["poisson_blanc_surg",150],["carotte",80],["courgette",100],["citron",10],["huile_olive",8],["pomme_de_terre",130]],"s":["Disposer poisson et légumes en julienne sur une feuille de papier cuisson.","Arroser d'huile et de citron, fermer.","Cuire 20 min à 190 °C avec les pommes de terre."],"k":353,"p":27.1,"l":12.5,"g":29.7,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":2.47,"prot":["poisson"]},{"id":"thon_tomate_pates","nom":"Pâtes au thon, tomates et olives","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["pates",80],["thon_boite",70],["tomates_concassees",100],["olives",15],["oignon",20],["huile_olive",6]],"s":["Cuire les pâtes.","Réchauffer tomates, oignon, thon et olives.","Mélanger."],"k":501,"p":30.5,"l":12.9,"g":62.5,"al":["gluten","poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":1.51,"prot":["poisson"]},{"id":"tartines_sardines","nom":"Tartines de sardines et tomates","t":"plat","m":"minute","c":"cru","pr":8,"ck":0,"fr":1,"cg":0,"i":[["pain_complet",80],["sardine_boite",70],["tomate",100],["roquette",20],["citron",5],["huile_olive",3]],"s":["Griller le pain.","Écraser les sardines avec citron.","Garnir avec tomates et roquette."],"k":391,"p":24.9,"l":14.6,"g":37.1,"al":["gluten","poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":1.81,"prot":["poisson"]},{"id":"pates_courgettes_parmesan","nom":"Pâtes courgettes-ail-parmesan","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["pates",80],["courgette",150],["ail",4],["parmesan",15],["huile_olive",10],["basilic",5]],"s":["Cuire les pâtes.","Faire sauter courgettes râpées et ail.","Mélanger avec parmesan et basilic."],"k":474,"p":17.2,"l":16.4,"g":61.9,"al":["gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.18,"prot":["laitier"]},{"id":"omelette_legumes","nom":"Omelette aux poivrons et courgettes","t":"plat","m":"minute","c":"plaque","pr":8,"ck":10,"fr":1,"cg":0,"i":[["oeuf",165],["poivron",60],["oignon",30],["courgette",60],["emmental",20],["salade",40]],"s":["Faire revenir les légumes en dés.","Verser les œufs, ajouter le fromage, plier.","Servir avec la salade."],"k":352,"p":29.0,"l":22.9,"g":5.7,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":2.34,"prot":["laitier","oeuf"]},{"id":"wrap_poulet_crudites","nom":"Wrap poulet-crudités sauce yaourt","t":"plat","m":"minute","c":"plaque","pr":10,"ck":8,"fr":1,"cg":0,"i":[["wrap",80],["poulet_filet",100],["salade",30],["tomate",60],["yaourt",40],["concombre",40]],"s":["Poêler le poulet en lamelles.","Garnir les wraps avec salade, tomate, concombre.","Ajouter la sauce yaourt-citron et rouler."],"k":408,"p":33.0,"l":8.6,"g":47.7,"al":["gluten","lait"],"dt":["omnivore"],"cout":2.09,"prot":["laitier","volaille"]},{"id":"wrap_houmous_legumes","nom":"Wrap houmous et légumes croquants","t":"plat","m":"minute","c":"cru","pr":10,"ck":0,"fr":1,"cg":0,"i":[["wrap",80],["pois_chiches",90],["tahini",15],["concombre",50],["carotte",40],["citron",10]],"s":["Mixer pois chiches, tahini, citron et un peu d'eau.","Tartiner les wraps, garnir de légumes râpés, rouler."],"k":483,"p":16.8,"l":16.7,"g":61.7,"al":["gluten","sesame"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.03,"prot":[]},{"id":"salade_quinoa_feta","nom":"Salade de quinoa, feta et olives","t":"plat","m":"batch","c":"cru","pr":15,"ck":12,"fr":3,"cg":0,"i":[["quinoa",60],["feta",40],["concombre",80],["tomate_cerise",60],["huile_olive",10],["olives",15]],"s":["Cuire et refroidir le quinoa.","Ajouter légumes en dés, feta et olives.","Assaisonner à l'huile d'olive."],"k":477,"p":16.0,"l":26.3,"g":40.8,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.69,"prot":["laitier"]},{"id":"salade_grecque_poulet","nom":"Salade grecque au poulet","t":"plat","m":"minute","c":"plaque","pr":10,"ck":8,"fr":2,"cg":0,"i":[["poulet_filet",110],["concombre",100],["tomate",100],["feta",40],["olives",20],["huile_olive",10]],"s":["Griller le poulet.","Dresser concombre, tomate, feta et olives.","Ajouter l'huile d'olive et l'origan."],"k":394,"p":33.2,"l":25.4,"g":6.5,"al":["lait"],"dt":["omnivore","keto","mediterraneen"],"cout":2.47,"prot":["laitier","volaille"]},{"id":"salade_chevre_chaud","nom":"Salade de chèvre chaud, noix et miel","t":"plat","m":"minute","c":"four","pr":10,"ck":8,"fr":1,"cg":0,"i":[["salade",80],["chevre",60],["pain_complet",40],["noix",15],["huile_olive",8],["vinaigre",5],["miel",5]],"s":["Poser le chèvre sur le pain, passer au four 8 min.","Dresser sur la salade avec noix.","Ajouter vinaigrette et miel."],"k":472,"p":18.4,"l":32.9,"g":23.2,"al":["fruits_coque","gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.75,"prot":["laitier","miel"]},{"id":"soupe_poireaux_haricots","nom":"Soupe poireaux, pommes de terre et haricots blancs","t":"plat","m":"batch","c":"mijote","pr":15,"ck":30,"fr":4,"cg":1,"i":[["poireau",150],["pomme_de_terre",150],["haricots_blancs",80],["bouillon",4],["creme",20]],"s":["Faire suer le poireau.","Ajouter pommes de terre, bouillon, eau, cuire 25 min.","Ajouter les haricots, mixer partiellement, ajouter la crème."],"k":302,"p":10.8,"l":7.6,"g":41.1,"al":["celeri","lait"],"dt":["omnivore","vegetarien","pescetarien"],"cout":0.93,"prot":["laitier"]},{"id":"veloute_courgette_chevre","nom":"Velouté courgette-chèvre et pois chiches","t":"plat","m":"batch","c":"mijote","pr":10,"ck":25,"fr":4,"cg":1,"i":[["courgette",250],["pomme_de_terre",80],["chevre",30],["bouillon",4],["huile_olive",5],["pois_chiches",60]],"s":["Faire revenir courgettes et pomme de terre.","Couvrir d'eau avec le bouillon, cuire 20 min.","Mixer avec le chèvre, servir avec pois chiches."],"k":322,"p":14.5,"l":15.1,"g":27.8,"al":["celeri","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.4,"prot":["laitier"]},{"id":"riz_cantonais","nom":"Riz cantonais maison","t":"plat","m":"batch","c":"plaque","pr":15,"ck":15,"fr":3,"cg":0,"i":[["riz",60],["oeuf",55],["jambon",40],["petits_pois_surg",50],["carotte",40],["sauce_soja",10],["huile_colza",6]],"s":["Cuire le riz et le refroidir.","Faire sauter légumes et jambon, ajouter l'œuf brouillé.","Mélanger avec le riz et la sauce soja."],"k":442,"p":23.1,"l":14.2,"g":54.0,"al":["gluten","oeuf","soja"],"dt":["omnivore"],"cout":1.49,"prot":["charcuterie","oeuf"]},{"id":"galettes_lentilles_corail","nom":"Galettes de lentilles corail, sauce yaourt","t":"plat","m":"batch","c":"plaque","pr":20,"ck":15,"fr":3,"cg":1,"i":[["lentilles_corail",70],["oeuf",30],["carotte",50],["oignon",20],["huile_colza",8],["yaourt",40],["salade",40]],"s":["Cuire les lentilles, les écraser avec carotte râpée et œuf.","Former des galettes et les dorer à la poêle.","Servir avec yaourt et salade."],"k":392,"p":25.9,"l":12.6,"g":37.5,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien"],"cout":0.93,"prot":["laitier","oeuf"]},{"id":"tortilla_pommes_de_terre","nom":"Tortilla aux pommes de terre","t":"plat","m":"batch","c":"plaque","pr":15,"ck":25,"fr":3,"cg":0,"i":[["oeuf",165],["pomme_de_terre",150],["oignon",40],["huile_olive",10],["salade",40]],"s":["Cuire pommes de terre et oignon à l'huile 15 min.","Ajouter les œufs battus, cuire 5 min par face.","Servir avec salade."],"k":462,"p":25.1,"l":26.6,"g":27.4,"al":["oeuf"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":2.09,"prot":["oeuf"]},{"id":"bolognaise_lentilles","nom":"Pâtes bolognaise de lentilles (végane)","t":"plat","m":"batch","c":"mijote","pr":15,"ck":30,"fr":4,"cg":1,"i":[["lentilles",60],["tomates_concassees",130],["carotte",50],["oignon",40],["pates",75],["huile_olive",6]],"s":["Cuire les lentilles 20 min.","Faire revenir oignon et carotte, ajouter tomates et lentilles, mijoter 10 min.","Servir sur les pâtes."],"k":582,"p":26.8,"l":9.0,"g":90.3,"al":["gluten"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.7,"prot":[]},{"id":"wok_dinde_legumes","nom":"Wok de dinde, légumes et riz","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["dinde_escalope",130],["legumes_wok_surg",180],["sauce_soja",12],["riz",55],["huile_colza",6]],"s":["Cuire le riz.","Faire sauter la dinde en lamelles, puis les légumes.","Ajouter la sauce soja."],"k":482,"p":40.4,"l":11.2,"g":51.8,"al":["gluten","soja"],"dt":["omnivore"],"cout":2.28,"prot":["volaille"]},{"id":"curry_poulet_patate_douce","nom":"Curry de poulet et patate douce","t":"plat","m":"batch","c":"mijote","pr":15,"ck":30,"fr":3,"cg":1,"i":[["poulet_cuisse",130],["patate_douce",150],["lait_coco",60],["oignon",30],["epinard",40]],"s":["Dorer poulet et oignon.","Ajouter patate douce en dés, lait de coco, curry, cuire 25 min.","Ajouter les épinards."],"k":417,"p":30.6,"l":17.3,"g":31.3,"al":[],"dt":["omnivore"],"cout":2.01,"prot":["volaille"]},{"id":"patate_douce_farcie_pois_chiches","nom":"Patate douce farcie aux pois chiches","t":"plat","m":"batch","c":"four","pr":15,"ck":45,"fr":3,"cg":1,"i":[["patate_douce",220],["pois_chiches",100],["yaourt",40],["tahini",10],["oignon",20]],"s":["Cuire les patates douces entières 40 min à 200 °C.","Rôtir pois chiches et oignon.","Ouvrir, garnir, ajouter yaourt-tahini."],"k":391,"p":14.0,"l":9.1,"g":57.0,"al":["lait","sesame"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.1,"prot":["laitier"]},{"id":"falafels_four","nom":"Falafels au four, sauce yaourt","t":"plat","m":"batch","c":"four","pr":20,"ck":25,"fr":4,"cg":1,"i":[["pois_chiches",130],["farine_pois_chiche",15],["oignon",20],["persil",5],["huile_olive",6],["yaourt",50],["concombre",60]],"s":["Mixer pois chiches, oignon, persil, farine.","Former des boulettes, les huiler, cuire 25 min à 200 °C.","Servir avec yaourt et concombre."],"k":311,"p":14.8,"l":11.6,"g":31.9,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.74,"prot":["laitier"]},{"id":"tofu_brouille_epinards","nom":"Tofu brouillé aux épinards","t":"plat","m":"minute","c":"plaque","pr":5,"ck":10,"fr":2,"cg":0,"i":[["tofu",150],["epinard",100],["huile_olive",8],["avocat",60]],"s":["Émietter le tofu et le dorer avec curcuma.","Ajouter les épinards 3 min.","Servir avec avocat."],"k":447,"p":25.7,"l":33.5,"g":8.3,"al":["soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto","mediterraneen"],"cout":2.45,"prot":[]},{"id":"curry_coco_tofu_keto","nom":"Tofu, brocoli et lait de coco","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":3,"cg":1,"i":[["tofu",150],["brocoli",130],["lait_coco",90],["huile_colza",6]],"s":["Dorer le tofu en cubes.","Ajouter brocoli et lait de coco, cuire 8 min avec curry."],"k":495,"p":27.5,"l":36.5,"g":10.9,"al":["soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto"],"cout":2.12,"prot":[]},{"id":"courgettes_farcies","nom":"Courgettes farcies au bœuf","t":"plat","m":"batch","c":"four","pr":20,"ck":35,"fr":3,"cg":1,"i":[["courgette",250],["boeuf_hache",90],["tomates_concassees",60],["oignon",30],["emmental",20]],"s":["Évider les courgettes.","Garnir de viande revenue avec oignon et tomate.","Cuire 30 min à 190 °C avec l'emmental."],"k":264,"p":29.3,"l":11.3,"g":8.5,"al":["lait"],"dt":["omnivore"],"cout":2.04,"prot":["laitier","viande_rouge"]},{"id":"aubergines_farcies_lentilles","nom":"Aubergines farcies aux lentilles","t":"plat","m":"batch","c":"four","pr":20,"ck":40,"fr":4,"cg":1,"i":[["aubergine",250],["lentilles",40],["tomates_concassees",80],["oignon",30],["huile_olive",8]],"s":["Rôtir les aubergines coupées en deux 25 min.","Garnir de lentilles cuites, tomate et oignon.","Repasser 10 min au four."],"k":290,"p":13.5,"l":9.6,"g":28.9,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.11,"prot":[]},{"id":"poivrons_farcis","nom":"Poivrons farcis au bœuf et riz","t":"plat","m":"batch","c":"four","pr":20,"ck":40,"fr":3,"cg":1,"i":[["poivron",220],["boeuf_hache",80],["riz",40],["tomates_concassees",60],["oignon",25]],"s":["Cuire le riz.","Mélanger avec viande revenue, oignon et tomate.","Farcir les poivrons, cuire 35 min à 190 °C."],"k":318,"p":23.0,"l":4.9,"g":42.3,"al":[],"dt":["omnivore"],"cout":2.11,"prot":["viande_rouge"]},{"id":"poulet_citron_olives","nom":"Poulet citron-olives et boulgour","t":"plat","m":"batch","c":"mijote","pr":15,"ck":40,"fr":3,"cg":1,"i":[["poulet_cuisse",150],["citron",20],["olives",20],["oignon",30],["boulgour",55],["huile_olive",6]],"s":["Dorer le poulet avec oignon.","Ajouter citron, olives et un verre d'eau, mijoter 35 min.","Servir avec le boulgour."],"k":470,"p":37.1,"l":16.6,"g":38.4,"al":["gluten"],"dt":["omnivore","mediterraneen"],"cout":1.74,"prot":["volaille"]},{"id":"poisson_tomates_olives","nom":"Cabillaud aux tomates et olives","t":"plat","m":"minute","c":"plaque","pr":5,"ck":20,"fr":2,"cg":0,"i":[["cabillaud",150],["tomate",150],["olives",15],["oignon",30],["huile_olive",10],["pomme_de_terre",130]],"s":["Cuire les pommes de terre.","Faire fondre tomates et oignon, poser le poisson 10 min.","Ajouter les olives."],"k":374,"p":31.1,"l":14.5,"g":28.0,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":4.27,"prot":["poisson"]},{"id":"moussaka_boeuf","nom":"Moussaka à la mode simple","t":"plat","m":"batch","c":"four","pr":25,"ck":40,"fr":3,"cg":1,"i":[["aubergine",170],["boeuf_hache",90],["tomates_concassees",80],["oignon",30],["yaourt",60],["emmental",15]],"s":["Griller les aubergines.","Alterner avec viande-tomate.","Couvrir de yaourt et fromage, cuire 35 min à 190 °C."],"k":275,"p":29.0,"l":10.5,"g":11.8,"al":["lait"],"dt":["omnivore"],"cout":2.04,"prot":["laitier","viande_rouge"]},{"id":"houmous_pain_crudites","nom":"Plateau houmous, pain et crudités","t":"plat","m":"minute","c":"cru","pr":10,"ck":0,"fr":2,"cg":0,"i":[["pois_chiches",120],["tahini",20],["citron",15],["huile_olive",10],["pain_complet",60],["carotte",60],["concombre",60]],"s":["Mixer pois chiches, tahini, citron, huile.","Servir avec pain et bâtonnets de légumes."],"k":535,"p":18.8,"l":25.4,"g":50.6,"al":["gluten","sesame"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.08,"prot":[]},{"id":"soupe_pistou","nom":"Soupe au pistou","t":"plat","m":"batch","c":"mijote","pr":20,"ck":35,"fr":4,"cg":1,"i":[["haricots_blancs",80],["courgette",80],["carotte",60],["pomme_de_terre",80],["haricot_vert",60],["pates",25],["basilic",8],["huile_olive",8],["parmesan",10]],"s":["Cuire les légumes en dés 25 min dans l'eau.","Ajouter haricots blancs et pâtes 8 min.","Servir avec le pistou basilic-huile-parmesan."],"k":390,"p":15.4,"l":12.7,"g":47.3,"al":["gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.5,"prot":["laitier"]},{"id":"oeufs_cocotte_epinards","nom":"Œufs cocotte aux épinards","t":"plat","m":"minute","c":"four","pr":5,"ck":15,"fr":1,"cg":0,"i":[["oeuf",110],["epinard",100],["creme",30],["parmesan",10],["salade",40]],"s":["Mettre épinards et crème dans des ramequins.","Casser les œufs dessus, parmesan, cuire 12 min à 180 °C.","Servir avec salade."],"k":320,"p":21.1,"l":23.3,"g":4.2,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":2.19,"prot":["laitier","oeuf"]},{"id":"saumon_courgette_creme","nom":"Saumon et courgettes à la crème","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["saumon",140],["courgette",150],["creme",30],["huile_olive",5]],"s":["Faire sauter les courgettes.","Poêler le saumon.","Napper de crème citronnée."],"k":426,"p":31.2,"l":31.8,"g":3.1,"al":["lait","poisson"],"dt":["omnivore","pescetarien","keto"],"cout":3.39,"prot":["laitier","poisson"]},{"id":"poulet_epinards_creme","nom":"Poulet crémeux aux épinards","t":"plat","m":"batch","c":"plaque","pr":10,"ck":20,"fr":3,"cg":1,"i":[["poulet_filet",150],["epinard",120],["creme",50],["parmesan",10]],"s":["Dorer le poulet en dés.","Ajouter épinards et crème, mijoter 8 min.","Parsemer de parmesan."],"k":388,"p":42.5,"l":20.8,"g":4.5,"al":["lait"],"dt":["omnivore","keto"],"cout":2.87,"prot":["laitier","volaille"]},{"id":"boeuf_brocoli_beurre","nom":"Bœuf haché, brocoli et beurre","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":2,"cg":0,"i":[["boeuf_hache",130],["brocoli",150],["beurre",10],["emmental",20]],"s":["Cuire le brocoli.","Saisir la viande.","Servir au beurre avec l'emmental."],"k":372,"p":38.7,"l":21.0,"g":3.6,"al":["lait"],"dt":["omnivore","keto"],"cout":2.3,"prot":["laitier","viande_rouge"]},{"id":"salade_chevre_avocat","nom":"Salade roquette, avocat et chèvre","t":"plat","m":"minute","c":"cru","pr":10,"ck":0,"fr":1,"cg":0,"i":[["roquette",60],["avocat",100],["chevre",50],["noix",15],["huile_olive",10],["citron",5]],"s":["Dresser roquette, avocat en tranches, chèvre.","Ajouter noix, huile et citron."],"k":560,"p":14.7,"l":52.8,"g":4.4,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","keto","mediterraneen"],"cout":2.57,"prot":["laitier"]},{"id":"tofu_saute_brocoli_sesame","nom":"Tofu sauté, brocoli et sésame","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":2,"cg":0,"i":[["tofu",150],["brocoli",150],["sauce_soja",8],["huile_colza",8],["tahini",10]],"s":["Dorer le tofu.","Ajouter brocoli et sauce soja avec un peu d'eau 8 min.","Napper de tahini."],"k":407,"p":29.0,"l":26.7,"g":9.0,"al":["gluten","sesame","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto"],"cout":2.01,"prot":[]},{"id":"chou_fleur_curry_lentilles","nom":"Curry de chou-fleur et lentilles corail","t":"plat","m":"batch","c":"mijote","pr":15,"ck":25,"fr":4,"cg":1,"i":[["chou_fleur",200],["lentilles_corail",50],["lait_coco",50],["oignon",30],["tomates_concassees",60],["riz",40]],"s":["Faire revenir l'oignon avec les épices.","Ajouter chou-fleur, lentilles, tomates, lait de coco, mijoter 20 min.","Servir avec le riz."],"k":478,"p":22.2,"l":12.0,"g":63.5,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan"],"cout":1.15,"prot":[]},{"id":"bowl_patate_douce_haricots","nom":"Bowl patate douce, haricots rouges et avocat","t":"plat","m":"minute","c":"four","pr":10,"ck":25,"fr":2,"cg":0,"i":[["patate_douce",180],["haricots_rouges",80],["avocat",50],["citron",10],["coriandre",5]],"s":["Rôtir la patate douce en dés 25 min à 200 °C.","Réchauffer les haricots.","Dresser avec avocat, citron et coriandre."],"k":337,"p":10.4,"l":11.4,"g":42.1,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.28,"prot":[]},{"id":"pates_lentilles_epinards","nom":"Pâtes aux lentilles et épinards","t":"plat","m":"minute","c":"plaque","pr":5,"ck":15,"fr":2,"cg":0,"i":[["pates",70],["lentilles",30],["epinard",80],["ail",4],["huile_olive",8],["parmesan",10]],"s":["Cuire pâtes et lentilles.","Faire revenir ail et épinards.","Mélanger, ajouter le parmesan."],"k":497,"p":22.1,"l":13.1,"g":67.6,"al":["gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.03,"prot":["laitier"]},{"id":"poulet_roti_brocoli","nom":"Poulet rôti et brocoli au beurre","t":"plat","m":"batch","c":"four","pr":10,"ck":40,"fr":3,"cg":1,"i":[["poulet_cuisse",170],["brocoli",170],["beurre",12],["huile_olive",5]],"s":["Rôtir le poulet 40 min à 200 °C avec l'huile.","Cuire le brocoli 6 min, le beurrer."],"k":387,"p":38.5,"l":22.6,"g":3.7,"al":["lait"],"dt":["omnivore","keto"],"cout":2.03,"prot":["laitier","volaille"]},{"id":"omelette_jambon_fromage","nom":"Omelette jambon-fromage et salade","t":"plat","m":"minute","c":"plaque","pr":5,"ck":8,"fr":1,"cg":0,"i":[["oeuf",165],["jambon",40],["emmental",25],["salade",60],["huile_olive",8]],"s":["Battre les œufs, cuire en omelette.","Garnir de jambon et fromage, plier.","Servir avec salade."],"k":461,"p":37.1,"l":33.8,"g":1.6,"al":["lait","oeuf"],"dt":["omnivore","keto"],"cout":2.61,"prot":["charcuterie","laitier","oeuf"]},{"id":"salade_saumon_fume_avocat","nom":"Salade de saumon fumé et avocat","t":"plat","m":"minute","c":"cru","pr":10,"ck":0,"fr":1,"cg":0,"i":[["saumon_fume",70],["avocat",100],["roquette",60],["huile_olive",10],["citron",10],["oeuf",55]],"s":["Cuire un œuf dur.","Dresser roquette, avocat, saumon et œuf.","Assaisonner."],"k":518,"p":25.8,"l":43.8,"g":3.0,"al":["oeuf","poisson"],"dt":["omnivore","pescetarien","keto","mediterraneen"],"cout":4.28,"prot":["oeuf","poisson"]},{"id":"lasagnes_aubergines","nom":"Lasagnes d'aubergines à la mozzarella","t":"plat","m":"batch","c":"four","pr":25,"ck":40,"fr":3,"cg":1,"i":[["aubergine",250],["tomates_concassees",100],["mozzarella",60],["parmesan",10],["huile_olive",8],["basilic",5]],"s":["Griller les aubergines en tranches.","Alterner avec sauce tomate et mozzarella.","Cuire 30 min à 190 °C."],"k":330,"p":16.2,"l":22.4,"g":10.5,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.88,"prot":["laitier"]},{"id":"riz_complet_legumes_oeuf","nom":"Riz complet, légumes sautés et œuf","t":"plat","m":"minute","c":"plaque","pr":5,"ck":20,"fr":2,"cg":0,"i":[["riz_complet",60],["legumes_wok_surg",150],["oeuf",55],["sauce_soja",10],["huile_colza",6]],"s":["Cuire le riz complet.","Sauter les légumes, ajouter la sauce soja.","Poser l'œuf au plat."],"k":420,"p":16.1,"l":15.4,"g":50.6,"al":["gluten","oeuf","soja"],"dt":["omnivore","vegetarien","pescetarien"],"cout":1.23,"prot":["oeuf"]},{"id":"gratin_poisson_pdt","nom":"Gratin de poisson blanc et pommes de terre","t":"plat","m":"batch","c":"four","pr":15,"ck":35,"fr":2,"cg":1,"i":[["poisson_blanc_surg",150],["pomme_de_terre",180],["creme",30],["emmental",15],["epinard_surg",60]],"s":["Disposer pommes de terre en rondelles, épinards et poisson.","Napper de crème et d'emmental.","Cuire 35 min à 190 °C."],"k":437,"p":33.1,"l":17.7,"g":32.7,"al":["lait","poisson"],"dt":["omnivore","pescetarien"],"cout":2.55,"prot":["laitier","poisson"]},{"id":"brochettes_dinde_legumes","nom":"Brochettes de dinde et légumes grillés","t":"plat","m":"minute","c":"plaque","pr":15,"ck":15,"fr":2,"cg":0,"i":[["dinde_escalope",130],["poivron",80],["courgette",80],["huile_olive",8],["boulgour",55]],"s":["Monter les brochettes, huiler.","Griller 12 min.","Servir avec le boulgour."],"k":435,"p":39.4,"l":11.2,"g":40.4,"al":["gluten"],"dt":["omnivore","mediterraneen"],"cout":2.19,"prot":["volaille"]},{"id":"curry_pois_chiches_keto","nom":"Salade tiède de pois chiches, thon et roquette","t":"plat","m":"minute","c":"cru","pr":8,"ck":0,"fr":2,"cg":0,"i":[["pois_chiches",90],["thon_boite",80],["roquette",50],["huile_olive",10],["citron",10],["tomate_cerise",50]],"s":["Mélanger pois chiches, thon et tomates.","Ajouter roquette, huile et citron."],"k":346,"p":29.5,"l":16.2,"g":17.5,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":2.49,"prot":["poisson"]},{"id":"pates_saumon_fume","nom":"Pâtes au saumon fumé et crème","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["pates",75],["saumon_fume",60],["creme",40],["citron",10],["persil",3]],"s":["Cuire les pâtes.","Réchauffer crème et citron, ajouter le saumon.","Mélanger."],"k":501,"p":24.2,"l":19.5,"g":55.4,"al":["gluten","lait","poisson"],"dt":["omnivore","pescetarien"],"cout":2.25,"prot":["laitier","poisson"]},{"id":"quinoa_poulet_legumes","nom":"Quinoa, poulet et légumes rôtis","t":"plat","m":"batch","c":"four","pr":15,"ck":30,"fr":3,"cg":1,"i":[["quinoa",55],["poulet_filet",120],["courgette",80],["poivron",80],["huile_olive",8]],"s":["Rôtir légumes et poulet en dés 25 min à 200 °C.","Cuire le quinoa.","Mélanger."],"k":433,"p":37.5,"l":13.6,"g":36.2,"al":[],"dt":["omnivore","mediterraneen"],"cout":2.31,"prot":["volaille"]},{"id":"soupe_chou_saucisse_veg","nom":"Soupe de chou, pommes de terre et haricots","t":"plat","m":"batch","c":"mijote","pr":15,"ck":35,"fr":4,"cg":1,"i":[["chou_blanc",150],["pomme_de_terre",120],["haricots_blancs",80],["carotte",50],["bouillon",4],["huile_olive",6]],"s":["Faire suer carotte et chou émincé.","Ajouter pommes de terre, bouillon, eau, cuire 30 min.","Ajouter les haricots."],"k":298,"p":10.0,"l":8.3,"g":38.7,"al":["celeri"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.71,"prot":[]},{"id":"porridge_lait_banane","nom":"Porridge d'avoine au lait et à la banane","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":5,"fr":1,"cg":0,"i":[["flocons_avoine",50],["lait",200],["banane",100],["noix",10]],"s":["Cuire les flocons dans le lait 5 min.","Ajouter la banane en rondelles et les noix."],"k":440,"p":17.9,"l":13.7,"g":58.0,"al":["fruits_coque","gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.69,"prot":["laitier"]},{"id":"porridge_soja_fruits_rouges","nom":"Porridge soja et fruits rouges","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":5,"fr":1,"cg":0,"i":[["flocons_avoine",50],["boisson_soja",200],["fruits_rouges_surg",80],["amandes",10]],"s":["Cuire les flocons dans la boisson soja.","Ajouter les fruits rouges et les amandes."],"k":370,"p":19.0,"l":13.0,"g":39.0,"al":["fruits_coque","gluten","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.23,"prot":[]},{"id":"overnight_oats_yaourt_pomme","nom":"Overnight oats yaourt-pomme","t":"pdj","m":"batch","c":"cru","pr":5,"ck":0,"fr":4,"cg":0,"i":[["flocons_avoine",45],["yaourt",125],["pomme",100],["noix",10],["miel",5],["graines_chia",8]],"s":["Mélanger flocons, yaourt, chia et miel dans un bocal.","Laisser reposer au frais une nuit, ajouter la pomme et les noix."],"k":410,"p":16.3,"l":14.6,"g":47.5,"al":["fruits_coque","gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.95,"prot":["laitier","miel"]},{"id":"overnight_oats_soja_chia","nom":"Overnight oats soja-chia (végane)","t":"pdj","m":"batch","c":"cru","pr":5,"ck":0,"fr":4,"cg":0,"i":[["flocons_avoine",45],["boisson_soja",150],["graines_chia",12],["compote",80],["amandes",10]],"s":["Mélanger flocons, boisson soja, chia et compote dans un bocal.","Réfrigérer une nuit, garnir d'amandes."],"k":400,"p":18.2,"l":15.1,"g":41.9,"al":["fruits_coque","gluten","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.87,"prot":[]},{"id":"tartines_cacahuete_banane","nom":"Tartines beurre de cacahuète et banane","t":"pdj","m":"minute","c":"cru","pr":3,"ck":0,"fr":1,"cg":0,"i":[["pain_complet",80],["beurre_cacahuete",20],["banane",80]],"s":["Griller le pain.","Tartiner, ajouter la banane en rondelles."],"k":386,"p":13.6,"l":12.0,"g":52.2,"al":["arachide","gluten"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.64,"prot":[]},{"id":"tartines_avocat_oeuf","nom":"Tartines avocat et œuf","t":"pdj","m":"minute","c":"plaque","pr":5,"ck":6,"fr":1,"cg":0,"i":[["pain_complet",70],["avocat",70],["oeuf",55],["citron",5]],"s":["Écraser l'avocat avec le citron sur le pain grillé.","Cuire l'œuf (mollet ou au plat) et poser dessus."],"k":384,"p":14.8,"l":21.0,"g":30.0,"al":["gluten","oeuf"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.29,"prot":["oeuf"]},{"id":"skyr_fruits_noix","nom":"Skyr, fruits rouges et noix","t":"pdj","m":"minute","c":"cru","pr":3,"ck":0,"fr":1,"cg":0,"i":[["skyr",150],["fruits_rouges_surg",80],["noix",15],["miel",5]],"s":["Mélanger le tout dans un bol."],"k":252,"p":19.6,"l":10.6,"g":17.5,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.8,"prot":["laitier","miel"]},{"id":"fromage_blanc_pomme_amandes","nom":"Fromage blanc, pomme et amandes","t":"pdj","m":"minute","c":"cru","pr":3,"ck":0,"fr":1,"cg":0,"i":[["fromage_blanc",150],["pomme",100],["amandes",15],["miel",5]],"s":["Couper la pomme, mélanger avec le fromage blanc, amandes et miel."],"k":235,"p":14.4,"l":8.0,"g":23.4,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.03,"prot":["laitier","miel"]},{"id":"omelette_fromage_pdj","nom":"Omelette au fromage","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":5,"fr":1,"cg":0,"i":[["oeuf",110],["emmental",25],["beurre",5]],"s":["Battre les œufs, cuire au beurre.","Garnir de fromage et plier."],"k":291,"p":21.4,"l":22.6,"g":0.1,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":1.3,"prot":["laitier","oeuf"]},{"id":"oeufs_brouilles_saumon","nom":"Œufs brouillés au saumon fumé","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":5,"fr":1,"cg":0,"i":[["oeuf",110],["saumon_fume",50],["beurre",5]],"s":["Cuire les œufs doucement au beurre.","Ajouter le saumon fumé hors du feu."],"k":284,"p":25.2,"l":20.2,"g":0.2,"al":["lait","oeuf","poisson"],"dt":["omnivore","pescetarien","keto"],"cout":2.55,"prot":["laitier","oeuf","poisson"]},{"id":"pudding_chia_coco","nom":"Pudding de chia au lait de coco","t":"pdj","m":"batch","c":"cru","pr":5,"ck":0,"fr":4,"cg":0,"i":[["graines_chia",30],["lait_coco",100],["noix",10]],"s":["Mélanger chia et lait de coco dans un bocal.","Réfrigérer 4 h minimum, garnir de noix."],"k":406,"p":9.3,"l":35.1,"g":7.3,"al":["fruits_coque"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto","mediterraneen"],"cout":0.99,"prot":[]},{"id":"smoothie_bowl_banane_epinard","nom":"Smoothie bowl banane-épinard","t":"pdj","m":"minute","c":"cru","pr":5,"ck":0,"fr":1,"cg":0,"i":[["banane",100],["epinard",30],["boisson_soja",150],["flocons_avoine",30],["graines_chia",5]],"s":["Mixer banane, épinards et boisson soja.","Verser dans un bol, ajouter flocons et chia."],"k":297,"p":13.6,"l":7.4,"g":40.6,"al":["gluten","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.77,"prot":[]},{"id":"pain_perdu_complet","nom":"Pain perdu complet","t":"pdj","m":"minute","c":"plaque","pr":5,"ck":8,"fr":1,"cg":0,"i":[["pain_complet",60],["oeuf",55],["lait",80],["beurre",5],["pomme",100]],"s":["Tremper le pain dans œuf et lait.","Dorer au beurre.","Servir avec la pomme."],"k":346,"p":15.4,"l":12.0,"g":40.3,"al":["gluten","lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien"],"cout":1.12,"prot":["laitier","oeuf"]},{"id":"pancakes_banane_avoine","nom":"Pancakes banane-avoine","t":"pdj","m":"minute","c":"plaque","pr":5,"ck":10,"fr":1,"cg":0,"i":[["flocons_avoine",50],["banane",100],["oeuf",55],["huile_colza",3]],"s":["Mixer flocons, banane et œuf.","Cuire des petits pancakes 2 min par face."],"k":381,"p":17.2,"l":12.3,"g":47.6,"al":["gluten","oeuf"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.84,"prot":["oeuf"]},{"id":"tartine_jambon_fromage","nom":"Tartine jambon-fromage-tomate","t":"pdj","m":"minute","c":"cru","pr":5,"ck":0,"fr":1,"cg":0,"i":[["pain_complet",70],["jambon",40],["emmental",20],["tomate",60]],"s":["Garnir le pain de jambon, fromage et tomate."],"k":304,"p":20.6,"l":9.5,"g":31.6,"al":["gluten","lait"],"dt":["omnivore"],"cout":1.15,"prot":["charcuterie","laitier"]},{"id":"tofu_brouille_pdj","nom":"Tofu brouillé salé","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":8,"fr":1,"cg":0,"i":[["tofu",120],["epinard",40],["huile_olive",5]],"s":["Émietter et dorer le tofu avec curcuma.","Ajouter les épinards."],"k":235,"p":18.7,"l":15.4,"g":4.7,"al":["soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto","mediterraneen"],"cout":1.37,"prot":[]},{"id":"porridge_cacao","nom":"Porridge cacao","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":5,"fr":1,"cg":0,"i":[["flocons_avoine",50],["lait",200],["cacao",8],["dattes",20]],"s":["Cuire les flocons dans le lait avec le cacao.","Ajouter des dattes hachées."],"k":369,"p":17.4,"l":8.1,"g":51.5,"al":["gluten","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.62,"prot":["laitier"]},{"id":"yaourt_chia_noix","nom":"Yaourt, chia et noix","t":"pdj","m":"minute","c":"cru","pr":3,"ck":0,"fr":1,"cg":0,"i":[["yaourt",150],["graines_chia",10],["noix",20],["miel",5]],"s":["Mélanger le tout."],"k":279,"p":10.8,"l":19.1,"g":12.7,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.81,"prot":["laitier","miel"]},{"id":"collation_pomme_amandes","nom":"Pomme et amandes","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["pomme",150],["amandes",15]],"s":["Croquer."],"k":173,"p":3.7,"l":8.0,"g":18.8,"al":["fruits_coque"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.58,"prot":[]},{"id":"collation_yaourt_miel_noix","nom":"Yaourt, miel et noix","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["yaourt",125],["noix",10],["miel",5]],"s":["Mélanger."],"k":150,"p":6.4,"l":8.9,"g":10.2,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.47,"prot":["laitier","miel"]},{"id":"collation_fromage_blanc_fruits","nom":"Fromage blanc et fruits rouges","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["fromage_blanc",100],["fruits_rouges_surg",60]],"s":["Mélanger."],"k":75,"p":7.7,"l":0.3,"g":9.0,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.83,"prot":["laitier"]},{"id":"collation_houmous_carotte","nom":"Houmous et bâtonnets de carotte","t":"collation","m":"minute","c":"cru","pr":5,"ck":0,"fr":2,"cg":0,"i":[["pois_chiches",50],["tahini",10],["citron",5],["carotte",80]],"s":["Mixer pois chiches, tahini, citron.","Tremper les carottes."],"k":149,"p":6.0,"l":7.1,"g":13.1,"al":["sesame"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.35,"prot":[]},{"id":"collation_oeufs_durs","nom":"Œufs durs","t":"collation","m":"batch","c":"plaque","pr":2,"ck":10,"fr":5,"cg":0,"i":[["oeuf",110]],"s":["Cuire les œufs 10 min à l'eau bouillante, refroidir, garder au frais."],"k":154,"p":14.1,"l":10.8,"g":0.1,"al":["oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto","mediterraneen"],"cout":1.0,"prot":["oeuf"]},{"id":"collation_amandes_chocolat","nom":"Amandes et chocolat noir","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["amandes",20],["chocolat_noir",15]],"s":["Déguster."],"k":212,"p":6.1,"l":17.2,"g":5.9,"al":["fruits_coque"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.46,"prot":[]},{"id":"collation_feta_concombre","nom":"Concombre, feta et olives","t":"collation","m":"minute","c":"cru","pr":3,"ck":0,"fr":1,"cg":0,"i":[["concombre",100],["feta",30],["olives",10]],"s":["Couper le concombre, ajouter feta et olives."],"k":120,"p":5.3,"l":9.1,"g":3.1,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":0.63,"prot":["laitier"]},{"id":"collation_avocat_graines","nom":"Avocat citron et graines","t":"collation","m":"minute","c":"cru","pr":2,"ck":0,"fr":1,"cg":0,"i":[["avocat",80],["citron",5],["graines_courge",10]],"s":["Ouvrir l'avocat, citron, graines."],"k":225,"p":4.8,"l":21.4,"g":1.8,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","keto","mediterraneen"],"cout":0.68,"prot":[]},{"id":"collation_banane_cacahuete","nom":"Banane et beurre de cacahuète","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["banane",100],["beurre_cacahuete",15]],"s":["Couper la banane, tartiner."],"k":184,"p":4.9,"l":8.2,"g":22.3,"al":["arachide"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.32,"prot":[]},{"id":"collation_dattes_noix","nom":"Dattes et noix","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["dattes",30],["noix",15]],"s":["Déguster."],"k":192,"p":2.9,"l":10.2,"g":20.4,"al":["fruits_coque"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.45,"prot":[]},{"id":"collation_skyr_cacao","nom":"Skyr cacao","t":"collation","m":"minute","c":"cru","pr":2,"ck":0,"fr":1,"cg":0,"i":[["skyr",150],["cacao",5],["miel",5]],"s":["Mélanger."],"k":129,"p":17.7,"l":1.3,"g":10.7,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.02,"prot":["laitier","miel"]},{"id":"collation_tomates_mozza","nom":"Tomates cerises et mozzarella","t":"collation","m":"minute","c":"cru","pr":3,"ck":0,"fr":1,"cg":0,"i":[["tomate_cerise",100],["mozzarella",50],["basilic",2],["huile_olive",3]],"s":["Mélanger."],"k":173,"p":9.4,"l":12.4,"g":6.0,"al":["lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.21,"prot":["laitier"]},{"id":"collation_compote_graines","nom":"Compote et graines de courge","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["compote",100],["graines_courge",15]],"s":["Mélanger."],"k":157,"p":5.5,"l":7.5,"g":15.9,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.4,"prot":[]},{"id":"wok_tofu_riz_complet","nom":"Wok de tofu et riz complet","t":"plat","m":"minute","c":"plaque","pr":5,"ck":20,"fr":2,"cg":0,"i":[["tofu",130],["legumes_wok_surg",150],["riz_complet",55],["sauce_soja",10],["huile_colza",6]],"s":["Cuire le riz complet.","Dorer le tofu, ajouter les légumes.","Assaisonner à la sauce soja."],"k":517,"p":27.8,"l":20.9,"g":50.7,"al":["gluten","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan"],"cout":1.89,"prot":[]},{"id":"pates_completes_haricots_blancs","nom":"Pâtes complètes, haricots blancs et tomate","t":"plat","m":"minute","c":"plaque","pr":5,"ck":12,"fr":2,"cg":0,"i":[["pates_completes",80],["haricots_blancs",90],["tomates_concassees",120],["oignon",30],["huile_olive",8],["basilic",4]],"s":["Cuire les pâtes.","Réchauffer tomate, oignon et haricots.","Mélanger avec basilic."],"k":471,"p":16.8,"l":10.6,"g":69.6,"al":["gluten"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.82,"prot":[]},{"id":"fenouil_pois_chiches_quinoa","nom":"Fenouil rôti, pois chiches et quinoa","t":"plat","m":"batch","c":"four","pr":15,"ck":35,"fr":4,"cg":1,"i":[["fenouil",200],["pois_chiches",90],["quinoa",55],["huile_olive",10],["citron",10]],"s":["Rôtir le fenouil en quartiers 30 min à 200 °C.","Cuire le quinoa.","Mélanger avec pois chiches et citron."],"k":435,"p":15.8,"l":16.8,"g":50.8,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.4,"prot":[]},{"id":"lentilles_patate_douce_rotie","nom":"Lentilles et patate douce rôtie","t":"plat","m":"batch","c":"four","pr":15,"ck":35,"fr":4,"cg":1,"i":[["lentilles",55],["patate_douce",150],["oignon",30],["huile_olive",8],["epinard",40]],"s":["Rôtir la patate douce 30 min à 200 °C.","Cuire les lentilles.","Mélanger avec oignon revenu et épinards."],"k":398,"p":17.6,"l":9.5,"g":53.2,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.98,"prot":[]},{"id":"soupe_butternut_corail","nom":"Soupe butternut et lentilles corail","t":"plat","m":"batch","c":"mijote","pr":10,"ck":30,"fr":4,"cg":1,"i":[["butternut",200],["lentilles_corail",50],["oignon",30],["lait_coco",40],["bouillon",4]],"s":["Faire suer l'oignon, ajouter courge et lentilles.","Couvrir d'eau avec le bouillon, cuire 25 min.","Mixer avec le lait de coco."],"k":327,"p":17.3,"l":9.1,"g":37.9,"al":["celeri"],"dt":["omnivore","vegetarien","pescetarien","vegan"],"cout":0.94,"prot":[]},{"id":"poivrons_farcis_quinoa","nom":"Poivrons farcis quinoa-lentilles","t":"plat","m":"batch","c":"four","pr":20,"ck":40,"fr":4,"cg":1,"i":[["poivron",220],["quinoa",40],["lentilles",40],["tomates_concassees",60],["oignon",25],["huile_olive",6]],"s":["Cuire quinoa et lentilles.","Mélanger avec tomate et oignon, farcir.","Cuire 35 min à 190 °C."],"k":401,"p":18.2,"l":10.1,"g":52.1,"al":[],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":1.47,"prot":[]},{"id":"salade_haricots_blancs_thon","nom":"Salade de haricots blancs et thon","t":"plat","m":"minute","c":"cru","pr":10,"ck":0,"fr":2,"cg":0,"i":[["haricots_blancs",100],["thon_boite",60],["tomate_cerise",50],["oignon",15],["huile_olive",10],["persil",3],["citron",5]],"s":["Mélanger tous les ingrédients et laisser reposer 10 min."],"k":286,"p":22.9,"l":13.2,"g":14.8,"al":["poisson"],"dt":["omnivore","pescetarien","mediterraneen"],"cout":1.59,"prot":["poisson"]},{"id":"saumon_roquette_avocat","nom":"Saumon poêlé, roquette et avocat","t":"plat","m":"minute","c":"plaque","pr":5,"ck":10,"fr":2,"cg":0,"i":[["saumon",130],["roquette",60],["avocat",80],["huile_olive",8],["citron",10]],"s":["Poêler le saumon.","Dresser roquette et avocat, assaisonner."],"k":504,"p":29.5,"l":41.1,"g":2.6,"al":["poisson"],"dt":["omnivore","pescetarien","keto","mediterraneen"],"cout":4.12,"prot":["poisson"]},{"id":"poulet_courgettes_mozza","nom":"Poulet gratiné, courgettes et mozzarella","t":"plat","m":"batch","c":"four","pr":15,"ck":30,"fr":3,"cg":1,"i":[["poulet_filet",140],["courgette",200],["mozzarella",50],["huile_olive",8],["basilic",3]],"s":["Disposer courgettes en rondelles et poulet en escalopes.","Couvrir de mozzarella.","Cuire 30 min à 190 °C."],"k":374,"p":43.3,"l":19.6,"g":4.1,"al":["lait"],"dt":["omnivore","keto","mediterraneen"],"cout":2.64,"prot":["laitier","volaille"]},{"id":"omelette_epinards_chevre","nom":"Omelette épinards-chèvre","t":"plat","m":"minute","c":"plaque","pr":5,"ck":8,"fr":1,"cg":0,"i":[["oeuf",165],["epinard",80],["chevre",40],["huile_olive",5],["salade",40]],"s":["Faire tomber les épinards.","Verser les œufs, ajouter le chèvre, plier."],"k":422,"p":31.2,"l":30.9,"g":3.5,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto","mediterraneen"],"cout":2.79,"prot":["laitier","oeuf"]},{"id":"salade_thon_oeuf","nom":"Salade de thon, œuf et olives","t":"plat","m":"minute","c":"cru","pr":10,"ck":9,"fr":2,"cg":0,"i":[["thon_boite",90],["oeuf",110],["salade",80],["olives",10],["huile_olive",12],["moutarde",5]],"s":["Cuire les œufs durs.","Dresser salade, thon, œufs, olives.","Assaisonner huile-moutarde."],"k":427,"p":39.8,"l":28.7,"g":1.3,"al":["moutarde","oeuf","poisson"],"dt":["omnivore","pescetarien","keto","mediterraneen"],"cout":2.91,"prot":["oeuf","poisson"]},{"id":"chou_fleur_jambon_gratin","nom":"Gratin de chou-fleur et jambon","t":"plat","m":"batch","c":"four","pr":15,"ck":30,"fr":3,"cg":1,"i":[["chou_fleur",200],["jambon",60],["creme",40],["emmental",30]],"s":["Précuire le chou-fleur 8 min.","Mélanger avec jambon en dés et crème, ajouter l'emmental.","Gratiner 25 min."],"k":358,"p":24.9,"l":25.3,"g":5.8,"al":["lait"],"dt":["omnivore","keto"],"cout":1.74,"prot":["charcuterie","laitier"]},{"id":"boeuf_epinards_creme","nom":"Bœuf haché, épinards et crème","t":"plat","m":"batch","c":"plaque","pr":5,"ck":20,"fr":3,"cg":1,"i":[["boeuf_hache",130],["epinard",150],["creme",40],["parmesan",10]],"s":["Saisir la viande.","Ajouter épinards et crème, mijoter 8 min.","Parsemer de parmesan."],"k":374,"p":36.5,"l":21.6,"g":5.7,"al":["lait"],"dt":["omnivore","keto"],"cout":2.9,"prot":["laitier","viande_rouge"]},{"id":"crevettes_ail_courgette","nom":"Crevettes à l'ail et courgettes","t":"plat","m":"minute","c":"plaque","pr":5,"ck":10,"fr":2,"cg":0,"i":[["crevette",130],["courgette",200],["huile_olive",12],["ail",4],["persil",3],["beurre",5]],"s":["Faire sauter les courgettes à l'huile.","Ajouter crevettes, ail et beurre 3 min.","Parsemer de persil."],"k":301,"p":28.0,"l":18.2,"g":5.2,"al":["crustaces","lait"],"dt":["omnivore","pescetarien","keto"],"cout":3.1,"prot":["crustace","laitier"]},{"id":"oeufs_cocotte_pdj","nom":"Œufs cocotte à la crème","t":"pdj","m":"minute","c":"four","pr":3,"ck":12,"fr":1,"cg":0,"i":[["oeuf",110],["creme",20],["parmesan",10]],"s":["Casser les œufs dans des ramequins avec la crème.","Cuire 10 min à 180 °C, parsemer de parmesan."],"k":252,"p":17.6,"l":19.9,"g":0.5,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":1.33,"prot":["laitier","oeuf"]},{"id":"omelette_epinards_feta_pdj","nom":"Omelette épinards-feta","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":6,"fr":1,"cg":0,"i":[["oeuf",110],["epinard",50],["feta",20],["huile_olive",5]],"s":["Faire tomber les épinards.","Ajouter les œufs et la feta."],"k":272,"p":18.4,"l":20.8,"g":1.8,"al":["lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto","mediterraneen"],"cout":1.57,"prot":["laitier","oeuf"]},{"id":"tartine_houmous_tomate","nom":"Tartine houmous-tomate","t":"pdj","m":"minute","c":"cru","pr":5,"ck":0,"fr":1,"cg":0,"i":[["pain_complet",70],["pois_chiches",50],["tahini",8],["tomate",80]],"s":["Mixer pois chiches et tahini.","Tartiner le pain, ajouter la tomate."],"k":290,"p":12.0,"l":7.2,"g":40.2,"al":["gluten","sesame"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.73,"prot":[]},{"id":"porridge_poire_soja","nom":"Porridge poire-soja","t":"pdj","m":"minute","c":"plaque","pr":3,"ck":5,"fr":1,"cg":0,"i":[["flocons_avoine",50],["boisson_soja",200],["poire",120],["noix",10]],"s":["Cuire les flocons dans la boisson soja.","Ajouter la poire en dés et les noix."],"k":412,"p":18.1,"l":14.7,"g":47.1,"al":["fruits_coque","gluten","soja"],"dt":["omnivore","vegetarien","pescetarien","vegan","mediterraneen"],"cout":0.92,"prot":[]},{"id":"salade_fruits_yaourt","nom":"Salade d'agrumes et kiwi, yaourt et amandes","t":"pdj","m":"minute","c":"cru","pr":5,"ck":0,"fr":1,"cg":0,"i":[["orange",150],["kiwi",80],["yaourt",125],["amandes",15]],"s":["Couper les fruits, ajouter yaourt et amandes."],"k":267,"p":10.1,"l":11.1,"g":27.6,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","mediterraneen"],"cout":1.14,"prot":["laitier"]},{"id":"pancakes_amande","nom":"Pancakes d'amande","t":"pdj","m":"minute","c":"plaque","pr":5,"ck":8,"fr":1,"cg":0,"i":[["poudre_amande",30],["oeuf",110],["beurre",5]],"s":["Mélanger poudre d'amande et œufs.","Cuire 2 min par face au beurre."],"k":381,"p":21.9,"l":30.7,"g":2.8,"al":["fruits_coque","lait","oeuf"],"dt":["omnivore","vegetarien","pescetarien","keto"],"cout":1.5,"prot":["laitier","oeuf"]},{"id":"collation_olives_amandes","nom":"Olives et amandes","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["olives",30],["amandes",15]],"s":["Déguster."],"k":144,"p":3.8,"l":12.9,"g":1.5,"al":["fruits_coque"],"dt":["omnivore","vegetarien","pescetarien","vegan","keto","mediterraneen"],"cout":0.51,"prot":[]},{"id":"collation_noix_fromage","nom":"Noix et emmental","t":"collation","m":"minute","c":"cru","pr":1,"ck":0,"fr":1,"cg":0,"i":[["noix",20],["emmental",25]],"s":["Déguster."],"k":241,"p":10.4,"l":21.2,"g":1.4,"al":["fruits_coque","lait"],"dt":["omnivore","vegetarien","pescetarien","keto","mediterraneen"],"cout":0.53,"prot":["laitier"]}]};</script>
+<script>/* Moteur de planification — logique pure, sans DOM (testable sous Node). */
+(function (root) {
+'use strict';
+
+const JOURS = ['Samedi', 'Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+const RAYONS = [['FL','Fruits & légumes'],['BO','Boucherie & volaille'],['PO','Poissonnerie'],['CR','Crèmerie & œufs'],['BQ','Boulangerie'],['FE','Féculents & légumineuses'],['EP','Épicerie'],['CO','Condiments & huiles'],['FS','Fruits secs & graines'],['SU','Surgelés']];
+const ALLERGENES = [['gluten','Gluten'],['lait','Lait / lactose'],['oeuf','Œufs'],['arachide','Arachide'],['fruits_coque','Fruits à coque'],['poisson','Poisson'],['crustaces','Crustacés'],['soja','Soja'],['sesame','Sésame'],['moutarde','Moutarde'],['celeri','Céleri']];
+const REGIMES = [
+  ['omnivore','Équilibré (tout)','Pas d\'exclusion : viandes, poissons, légumineuses, laitages.'],
+  ['mediterraneen','Méditerranéen','Huile d\'olive, légumes, légumineuses, poisson ; pas de viande rouge ni charcuterie.'],
+  ['pescetarien','Pescétarien','Sans viande, avec poisson, fruits de mer, œufs et laitages.'],
+  ['vegetarien','Végétarien','Sans viande ni poisson ; œufs et laitages acceptés.'],
+  ['vegan','Végan','Aucun produit animal (miel compris : seulement dans les recettes non véganes).'],
+  ['keto','Cétogène (low carb)','Recettes à moins de 10 % de l\'énergie en glucides. Régime restrictif : avis d\'un professionnel de santé recommandé avant de démarrer.']
+];
+const ACTIVITES = [['sedentaire','Sédentaire (peu ou pas de sport)',1.2],['leger','Léger (1 à 3 séances / semaine)',1.375],['modere','Modéré (3 à 5 séances / semaine)',1.55],['intense','Intense (6 séances ou plus / semaine)',1.725]];
+const OBJECTIFS = [['perte','Perte de poids douce (−15 %)',0.85],['maintien','Maintien',1],['prise','Prise de poids douce (+10 %)',1.10]];
+
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/* ---------- Besoins énergétiques (Mifflin-St Jeor) ---------- */
+function besoins(p) {
+  const bmr = 10 * p.poids + 6.25 * p.taille - 5 * p.age + (p.sexe === 'H' ? 5 : -161);
+  const f = (ACTIVITES.find(a => a[0] === p.activite) || ACTIVITES[1])[2];
+  const adj = (OBJECTIFS.find(a => a[0] === p.objectif) || OBJECTIFS[1])[2];
+  const plancher = p.sexe === 'H' ? 1500 : 1200;
+  const tdee = bmr * f;
+  const brut = Math.round(tdee * adj / 10) * 10;
+  return { bmr: Math.round(bmr), tdee: Math.round(tdee), plancher, cible: clamp(brut, plancher, 4000), plancherAtteint: brut < plancher };
+}
+
+/* ---------- Filtrage ---------- */
+function eligibles(B, P) {
+  const ex = new Set(P.exclusions || []), al = new Set(P.allergies || []);
+  return B.rec.filter(r => r.dt.includes(P.regime) && !r.al.some(a => al.has(a)) && !r.i.some(([i]) => ex.has(i)));
+}
+function congelable(g) {
+  return ['viande_rouge', 'volaille', 'charcuterie', 'poisson', 'crustace'].includes(g.typ) || g.id === 'pain_complet' || g.id === 'wrap';
+}
+// Un repas cuisiné « sur le moment » le jour d (0 = samedi, jour des courses) : ingrédients frais encore bons ?
+function frais(B, r, d) {
+  for (const [i] of r.i) { const g = B.ing[i]; if (d > g.per && !congelable(g)) return false; }
+  return true;
+}
+const limiteBatch = r => r.cg ? 6 : Math.min(6, 1 + r.fr); // dernier jour de consommation (cuisiné dimanche = jour 1)
+function violations(B, r, d) { let n = 0; for (const [i] of r.i) { const g = B.ing[i]; if (d > g.per && !congelable(g)) n++; } return n; }
+function moinsPerime(B, cands, d) { let m = 1e9, out = []; cands.forEach(r => { const v = violations(B, r, d); if (v < m) { m = v; out = [r]; } else if (v === m) out.push(r); }); return out; }
+function ok(B, g, d) { return (g.r.m === 'batch' && !g.fresh) ? (d >= 1 && d <= limiteBatch(g.r)) : frais(B, g.r, d); }
+const LEG = new Set(['pois_chiches', 'lentilles', 'lentilles_corail', 'haricots_rouges', 'haricots_blancs']);
+const hasLeg = r => r.i.some(([i]) => LEG.has(i));
+const grams = (r, ids) => r.i.reduce((a, [i, g]) => a + (ids.includes(i) ? g : 0), 0);
+const isFish = r => r.prot.includes('poisson') || r.prot.includes('crustace');
+
+/* ---------- Assignation de portions à des créneaux ---------- */
+function assigner(B, slots, groups) {
+  const rem = groups.map(g => g.size), out = new Array(slots.length).fill(null);
+  for (let si = 0; si < slots.length; si++) {
+    const d = slots[si].d;
+    const cand = [];
+    groups.forEach((g, i) => { if (rem[i] > 0 && ok(B, g, d)) cand.push(i); });
+    if (!cand.length) continue;
+    const slack = i => { let n = 0; for (let k = si; k < slots.length; k++) if (ok(B, groups[i], slots[k].d)) n++; return n - rem[i]; };
+    cand.sort((a, b) => slack(a) - slack(b));
+    let pick = cand[0];
+    if (slack(pick) > 0) {
+      const prev = si > 0 ? out[si - 1] : null;
+      const sameDay = slots.map((s, k) => (s.d === d && out[k] != null) ? out[k] : null).filter(x => x != null);
+      const pref = cand.filter(i => i !== prev && !sameDay.includes(i));
+      const pool = pref.length ? pref : cand;
+      pool.sort((a, b) => rem[b] - rem[a]);
+      pick = pool[0];
+    }
+    out[si] = pick; rem[pick]--;
+  }
+  return out;
+}
+
+/* ---------- Échelles de portions ---------- */
+function partsKcal(P) {
+  const nC = P.nColl || 0;
+  return nC ? { pdj: .22, midi: .30, soir: .30, coll: .18 } : { pdj: .25, midi: .375, soir: .375, coll: 0 };
+}
+function echelles(B, P, slots) {
+  const K = P.kcal, nC = Math.max(1, P.nColl || 1), sh = partsKcal(P);
+  const R = id => B.recById[id];
+  for (let d = 0; d < 7; d++) {
+    const ds = slots.filter(s => s.d === d);
+    const f = 1, Kd = ds.some(x => x.m === 'pdj') ? K : K * (1 - sh.pdj);
+    ds.forEach(s => {
+      const T = K * sh[s.m] * f / (s.m === 'coll' ? nC : 1);
+      const lim = s.m === 'coll' ? [0.5, 2.5] : [0.55, 2.4];
+      s.s = clamp(T / R(s.rid).k, lim[0], lim[1]);
+    });
+    for (let it = 0; it < 3; it++) {
+      const tot = ds.reduce((a, s) => a + s.s * R(s.rid).k, 0);
+      const mains = ds.filter(s => s.m === 'midi' || s.m === 'soir');
+      const mk = mains.reduce((a, s) => a + s.s * R(s.rid).k, 0);
+      if (!mains.length || mk <= 0) break;
+      const ratio = 1 + (Kd - tot) / mk;
+      mains.forEach(s => { s.s = clamp(s.s * ratio, 0.55, 2.4); });
+    }
+    ds.forEach(s => { s.s = Math.round(s.s * 20) / 20; });
+  }
+}
+
+/* ---------- Génération d'une semaine ---------- */
+function newTally() { return { count: {}, prot: {}, fish: 0, leg: 0, rougeG: 0, charG: 0 }; }
+function addTally(t, r, qty) {
+  t.count[r.id] = (t.count[r.id] || 0) + 1;
+  r.prot.forEach(x => { t.prot[x] = (t.prot[x] || 0) + 1; });
+  if (isFish(r)) t.fish += qty;
+  if (hasLeg(r)) t.leg += qty;
+  t.rougeG += grams(r, ['boeuf_hache', 'boeuf_mijoter', 'porc_filet', 'agneau_epaule']) * qty * 1.3;
+  t.charG += grams(r, ['jambon', 'lardons']) * qty * 1.3;
+}
+const cloneTally = t => JSON.parse(JSON.stringify(t));
+
+function score(P, ctx, r, tally, qty, w, cw, tgtKcal) {
+  let s = ctx.rng();
+  const last = ctx.last[r.id];
+  if (last !== undefined) { const gap = w - last; s -= gap <= 1 ? 4 : gap === 2 ? 2 : 0.8; }
+  s -= (tally.count[r.id] || 0) * 3;
+  r.prot.forEach(x => { s -= 0.6 * (tally.prot[x] || 0); });
+  const fishOk = ['omnivore', 'mediterraneen', 'pescetarien', 'keto'].includes(P.regime);
+  if (fishOk && tally.fish < 2 && isFish(r)) s += 2.2;
+  if (P.regime !== 'keto' && tally.leg < 2 && hasLeg(r)) s += 1.2;
+  if (r.prot.includes('viande_rouge') && tally.rougeG + grams(r, ['boeuf_hache', 'boeuf_mijoter', 'porc_filet', 'agneau_epaule']) * qty * 1.3 > 500) s -= 6;
+  if (r.prot.includes('charcuterie') && tally.charG + grams(r, ['jambon', 'lardons']) * qty * 1.3 > 150) s -= 6;
+  if (cw) s -= cw * 0.5 * (r.cout - 1.5);
+  if (tgtKcal) s -= 1.5 * Math.abs(Math.log(tgtKcal / r.k));
+  return s;
+}
+function best(cands, fn) { let b = null, bs = -1e9; for (const c of cands) { const v = fn(c); if (v > bs) { bs = v; b = c; } } return b; }
+
+function genSemaine(B, P, pool, ctx, w, cw) {
+  const K = P.kcal, nC = P.nColl || 0;
+  const slots = [];
+  const tally = newTally();
+  const nMinReq = pool.platBatch.length ? 2 + clamp(P.minuteExtra == null ? 2 : P.minuteExtra, 0, 5) : 14;
+  const minList = [[0, 'midi'], [0, 'soir'], [6, 'soir'], [5, 'soir'], [4, 'soir'], [6, 'midi'], [5, 'midi']];
+  const minSlots = pool.platBatch.length ? minList.slice(0, nMinReq) : null;
+  const allMain = []; for (let d = 0; d < 7; d++) { allMain.push({ d, m: 'midi' }); allMain.push({ d, m: 'soir' }); }
+  const isMin = (d, m) => minSlots ? minSlots.some(x => x[0] === d && x[1] === m) : true;
+
+  // 1) repas cuisinés sur le moment
+  const minuteSlots = allMain.filter(s => isMin(s.d, s.m));
+  const target = K * 0.31;
+  minuteSlots.forEach(s => {
+    let cands = pool.platMinute.filter(r => frais(B, r, s.d));
+    let fresh = true;
+    if (!cands.length) cands = pool.plat.filter(r => frais(B, r, s.d));
+    if (!cands.length) cands = moinsPerime(B, pool.plat, s.d);
+    const r = best(cands, r => score(P, ctx, r, tally, 1, w, cw, target));
+    if (r) { slots.push({ d: s.d, m: s.m, rid: r.id, fresh }); addTally(tally, r, 1); }
+  });
+
+  // 2) plats préparés en batch le dimanche matin
+  const batchSlots = allMain.filter(s => !isMin(s.d, s.m)).filter(s => s.d >= 1);
+  if (batchSlots.length && pool.platBatch.length) {
+    const nB = batchSlots.length, G = Math.max(1, Math.min(pool.platBatch.length, Math.round(nB / 3.3)));
+    let bestTry = null;
+    for (let att = 0; att < 30; att++) {
+      const t2 = cloneTally(tally), picks = [], used = new Set();
+      for (let g = 0; g < G; g++) {
+        const size = Math.floor(nB / G) + (g < nB % G ? 1 : 0);
+        const cands = pool.platBatch.filter(r => !used.has(r.id));
+        const r = best(cands.length ? cands : pool.platBatch, r => score(P, ctx, r, t2, size, w, cw, target));
+        picks.push({ r, size, fresh: false }); used.add(r.id); addTally(t2, r, size);
+      }
+      const asg = assigner(B, batchSlots, picks);
+      const nulls = asg.filter(x => x == null).length;
+      if (!bestTry || nulls < bestTry.nulls) bestTry = { picks, asg, nulls, t2 };
+      if (!nulls) break;
+    }
+    Object.assign(tally, bestTry.t2);
+    batchSlots.forEach((s, i) => {
+      const gi = bestTry.asg[i];
+      if (gi != null) slots.push({ d: s.d, m: s.m, rid: bestTry.picks[gi].r.id, fresh: false });
+      else {
+        let cands = pool.plat.filter(r => frais(B, r, s.d));
+        if (!cands.length) cands = moinsPerime(B, pool.plat, s.d);
+        const r = best(cands, r => score(P, ctx, r, tally, 1, w, cw, target));
+        slots.push({ d: s.d, m: s.m, rid: r.id, fresh: true }); addTally(tally, r, 1);
+      }
+    });
+  }
+
+  // 3) petits-déjeuners (jours 1 à 6) et collations
+  function groupe(poolX, slotsX, nPicks, type) {
+    if (!poolX.length) return;
+    const n = Math.min(nPicks, poolX.length), picks = [], used = new Set();
+    let bestTry = null;
+    for (let att = 0; att < 20; att++) {
+      const pk = [], us = new Set();
+      for (let g = 0; g < n; g++) {
+        const size = Math.floor(slotsX.length / n) + (g < slotsX.length % n ? 1 : 0);
+        const cands = poolX.filter(r => !us.has(r.id));
+        const sc = ctx.rng;
+        const r = best(cands, r => { let s = sc(); const last = ctx.last[r.id]; if (last !== undefined) s -= (w - last) <= 1 ? 3 : 1; if (cw) s -= cw * 0.3 * (r.cout - 0.9); return s; });
+        pk.push({ r, size, fresh: r.m !== 'batch' }); us.add(r.id);
+      }
+      const asg = assigner(B, slotsX, pk), nulls = asg.filter(x => x == null).length;
+      if (!bestTry || nulls < bestTry.nulls) bestTry = { pk, asg, nulls };
+      if (!nulls) break;
+    }
+    slotsX.forEach((s, i) => {
+      let gi = bestTry.asg[i], r;
+      if (gi != null) r = bestTry.pk[gi].r;
+      else { let c = poolX.filter(x => frais(B, x, s.d)); if (!c.length) c = moinsPerime(B, poolX, s.d); r = best(c, x => ctx.rng()); }
+      slots.push({ d: s.d, m: type, n: s.n, rid: r.id, fresh: r.m !== 'batch' || gi == null });
+      ctx.cnt[r.id] = 1;
+    });
+  }
+  const pdjSlots = []; for (let d = 1; d < 7; d++) pdjSlots.push({ d });
+  groupe(pool.pdj, pdjSlots, 2, 'pdj');
+  if (nC) {
+    const cs = []; for (let d = 0; d < 7; d++) for (let n = 0; n < nC; n++) cs.push({ d, n });
+    groupe(pool.coll, cs, Math.min(5, Math.ceil(cs.length / 3)), 'coll');
+  }
+  // règle poisson : au moins 2 portions par semaine quand le régime le permet
+  if (['omnivore', 'mediterraneen', 'pescetarien', 'keto'].includes(P.regime)) {
+    const fishPlats = pool.plat.filter(isFish);
+    const cnt = () => slots.filter(x => isFish(B.recById[x.rid])).length;
+    let guard = 0;
+    while (cnt() < 2 && fishPlats.length && guard++ < 4) {
+      const cands = slots.filter(x => (x.m === 'midi' || x.m === 'soir') && x.fresh && !isFish(B.recById[x.rid]));
+      let done = false;
+      for (const x of cands) {
+        const used = new Set(slots.map(y => y.rid));
+        let opts = fishPlats.filter(r => !used.has(r.id) && frais(B, r, x.d));
+        if (!opts.length) opts = fishPlats.filter(r => frais(B, r, x.d));
+        if (!opts.length) continue;
+        x.rid = best(opts, () => ctx.rng()).id; x.fresh = true; done = true; break;
+      }
+      if (!done) break;
+    }
+  }
+  slots.sort((a, b) => a.d - b.d || ['pdj', 'midi', 'soir', 'coll'].indexOf(a.m) - ['pdj', 'midi', 'soir', 'coll'].indexOf(b.m) || (a.n || 0) - (b.n || 0));
+  echelles(B, P, slots);
+  slots.forEach(s => { ctx.last[s.rid] = w; });
+  return { w, slots };
+}
+
+/* ---------- Dérivés d'une semaine ---------- */
+function derive(B, P, week) {
+  const R = id => B.recById[id];
+  const groups = {}, needs = {};
+  let k = 0, p = 0, l = 0, g = 0, cost = 0;
+  const jour = Array.from({ length: 7 }, () => ({ k: 0, p: 0, l: 0, g: 0 }));
+  const tally = newTally();
+  week.slots.forEach(s => {
+    const r = R(s.rid);
+    const cookDay = (r.m === 'batch' && !s.fresh) ? 1 : s.d;
+    if (r.m === 'batch' && !s.fresh) {
+      (groups[s.rid] = groups[s.rid] || { r, slots: [], total: 0 });
+      groups[s.rid].slots.push(s); groups[s.rid].total += s.s;
+    }
+    r.i.forEach(([i, gr]) => {
+      const n = needs[i] = needs[i] || { g: 0, uses: [] };
+      const q = gr * s.s; n.g += q; n.uses.push({ d: cookDay, g: q });
+    });
+    jour[s.d].k += r.k * s.s; jour[s.d].p += r.p * s.s; jour[s.d].l += r.l * s.s; jour[s.d].g += r.g * s.s;
+    if (s.m === 'midi' || s.m === 'soir' || s.m === 'pdj' || s.m === 'coll') {
+      if (isFish(r)) tally.fish += 1;
+      if (hasLeg(r) && (s.m === 'midi' || s.m === 'soir')) tally.leg += 1;
+      tally.rougeG += grams(r, ['boeuf_hache', 'boeuf_mijoter', 'porc_filet', 'agneau_epaule']) * s.s;
+      tally.charG += grams(r, ['jambon', 'lardons']) * s.s;
+    }
+  });
+  const nd = jour.filter(j => j.k > 0).length || 1;
+  const tot = jour.reduce((a, j) => ({ k: a.k + j.k, p: a.p + j.p, l: a.l + j.l, g: a.g + j.g }), { k: 0, p: 0, l: 0, g: 0 });
+  const e = tot.p * 4 + tot.l * 9 + tot.g * 4 || 1;
+  return {
+    groups: Object.values(groups), needs, jour,
+    kcalMoy: Math.round(tot.k / nd),
+    macros: { p: Math.round(tot.p * 4 / e * 100), l: Math.round(tot.l * 9 / e * 100), g: Math.round(tot.g * 4 / e * 100) },
+    protG: Math.round(tot.p / nd), tally
+  };
+}
+
+/* ---------- Courses (stock reporté d'une semaine à l'autre) ---------- */
+function prixKg(B, P, id) { const o = P.prix && P.prix[id]; return (o != null && o !== '' && !isNaN(o)) ? +o : B.ing[id].prix; }
+function courses(B, P, plan) {
+  const stock = {}; let prevVal = 0;
+  const out = [];
+  plan.weeks.forEach(week => {
+    const d = derive(B, P, week);
+    const items = []; let cash = 0, perte = 0, deja = [];
+    Object.keys(d.needs).forEach(id => {
+      const g = B.ing[id], n = d.needs[id];
+      if (P.deja && P.deja[id]) { deja.push({ id, nom: g.nom, ray: g.ray, need: n.g }); return; }
+      const have = stock[id] || 0;
+      const manque = Math.max(0, n.g - have);
+      const packs = manque > 0 ? Math.ceil(manque / g.pk - 1e-9) : 0;
+      const buy = packs * g.pk;
+      const left = have + buy - n.g;
+      stock[id] = g.per >= 14 ? Math.max(0, left) : 0;
+      const pk = prixKg(B, P, id), c = packs * g.pk / 1000 * pk;
+      cash += c;
+      if (g.per < 14 && left > 0) perte += left / 1000 * pk;
+      const congel = n.uses.filter(u => u.d > g.per && congelable(g)).reduce((a, u) => a + u.g, 0);
+      const rach = n.uses.filter(u => u.d > g.per && !congelable(g));
+      const rachat = rach.reduce((a, u) => a + u.g, 0), rachatJour = rach.length ? Math.min(...rach.map(u => u.d)) : null;
+      items.push({ id, nom: g.nom, ray: g.ray, need: n.g, stockUsed: Math.min(have, n.g), packs, buy, pk: g.pk, pc: g.pc, cost: c, congel, rachat, rachatJour, per: g.per, left: stock[id] });
+    });
+    let val = 0; Object.keys(stock).forEach(id => { val += stock[id] / 1000 * prixKg(B, P, id); });
+    const effectif = cash - val + prevVal; prevVal = val;
+    out.push({ w: week.w, items, deja, cash, effectif, perte, stockVal: val });
+  });
+  return out;
+}
+
+/* ---------- Plan complet ---------- */
+function prepareBase(B) { B.recById = {}; B.rec.forEach(r => { B.recById[r.id] = r; }); return B; }
+function pools(B, P) {
+  const el = eligibles(B, P);
+  return {
+    plat: el.filter(r => r.t === 'plat'), platBatch: el.filter(r => r.t === 'plat' && r.m === 'batch'), platMinute: el.filter(r => r.t === 'plat' && r.m === 'minute'),
+    pdj: el.filter(r => r.t === 'pdj'), coll: el.filter(r => r.t === 'collation')
+  };
+}
+function genPlanCw(B, P, pool, seed, cw) {
+  const ctx = { rng: mulberry32(seed), last: {}, cnt: {} };
+  const weeks = [];
+  for (let w = 0; w < P.nbSemaines; w++) weeks.push(genSemaine(B, P, pool, ctx, w, cw));
+  return { seed, weeks };
+}
+function genererPlan(B, P, seed) {
+  prepareBase(B);
+  seed = seed || (Math.floor(Math.random() * 2147483000) + 1);
+  const pool = pools(B, P);
+  if (pool.plat.length < 3) return { erreur: 'Trop peu de recettes compatibles avec ton régime, tes allergies et tes exclusions (' + pool.plat.length + ' plat(s)). Assouplis un critère.' };
+  let bestPlan = null;
+  for (const cw of [0, 1.5, 3, 6, 12]) {
+    const plan = genPlanCw(B, P, pool, seed, cw);
+    plan.cw = cw;
+    const cs = courses(B, P, plan);
+    plan.depassement = P.budget ? cs.reduce((a, c) => a + Math.max(0, c.effectif - P.budget), 0) : 0;
+    if (!bestPlan || plan.depassement < bestPlan.depassement - 0.01) bestPlan = plan;
+    if (plan.depassement <= 0.01) break;
+  }
+  bestPlan.pool = { plat: pool.plat.length, pdj: pool.pdj.length, coll: pool.coll.length };
+  return bestPlan;
+}
+function regenererSemaine(B, P, plan, w, seed) {
+  prepareBase(B);
+  const pool = pools(B, P);
+  const ctx = { rng: mulberry32(seed || (Math.floor(Math.random() * 2147483000) + 1)), last: {}, cnt: {} };
+  plan.weeks.forEach(wk => { if (wk.w !== w) wk.slots.forEach(s => { ctx.last[s.rid] = wk.w; }); });
+  const cw = plan.cw || 0;
+  plan.weeks[w] = genSemaine(B, P, pool, ctx, w, cw);
+  return plan;
+}
+function alternatives(B, P, week, idx) {
+  prepareBase(B);
+  const s = week.slots[idx], pool = pools(B, P);
+  const src = s.m === 'pdj' ? pool.pdj : s.m === 'coll' ? pool.coll : pool.plat;
+  const inWeek = new Set(week.slots.map(x => x.rid));
+  return src.filter(r => r.id !== s.rid && frais(B, r, s.d)).sort((a, b) => (inWeek.has(a.id) - inWeek.has(b.id)) || Math.abs(a.k - B.recById[s.rid].k) - Math.abs(b.k - B.recById[s.rid].k));
+}
+function remplacer(B, P, week, idx, rid) {
+  prepareBase(B);
+  const s = week.slots[idx], r = B.recById[rid];
+  s.rid = rid;
+  // rejoint un batch existant si possible, sinon cuisiné sur le moment
+  const grp = week.slots.some((x, i) => i !== idx && x.rid === rid && !x.fresh);
+  s.fresh = !(r.m === 'batch' && grp && s.d >= 1 && s.d <= limiteBatch(r));
+  echelles(B, P, week.slots);
+}
+
+/* ---------- Batch du dimanche : chronologie ---------- */
+function chronologie(B, P, week, heure) {
+  const d = derive(B, P, week);
+  const [hh, mm] = (heure || '09:00').split(':').map(Number);
+  const t0 = hh * 60 + mm;
+  const taches = d.groups.map(g => {
+    const n = g.slots.length;
+    return { g, n, prep: Math.round(g.r.pr * (1 + 0.25 * (n - 1))), cook: g.r.ck, passif: g.r.c === 'four' || g.r.c === 'mijote' };
+  }).sort((a, b) => (b.passif - a.passif) || (b.cook - a.cook));
+  let t = 0, fin = 0;
+  taches.forEach(x => {
+    x.debut = t; x.finPrep = t + x.prep;
+    if (x.passif) { x.fin = x.finPrep + x.cook; t = x.finPrep; } else { x.fin = x.finPrep + x.cook; t = x.fin; }
+    fin = Math.max(fin, x.fin);
+  });
+  const total = Math.max(fin, t) + 15; // conditionnement
+  return { taches, total, t0, groups: d.groups };
+}
+
+function nCollations(K) { return clamp(Math.round(0.18 * K / 159), 1, 4); }
+const api = { violations, nCollations, JOURS, RAYONS, ALLERGENES, REGIMES, ACTIVITES, OBJECTIFS, besoins, eligibles, frais, congelable, limiteBatch, genererPlan, regenererSemaine, alternatives, remplacer, derive, courses, chronologie, prepareBase, prixKg, hasLeg, isFish, mulberry32, echelles };
+if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Planif = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* Interface — Planificateur de repas (HTML/JS vanilla, 100 % local) */
+(function () {
+'use strict';
+const E = window.Planif, B = E.prepareBase(window.BASE);
+const KEY = 'planif.v1';
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nf = (n, d) => Number(n).toLocaleString('fr-FR', { maximumFractionDigits: d == null ? 0 : d, minimumFractionDigits: 0 });
+const eur = n => nf(n, 2) + ' €';
+const eur0 = n => nf(Math.round(n)) + ' €';
+
+/* ---------- Dates ---------- */
+const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+function prochainSamedi() { const d = new Date(); d.setHours(12, 0, 0, 0); const k = (6 - d.getDay() + 7) % 7 || 7; d.setDate(d.getDate() + k); return iso(d); }
+function versSamedi(s) { const d = parse(s); const k = (d.getDay() + 1) % 7; d.setDate(d.getDate() - k); return iso(d); }
+const fmtJ = s => parse(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const fmtJL = s => parse(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const hhmm = m => { const h = Math.floor(m / 60) % 24, mm = Math.round(m % 60); return String(h).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); };
+
+/* ---------- État & stockage ---------- */
+const defaut = () => ({ regime: 'omnivore', allergies: [], exclusions: [], sexe: 'F', age: '', taille: '', poids: '', activite: 'leger', objectif: 'maintien', kcal: '', kcalAuto: true, budget: 60, nbSemaines: 4, minuteExtra: 2, collations: true, debut: prochainSamedi(), heureBatch: '09:00', prix: {}, deja: {} });
+let S = { profil: null, plan: null, checks: {}, vue: 'plan', rs: 'profil', sem: 0, step: 0, wiz: null };
+function charger() { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.profil) { S.profil = Object.assign(defaut(), j.profil); S.plan = j.plan || null; S.checks = j.checks || {}; S.sem = j.sem || 0; } } catch (e) { /* stockage indisponible */ } }
+function sauver() { try { localStorage.setItem(KEY, JSON.stringify({ profil: S.profil, plan: S.plan, checks: S.checks, sem: S.sem })); } catch (e) { /* ignore */ } }
+function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2800); }
+
+/* ---------- Formatage ---------- */
+function qte(id, g) {
+  const ing = B.ing[id]; let r = g >= 20 ? Math.round(g / 5) * 5 : Math.round(g);
+  if (r === 0) r = Math.max(1, Math.round(g));
+  const base = r >= 1000 ? nf(r / 1000, 2) + ' kg' : nf(r) + ' g';
+  if (ing.pc >= 40 && g >= ing.pc * 0.6) return base + ' (≈ ' + nf(g / ing.pc, 1) + ' pièce' + (g / ing.pc >= 1.5 ? 's' : '') + ')';
+  return base;
+}
+const kc = (r, s) => Math.round(r.k * s);
+const RLAB = { pdj: 'Petit-déj', midi: 'Déjeuner', soir: 'Dîner', coll: 'Collation' };
+const cuisinesur = r => r.pr + r.ck;
+function badgeSlot(s) {
+  const r = B.recById[s.rid];
+  if (!s.fresh) {
+    const j = s.d, lim = 1 + r.fr;
+    return j <= lim ? '<span class="badge">Batch · frigo</span>' : '<span class="badge cong">Batch · congélateur</span>';
+  }
+  const t = cuisinesur(r);
+  return t >= 15 ? `<span class="badge min">Cuisiné sur le moment · ${t} min</span>` : t > 0 ? `<span class="badge clair">Prêt en ${t} min</span>` : '<span class="badge clair">Sans cuisson</span>';
+}
+
+/* ---------- Calculs profil ---------- */
+function profilValide(p) { return +p.age >= 18 && +p.age <= 90 && +p.taille >= 130 && +p.taille <= 220 && +p.poids >= 35 && +p.poids <= 250; }
+function profilKcal(p) { if (!profilValide(p)) return null; const b = E.besoins(p); return b; }
+function profilFinal(p) { const q = Object.assign({}, p); const b = profilKcal(p); let k = b ? b.cible : 2000; if (!p.kcalAuto && +p.kcal) k = Math.max(b ? b.plancher : 1200, Math.min(4000, +p.kcal)); q.kcal = k; q.nColl = p.collations ? E.nCollations(k) : 0; return q; }
+function creerPlan(seed) {
+  const P = profilFinal(S.profil);
+  const plan = E.genererPlan(B, P, seed);
+  if (plan.erreur) return plan;
+  S.plan = plan; S.checks = {}; S.sem = 0; sauver(); return plan;
+}
+
+/* ---------- Rendu principal ---------- */
+function render() {
+  const app = $('#app');
+  document.querySelectorAll('nav.tabs button').forEach(b => { if (b.dataset.vue === S.vue) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#tabs').hidden = !(S.profil && S.plan) || S.vue === 'wizard';
+  let h = '';
+  if (!S.profil || !S.plan || S.vue === 'wizard') h = vueWizard();
+  else if (S.vue === 'plan') h = vuePlan();
+  else if (S.vue === 'courses') h = vueCourses();
+  else if (S.vue === 'batch') h = vueBatch();
+  else h = vueReglages();
+  app.innerHTML = h;
+  const sub = $('#sous');
+  if (S.profil && S.plan && S.vue !== 'wizard') { const P = profilFinal(S.profil); sub.textContent = `${(E.REGIMES.find(r => r[0] === S.profil.regime) || [])[1]} · ${nf(P.kcal)} kcal/jour`; } else sub.textContent = 'Ton plan de repas, tes courses du samedi et ton batch du dimanche';
+}
+
+/* ---------- Assistant (wizard) ---------- */
+function vueWizard() {
+  if (!S.wiz) S.wiz = JSON.parse(JSON.stringify(S.profil || defaut()));
+  const w = S.wiz, st = S.step;
+  const bar = '<div class="etapes" aria-hidden="true">' + [0, 1, 2, 3].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('') + '</div>';
+  let h = `<h1>${['Ton régime alimentaire', 'Allergies et exclusions', 'Tes besoins énergétiques', 'Budget et organisation'][st]}</h1><p class="muted">Étape ${st + 1} sur 4</p>${bar}`;
+  if (st === 0) {
+    h += E.REGIMES.map(r => `<label class="choix ${w.regime === r[0] ? 'sel' : ''}"><input type="radio" name="regime" value="${r[0]}" ${w.regime === r[0] ? 'checked' : ''} data-w="regime"><span><b>${r[1]}</b><small>${esc(r[2])}</small></span></label>`).join('');
+    h += '<p class="muted">Les recettes sont classées automatiquement à partir de leurs ingrédients. L\'application n\'est pas un suivi médical ni diététique.</p>';
+  }
+  if (st === 1) {
+    h += '<h2>Allergies et intolérances</h2><p class="muted">Les recettes contenant ces allergènes sont exclues. Vérifie toujours les étiquettes des produits transformés (bouillons, sauces…).</p><div class="chips">' +
+      E.ALLERGENES.map(a => `<label class="chip ${w.allergies.includes(a[0]) ? 'sel' : ''}"><input type="checkbox" data-w="allergie" value="${a[0]}" ${w.allergies.includes(a[0]) ? 'checked' : ''}>${a[1]}</label>`).join('') + '</div>';
+    h += '<h2 style="margin-top:18px">Aliments que tu ne veux pas</h2><label class="champ"><span>Ajouter un aliment</span><input type="search" id="exSearch" placeholder="ex. champignons, thon…" autocomplete="off" aria-controls="exRes"></label><div id="exRes" class="chips" aria-live="polite"></div>';
+    h += '<div class="chips" id="exChips" style="margin-top:10px">' + w.exclusions.map(i => `<button class="chip sel" data-act="exDel" data-arg="${i}" aria-label="Retirer ${esc(B.ing[i].nom)}">${esc(B.ing[i].nom)} <span class="x">×</span></button>`).join('') + '</div>';
+  }
+  if (st === 2) {
+    const b = profilKcal(w);
+    h += `<div class="grid2"><label class="champ"><span>Sexe (pour la formule)</span><select data-w="sexe"><option value="F" ${w.sexe === 'F' ? 'selected' : ''}>Femme</option><option value="H" ${w.sexe === 'H' ? 'selected' : ''}>Homme</option></select></label>
+      <label class="champ"><span>Âge (18 à 90 ans)</span><input type="number" inputmode="numeric" min="18" max="90" data-w="age" value="${esc(w.age)}"></label>
+      <label class="champ"><span>Taille (cm)</span><input type="number" inputmode="numeric" min="130" max="220" data-w="taille" value="${esc(w.taille)}"></label>
+      <label class="champ"><span>Poids (kg)</span><input type="number" inputmode="decimal" min="35" max="250" data-w="poids" value="${esc(w.poids)}"></label></div>
+      <label class="champ"><span>Activité physique</span><select data-w="activite">${E.ACTIVITES.map(a => `<option value="${a[0]}" ${w.activite === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
+      <label class="champ"><span>Objectif</span><select data-w="objectif">${E.OBJECTIFS.map(a => `<option value="${a[0]}" ${w.objectif === a[0] ? 'selected' : ''}>${a[1]}</option>`).join('')}</select></label>
+      <div class="carte pale" id="besoins" aria-live="polite">${blocBesoins(w, b)}</div>`;
+  }
+  if (st === 3) {
+    h += `<label class="champ"><span>Budget courses par semaine (€, pour toi seul·e)</span><input type="number" inputmode="numeric" min="10" max="400" data-w="budget" value="${esc(w.budget)}"></label>
+      <p class="muted">Les prix sont des moyennes indicatives modifiables dans les Réglages. L'estimation peut s'écarter de 20 à 30 % de ta caisse réelle.</p>
+      <label class="champ"><span>Durée du plan</span><select data-w="nbSemaines"><option value="3" ${+w.nbSemaines === 3 ? 'selected' : ''}>3 semaines</option><option value="4" ${+w.nbSemaines === 4 ? 'selected' : ''}>4 semaines</option></select></label>
+      <label class="champ"><span>Repas cuisinés « sur le moment », en plus du samedi</span><select data-w="minuteExtra">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${+w.minuteExtra === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <p class="muted">Le samedi (jour des courses) est toujours cuisiné à la minute : poisson et légumes frais. Les autres repas sont préparés le dimanche matin (batch), sauf ceux-ci.</p>
+      <label class="choix ${w.collations ? 'sel' : ''}"><input type="checkbox" data-w="collations" ${w.collations ? 'checked' : ''}><span><b>Inclure des collations</b><small>Nombre adapté à ton objectif calorique.</small></span></label>
+      <label class="champ"><span>Premier samedi de courses</span><input type="date" data-w="debut" value="${esc(w.debut)}"></label>
+      <label class="champ"><span>Heure de début du batch du dimanche</span><input type="time" data-w="heureBatch" value="${esc(w.heureBatch)}"></label>`;
+  }
+  h += `<div class="row" style="margin-top:14px">${st > 0 ? '<button class="btn" data-act="wPrev">Retour</button>' : (S.profil && S.plan ? '<button class="btn" data-act="wAnnuler">Annuler</button>' : '')}<span class="spacer"></span>${st < 3 ? '<button class="btn prim" data-act="wNext">Continuer</button>' : '<button class="btn prim" data-act="wGen">Générer mon plan</button>'}</div>`;
+  h += '<div id="wMsg" class="carte erreur" role="alert" hidden style="margin-top:12px"></div>';
+  return h;
+}
+function blocBesoins(w, b) {
+  if (!b) return '<p class="muted" style="margin:0">Renseigne âge, taille et poids pour calculer ta cible.</p>';
+  let h = `<p style="margin:0 0 6px"><b>Métabolisme de base ≈ ${nf(b.bmr)} kcal/j</b> · dépense totale ≈ ${nf(b.tdee)} kcal/j (formule de Mifflin-St Jeor, estimation).</p><p style="margin:0 0 8px">Cible proposée : <b>${nf(b.cible)} kcal/jour</b></p>`;
+  if (b.plancherAtteint) h += `<p class="muted" style="margin:0 0 8px;color:var(--bordeaux)">Le calcul brut passait sous le plancher de sécurité de ${nf(b.plancher)} kcal : la cible est relevée à ce plancher.</p>`;
+  h += `<label class="choix ${w.kcalAuto ? 'sel' : ''}" style="margin-top:6px"><input type="checkbox" data-w="kcalAuto" ${w.kcalAuto ? 'checked' : ''}><span><b>Utiliser cette cible</b></span></label>`;
+  if (!w.kcalAuto) h += `<label class="champ"><span>Ma cible (kcal/jour, minimum ${nf(b.plancher)})</span><input type="number" inputmode="numeric" data-w="kcal" min="${b.plancher}" max="4000" value="${esc(w.kcal || b.cible)}"></label>`;
+  h += '<p class="muted" style="margin:6px 0 0">Estimation indicative. Elle ne remplace pas l\'avis d\'un médecin ou d\'un diététicien, surtout en cas de grossesse, d\'allaitement, de maladie chronique ou de troubles alimentaires.</p>';
+  return h;
+}
+
+/* ---------- Vue Planning ---------- */
+function semTabs() {
+  return '<div class="semaines" role="group" aria-label="Choisir la semaine">' + S.plan.weeks.map((w, i) => `<button data-act="sem" data-arg="${i}" aria-pressed="${i === S.sem}"><b>Semaine ${i + 1}</b>${fmtJ(addDays(S.profil.debut, 7 * i))} – ${fmtJ(addDays(S.profil.debut, 7 * i + 6))}</button>`).join('') + '</div>';
+}
+function deb(i) { return addDays(versSamedi(S.profil.debut), 7 * i); }
+function reglesWeek(d, P) {
+  const L = [], reg = S.profil.regime;
+  if (['omnivore', 'mediterraneen', 'pescetarien', 'keto'].includes(reg)) L.push([d.tally.fish >= 2, `Poisson ou fruits de mer : ${d.tally.fish} repas (repère : au moins 2 par semaine)`]);
+  if (reg !== 'keto') L.push([d.tally.leg >= 2, `Légumineuses : ${d.tally.leg} repas (repère : au moins 2 par semaine)`]);
+  if (reg === 'omnivore') { L.push([d.tally.rougeG <= 500, `Viande rouge ≈ ${nf(d.tally.rougeG, 0)} g crus (repère : 500 g maximum)`]); L.push([d.tally.charG <= 150, `Charcuterie ≈ ${nf(d.tally.charG, 0)} g (repère : 150 g maximum)`]); }
+  if (reg === 'keto') L.push([d.macros.g <= 12, `Glucides ≈ ${d.macros.g} % de l'énergie (objectif ≤ 10 %)`]);
+  return L;
+}
+function vuePlan() {
+  const P = profilFinal(S.profil), wk = S.plan.weeks[S.sem], d = E.derive(B, P, wk), cs = E.courses(B, P, S.plan)[S.sem];
+  const ecart = Math.round((d.kcalMoy - P.kcal) / P.kcal * 100);
+  const over = S.profil.budget && cs.effectif > S.profil.budget * 1.02;
+  let h = semTabs();
+  if (S.plan.pool && S.plan.pool.plat < 12) h += `<div class="carte alerte" role="note"><b>Peu de recettes compatibles (${S.plan.pool.plat} plats).</b> Les répétitions seront fréquentes. Assouplis un critère (régime, allergie, exclusion) pour plus de variété.</div>`;
+  if (S.plan.pool && !S.plan.pool.pdj) h += '<div class="carte alerte" role="note">Aucun petit-déjeuner compatible avec tes critères : ils ne sont pas planifiés.</div>';
+  h += `<div class="carte"><h2>Semaine ${S.sem + 1} · du ${fmtJL(deb(S.sem))} au ${fmtJ(addDays(deb(S.sem), 6))}</h2>
+    <div class="kpis"><div class="kpi ${Math.abs(ecart) <= 5 ? 'bon' : ''}"><b>${nf(d.kcalMoy)}</b><span>kcal/jour (cible ${nf(P.kcal)})</span></div>
+    <div class="kpi ${over ? 'mauvais' : 'bon'}"><b>${eur0(cs.effectif)}</b><span>coût de la semaine${S.profil.budget ? ' (budget ' + eur0(S.profil.budget) + ')' : ''}</span></div>
+    <div class="kpi"><b>${d.macros.p}/${d.macros.l}/${d.macros.g}</b><span>% prot / lip / gluc</span></div></div>
+    <p class="muted" style="margin:0 0 4px">À la caisse le samedi : ${eur0(cs.cash)}${cs.cash - cs.effectif > 1 ? ' (dont ' + eur0(cs.cash - cs.effectif) + ' de stock durable réutilisé les semaines suivantes)' : ''}. Samedi : petit-déjeuner libre, avant les courses.</p>
+    <ul class="regles">${reglesWeek(d, P).map(r => `<li><span class="${r[0] ? 'v' : 'a'}">${r[0] ? '✓' : '!'}</span> ${esc(r[1])}</li>`).join('')}</ul>
+    ${over ? `<p class="muted" style="color:var(--bordeaux);margin:8px 0 0"><b>Budget dépassé de ${eur0(cs.effectif - S.profil.budget)}.</b> Le régime ou la cible calorique rendent cette semaine plus chère. Tu peux relever le budget, régénérer, ou ajuster les prix dans les Réglages.</p>` : ''}
+    <div class="row wrap noprint" style="margin-top:10px"><button class="btn petit" data-act="regenSem">Régénérer cette semaine</button><button class="btn petit" data-act="regenTout">Régénérer tout le plan</button><button class="btn petit" data-act="imprimer">Imprimer</button></div></div>`;
+  for (let dj = 0; dj < 7; dj++) {
+    const idx = wk.slots.map((s, i) => [s, i]).filter(x => x[0].d === dj);
+    h += `<section class="carte jour" aria-label="${E.JOURS[dj]}"><h3>${E.JOURS[dj]} ${fmtJ(addDays(deb(S.sem), dj))}<small>${nf(d.jour[dj].k)} kcal</small></h3>` +
+      idx.map(([s, i]) => { const r = B.recById[s.rid]; return `<button class="repas" data-act="recette" data-arg="${i}"><span class="qui">${RLAB[s.m]}</span><span class="nom">${esc(r.nom)}<br>${badgeSlot(s)}</span><span class="kc">${nf(kc(r, s.s))} kcal<br>×${nf(s.s, 2)}</span></button>`; }).join('') + '</section>';
+  }
+  return h;
+}
+
+/* ---------- Vue Courses ---------- */
+function vueCourses() {
+  const P = profilFinal(S.profil), cs = E.courses(B, P, S.plan)[S.sem];
+  const ck = S.checks['c' + S.sem] || {};
+  const total = cs.items.length, faits = cs.items.filter(i => ck[i.id]).length;
+  let h = semTabs();
+  h += `<div class="carte"><h2>Courses du samedi ${fmtJL(deb(S.sem))}</h2>
+    <div class="kpis"><div class="kpi"><b>${eur0(cs.cash)}</b><span>à la caisse (estimé)</span></div><div class="kpi"><b>${total}</b><span>articles</span></div><div class="kpi"><b>${eur0(cs.perte)}</b><span>perte estimée (périssables)</span></div></div>
+    <div class="barre" aria-hidden="true"><i style="width:${total ? Math.round(faits / total * 100) : 0}%"></i></div><p class="muted" style="margin:0">${faits} / ${total} dans le panier</p>
+    <p class="muted" style="margin:8px 0 0">Liste optimisée : quantités fusionnées sur toute la semaine, arrondies aux conditionnements, stock durable des semaines précédentes déduit.</p>
+    <div class="row wrap noprint" style="margin-top:10px"><button class="btn petit" data-act="copier">Copier la liste</button><button class="btn petit" data-act="partager">Partager</button><button class="btn petit" data-act="imprimer">Imprimer</button><button class="btn petit" data-act="decocher">Tout décocher</button></div></div>`;
+  const cong = cs.items.filter(i => i.congel > 0), rach = cs.items.filter(i => i.rachat > 0);
+  if (cong.length) h += `<div class="carte pale"><b>À congeler dès l'achat</b> (utilisés plus tard dans la semaine que leur durée de conservation) :<br>${cong.map(i => `${esc(i.nom)} : ${qte(i.id, i.congel)}`).join(' · ')}</div>`;
+  if (rach.length) h += `<div class="carte alerte"><b>À racheter en cours de semaine</b> (trop périssables pour être achetés samedi) :<br>${rach.map(i => `${esc(i.nom)} : ${qte(i.id, i.rachat)} (à partir de ${E.JOURS[i.rachatJour].toLowerCase()})`).join(' · ')}</div>`;
+  E.RAYONS.forEach(([code, nom]) => {
+    const it = cs.items.filter(i => i.ray === code).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    if (!it.length) return;
+    h += `<section class="rayon"><h3>${nom}</h3>` + it.map(i => {
+      const buy = i.packs > 0 ? `${nf(i.packs)} × ${nf(i.pk)} g` : 'Déjà en stock';
+      const notes = [];
+      notes.push(`besoin ${qte(i.id, i.need)}`);
+      if (i.stockUsed > 0) notes.push(`dont ${qte(i.id, i.stockUsed)} déjà chez toi`);
+      if (i.packs > 0 && i.left > 0) notes.push(`reste ≈ ${qte(i.id, i.left)} après la semaine`);
+      return `<div class="article ${ck[i.id] ? 'fait' : ''}"><input type="checkbox" id="a${i.id}" data-check="${i.id}" ${ck[i.id] ? 'checked' : ''}><div class="corps"><label for="a${i.id}" class="nom">${esc(i.nom)} — ${buy}</label><span class="note">${notes.join(' · ')}</span>${i.congel > 0 ? `<span class="note cong">À congeler : ${qte(i.id, i.congel)}</span>` : ''}${i.rachat > 0 ? `<span class="note att">À racheter vers ${E.JOURS[i.rachatJour].toLowerCase()}</span>` : ''}<button class="btn lien noprint" style="font-size:11px;color:var(--doux);min-height:28px;padding:2px 0" data-act="deja" data-arg="${i.id}">Je l'ai déjà</button></div><div class="prix">${i.packs > 0 ? eur(i.cost) : ''}</div></div>`;
+    }).join('') + '</section>';
+  });
+  if (cs.deja.length) h += `<section class="carte noprint"><h3>Déjà chez toi (non comptés)</h3>${cs.deja.map(i => `<div class="row"><span>${esc(i.nom)} · besoin ${qte(i.id, i.need)}</span><span class="spacer"></span><button class="btn petit" data-act="plusdeja" data-arg="${i.id}">Racheter</button></div>`).join('')}</section>`;
+  return h;
+}
+function texteCourses() {
+  const P = profilFinal(S.profil), cs = E.courses(B, P, S.plan)[S.sem];
+  let t = `Courses du samedi ${fmtJL(deb(S.sem))}\n`;
+  E.RAYONS.forEach(([c, n]) => { const it = cs.items.filter(i => i.ray === c); if (!it.length) return; t += `\n${n.toUpperCase()}\n` + it.map(i => `- ${i.nom} : ${i.packs > 0 ? i.packs + ' × ' + i.pk + ' g' : 'en stock'}${i.congel > 0 ? ' (congeler ' + Math.round(i.congel) + ' g)' : ''}`).join('\n') + '\n'; });
+  return t + `\nTotal estimé : ${eur(cs.cash)}`;
+}
+
+/* ---------- Vue Batch ---------- */
+function vueBatch() {
+  const P = profilFinal(S.profil), wk = S.plan.weeks[S.sem];
+  const ch = E.chronologie(B, P, wk, S.profil.heureBatch);
+  const ck = S.checks['b' + S.sem] || {};
+  let h = semTabs();
+  if (!ch.taches.length) return h + '<div class="carte"><h2>Pas de batch cette semaine</h2><p>Tous les repas sont cuisinés sur le moment. Augmente le nombre de plats préparés d\'avance dans le profil si tu veux un batch.</p></div>';
+  h += `<div class="carte"><h2>Batch du ${fmtJL(addDays(deb(S.sem), 1))}</h2>
+    <div class="kpis"><div class="kpi"><b>${ch.taches.length}</b><span>préparations</span></div><div class="kpi"><b>≈ ${nf(ch.total / 60, 1)} h</b><span>temps estimé</span></div><div class="kpi"><b>${ch.taches.reduce((a, t) => a + t.n, 0)}</b><span>boîtes à remplir</span></div></div>
+    <p class="muted" style="margin:0">Début à ${esc(S.profil.heureBatch)} · fin vers ${hhmm(ch.t0 + ch.total)} (rangement compris). Les plats au four ou à mijoter démarrent en premier pendant que tu prépares les autres. Estimation à ajuster selon ta cuisine.</p>
+    <div class="row wrap noprint" style="margin-top:10px"><button class="btn petit" data-act="imprimer">Imprimer</button></div></div>`;
+  h += '<h2>Déroulé de la matinée</h2>';
+  ch.taches.forEach((t, i) => {
+    const r = t.g.r, fait = ck[r.id];
+    const ingr = r.i.map(([id, g]) => `<li>${esc(B.ing[id].nom)} : ${qte(id, g * t.g.total)}</li>`).join('');
+    const dest = t.g.slots.map(s => { const lim = 1 + r.fr; return `${E.JOURS[s.d]} ${s.m === 'midi' ? 'midi' : s.m === 'soir' ? 'soir' : s.m === 'pdj' ? 'matin' : '(collation)'} — ${s.d <= lim ? 'frigo' : 'congélateur, à sortir la veille'}`; });
+    h += `<div class="tache ${fait ? 'fait' : ''}"><div class="row"><input type="checkbox" id="b${r.id}" data-check-b="${r.id}" ${fait ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--prune)"><label for="b${r.id}"><span class="heure">${hhmm(t.t0 || ch.t0 + t.debut)}</span> · <b>${esc(r.nom)}</b></label></div>
+      <span class="note">${t.n} portion${t.n > 1 ? 's' : ''} · préparation ≈ ${t.prep} min · ${r.c === 'four' ? 'four' : r.c === 'mijote' ? 'mijotage' : r.c === 'plaque' ? 'plaque / poêle' : 'sans cuisson'}${t.cook ? ' ' + t.cook + ' min' : ''}${t.passif ? ' (sans surveillance)' : ''} · fin prévue ${hhmm(ch.t0 + t.fin)}</span>
+      <details><summary>Quantités et étapes</summary><ul class="ingr">${ingr}</ul><ol class="etp">${r.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>
+      <details><summary>Où ranger les portions</summary><ul class="ingr">${dest.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted">Étiquette à coller : « ${esc(r.nom)} — préparé le ${fmtJ(addDays(deb(S.sem), 1))} ».</p></details></div>`;
+  });
+  h += `<div class="tache"><span class="heure">${hhmm(ch.t0 + ch.total - 15)}</span> · <b>Rangement et étiquetage</b><span class="note">Laisser refroidir, remplir les boîtes, étiqueter, ranger frigo et congélateur (15 min).</span></div>`;
+  const frigoN = ch.taches.reduce((a, t) => a + t.g.slots.filter(s => s.d <= 1 + t.g.r.fr).length, 0), cgN = ch.taches.reduce((a, t) => a + t.g.slots.filter(s => s.d > 1 + t.g.r.fr).length, 0);
+  h += `<div class="carte pale"><b>Bilan de rangement :</b> ${frigoN} portion(s) au frigo, ${cgN} au congélateur.</div>`;
+  return h;
+}
+
+/* ---------- Réglages ---------- */
+function vueReglages() {
+  const p = S.profil, P = profilFinal(p);
+  const nbPrix = Object.keys(p.prix || {}).length;
+  const ONG = [['profil', 'Profil'], ['exclure', 'À exclure'], ['prix', 'Prix'], ['donnees', 'Données']];
+  if (!ONG.some(o => o[0] === S.rs)) S.rs = 'profil';
+  let h = `<h1>Réglages</h1><div class="semaines" role="tablist">${ONG.map(o => `<button role="tab" aria-selected="${S.rs === o[0]}" aria-pressed="${S.rs === o[0]}" data-act="rs" data-arg="${o[0]}"><b>${o[1]}</b></button>`).join('')}</div>`;
+  if (S.rs === 'profil') {
+  h += `<div class="carte"><h2>Mon profil</h2><p>${esc((E.REGIMES.find(r => r[0] === p.regime) || [])[1])} · ${nf(P.kcal)} kcal/jour · budget ${eur0(p.budget)}/semaine · ${p.nbSemaines} semaines</p>
+    <p class="muted">Allergies : ${p.allergies.length ? p.allergies.map(a => (E.ALLERGENES.find(x => x[0] === a) || [])[1]).join(', ') : 'aucune'} · Exclusions : ${p.exclusions.length ? p.exclusions.map(i => B.ing[i].nom).join(', ') : 'aucune'}</p>
+    <button class="btn prim" data-act="modifier">Modifier mon profil et régénérer</button> <button class="btn" data-act="rs" data-arg="exclure">Exclure un aliment</button></div>`;
+  } else if (S.rs === 'exclure') {
+  h += `<div class="carte"><h2>Aliments à exclure</h2><p class="muted">Ajoute un aliment : les repas qui en contiennent sont remplacés tout de suite dans ton plan, le reste ne change pas.</p>
+    <label class="champ"><span>Ajouter un aliment</span><input type="search" id="exSearchR" placeholder="ex. champignons, thon…" autocomplete="off"></label><div id="exResR" class="chips" aria-live="polite"></div>
+    <div class="chips" style="margin-top:10px">${p.exclusions.length ? p.exclusions.map(i => `<button class="chip sel" data-act="exDelR" data-arg="${i}" aria-label="Ne plus exclure ${esc(B.ing[i].nom)}">${esc(B.ing[i].nom)} <span class="x">×</span></button>`).join('') : '<span class="muted">Aucun aliment exclu.</span>'}</div></div>`;
+  } else if (S.rs === 'prix') {
+  h += `<div class="carte"><h2>Prix des ingrédients</h2><p class="muted">Prix moyens indicatifs au kilo (ou au litre), à ajuster selon ton magasin. ${nbPrix ? nbPrix + ' prix personnalisé(s).' : ''}</p>
+    <label class="champ"><span>Chercher un ingrédient</span><input type="search" id="prixSearch" placeholder="ex. saumon" autocomplete="off"></label><div id="prixList"></div>
+    <button class="btn petit" data-act="prixReset">Remettre les prix par défaut</button></div>`;
+  } else {
+  h += `<div class="carte"><h2>Sauvegarde</h2><p class="muted">Tout reste sur cet appareil. Exporte un fichier pour changer de téléphone ou garder une copie.</p><div class="row wrap"><button class="btn petit" data-act="export">Exporter</button><label class="btn petit" style="cursor:pointer">Importer<input type="file" accept="application/json" id="imp" hidden></label><button class="btn petit" data-act="reset">Tout effacer</button></div></div>`;
+  h += `<div class="carte pale"><h2>À savoir</h2><ul style="padding-left:18px;margin:0"><li>Valeurs nutritionnelles : 104 ingrédients sur 108 reprennent la table Ciqual 2025 de l'Anses (aliments crus ou tels que vendus). 4 sont estimés : skyr, épinards, petits pois et fruits rouges surgelés. Les valeurs des recettes sont calculées avant cuisson.</li><li>Calories : formule de Mifflin-St Jeor, avec plancher de sécurité (${nf(P.kcal && E.besoins({ sexe: p.sexe, age: 40, taille: 170, poids: 70, activite: 'leger', objectif: 'maintien' }).plancher)} kcal pour ton profil de base).</li><li>Les allergènes sont déduits des ingrédients : vérifie toujours les étiquettes.</li><li>L'application ne remplace ni un médecin ni un diététicien.</li><li>Les semaines vont du samedi (courses) au vendredi. Le petit-déjeuner du samedi matin est libre.</li></ul></div>`;
+  }
+  return h;
+}
+function listePrix(q) {
+  if (!$('#prixList')) return;
+  const ids = Object.keys(B.ing).filter(i => !q || norm(B.ing[i].nom).includes(norm(q))).sort((a, b) => B.ing[a].nom.localeCompare(B.ing[b].nom, 'fr')).slice(0, 8);
+  $('#prixList').innerHTML = ids.map(i => `<label class="champ"><span>${esc(B.ing[i].nom)} (€/kg)</span><input type="number" step="0.1" min="0" inputmode="decimal" data-prix="${i}" value="${esc(E.prixKg(B, S.profil, i))}"></label>`).join('') || '<p class="muted">Aucun résultat.</p>';
+}
+
+/* ---------- Fiche recette ---------- */
+function ouvrirRecette(idx) {
+  const wk = S.plan.weeks[S.sem], s = wk.slots[idx], r = B.recById[s.rid];
+  const dlg = $('#dlg');
+  const ing = r.i.map(([id, g]) => `<li>${esc(B.ing[id].nom)} : ${qte(id, g * s.s)}</li>`).join('');
+  const al = r.al.length ? r.al.map(a => (E.ALLERGENES.find(x => x[0] === a) || [a, a])[1]).join(', ') : 'aucun d\'après les ingrédients';
+  const cons = r.m === 'batch' && !s.fresh ? `Préparé le dimanche matin. Se garde ${r.fr} jours au frigo${r.cg ? ' ; peut être congelé' : ' ; ne se congèle pas'}.` : 'À cuisiner le jour même.';
+  dlg.innerHTML = `<div class="corps"><button class="btn petit fermer" data-act="fermer" aria-label="Fermer">Fermer</button><h2>${esc(r.nom)}</h2>${badgeSlot(s)}
+    <p style="margin-top:8px">Ta portion : <b>×${nf(s.s, 2)}</b> ≈ <b>${nf(kc(r, s.s))} kcal</b> · P ${nf(r.p * s.s)} g · L ${nf(r.l * s.s)} g · G ${nf(r.g * s.s)} g</p>
+    <p class="muted">Préparation ${r.pr} min · cuisson ${r.ck} min · ${cons}</p>
+    <h3>Ingrédients (pour une portion)</h3><ul class="ingr">${ing}</ul>
+    <h3>Étapes</h3><ol class="etp">${r.s.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+    <p class="muted">Allergènes : ${esc(al)}.</p>
+    <div class="row wrap"><button class="btn prim" data-act="alt" data-arg="${idx}">Remplacer ce repas</button></div><div id="altList"></div></div>`;
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+}
+function montrerAlt(idx) {
+  const P = profilFinal(S.profil), wk = S.plan.weeks[S.sem], alts = E.alternatives(B, P, wk, idx).slice(0, 8);
+  $('#altList').innerHTML = alts.length ? '<h3 style="margin-top:12px">Choisir à la place</h3>' + alts.map(r => `<button class="repas" style="border:1px solid var(--trait);border-radius:10px;margin:0 0 6px" data-act="choisir" data-arg="${idx}|${r.id}"><span class="nom">${esc(r.nom)}</span><span class="kc">${r.k} kcal<br>${eur(r.cout)}</span></button>`).join('') : '<p class="muted">Aucune alternative compatible ce jour-là.</p>';
+}
+
+function appliquerExclusions() {
+  const P = profilFinal(S.profil), ex = new Set(S.profil.exclusions);
+  let n = 0, bloque = false;
+  S.plan.weeks.forEach(wk => wk.slots.forEach((sl, i) => {
+    const r = B.recById[sl.rid];
+    if (!r.i.some(([id]) => ex.has(id))) return;
+    const alts = E.alternatives(B, P, wk, i).filter(x => !x.i.some(([id]) => ex.has(id)));
+    if (alts.length) { E.remplacer(B, P, wk, i, alts[0].id); n++; } else bloque = true;
+  }));
+  if (bloque) { const plan = creerPlan(); if (plan.erreur) { toast(plan.erreur); return; } toast('Plan régénéré pour respecter tes exclusions'); }
+  else { sauver(); toast(n ? n + ' repas remplacé' + (n > 1 ? 's' : '') + ', courses et batch mis à jour' : 'Aucun repas du plan n\'était concerné'); }
+}
+
+/* ---------- Événements ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act, arg = t.dataset.arg;
+  if (a === 'sem') { S.sem = +arg; sauver(); render(); window.scrollTo(0, 0); }
+  else if (a === 'recette') ouvrirRecette(+arg);
+  else if (a === 'fermer') $('#dlg').close();
+  else if (a === 'alt') montrerAlt(+arg);
+  else if (a === 'choisir') { const [i, rid] = arg.split('|'); const P = profilFinal(S.profil); E.remplacer(B, P, S.plan.weeks[S.sem], +i, rid); sauver(); $('#dlg').close(); render(); toast('Repas remplacé, courses et batch mis à jour'); }
+  else if (a === 'regenSem') { E.regenererSemaine(B, profilFinal(S.profil), S.plan, S.sem); delete S.checks['c' + S.sem]; delete S.checks['b' + S.sem]; sauver(); render(); toast('Semaine régénérée'); }
+  else if (a === 'regenTout') { creerPlan(); render(); toast('Nouveau plan généré'); }
+  else if (a === 'imprimer') { document.querySelectorAll('details').forEach(d => d.open = true); window.print(); }
+  else if (a === 'copier') { const txt = texteCourses(); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('Liste copiée'), () => toast('Copie impossible sur cet appareil')); }
+  else if (a === 'partager') { const txt = texteCourses(); if (navigator.share) navigator.share({ title: 'Courses du samedi', text: txt }).catch(() => {}); else toast('Partage non disponible : utilise « Copier la liste »'); }
+  else if (a === 'decocher') { delete S.checks['c' + S.sem]; sauver(); render(); }
+  else if (a === 'deja') { S.profil.deja[arg] = true; sauver(); render(); }
+  else if (a === 'plusdeja') { delete S.profil.deja[arg]; sauver(); render(); }
+  else if (a === 'modifier') { S.wiz = JSON.parse(JSON.stringify(S.profil)); S.step = 0; S.vue = 'wizard'; render(); window.scrollTo(0, 0); }
+  else if (a === 'prixReset') { S.profil.prix = {}; sauver(); render(); listePrix(''); }
+  else if (a === 'export') { const b = new Blob([JSON.stringify({ profil: S.profil, plan: S.plan, checks: S.checks })], { type: 'application/json' }); const u = URL.createObjectURL(b); const l = document.createElement('a'); l.href = u; l.download = 'planificateur-repas-sauvegarde.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  else if (a === 'reset') { if (confirm('Effacer toutes les données de cette application sur cet appareil ?')) { try { localStorage.removeItem(KEY); } catch (e2) { /* */ } S = { profil: null, plan: null, checks: {}, vue: 'plan', sem: 0, step: 0, wiz: null }; render(); } }
+  else if (a === 'rs') { S.rs = arg; render(); listePrix(''); }
+  else if (a === 'exAddR') { if (!S.profil.exclusions.includes(arg)) S.profil.exclusions.push(arg); appliquerExclusions(); render(); listePrix(''); }
+  else if (a === 'exDelR') { S.profil.exclusions = S.profil.exclusions.filter(i => i !== arg); sauver(); render(); listePrix(''); toast('Retiré : pris en compte à la prochaine régénération du plan'); }
+  else if (a === 'exDel') { S.wiz.exclusions = S.wiz.exclusions.filter(i => i !== arg); render(); }
+  else if (a === 'exAdd') { if (!S.wiz.exclusions.includes(arg)) S.wiz.exclusions.push(arg); const v = $('#exSearch'); render(); }
+  else if (a === 'wPrev') { S.step--; render(); window.scrollTo(0, 0); }
+  else if (a === 'wAnnuler') { S.wiz = null; S.step = 0; S.vue = 'reglages'; render(); }
+  else if (a === 'wNext') {
+    const w = S.wiz, msg = $('#wMsg');
+    if (S.step === 2 && !profilValide(w)) { msg.hidden = false; msg.textContent = 'Renseigne un âge (18 à 90), une taille (130 à 220 cm) et un poids (35 à 250 kg).'; return; }
+    S.step++; render(); window.scrollTo(0, 0);
+  }
+  else if (a === 'wGen') {
+    const w = S.wiz, msg = $('#wMsg');
+    if (!profilValide(w)) { msg.hidden = false; msg.textContent = 'Reviens à l\'étape 3 : il manque âge, taille ou poids.'; return; }
+    w.debut = versSamedi(w.debut || prochainSamedi());
+    S.profil = Object.assign(defaut(), w); S.profil.deja = Object.assign({}, S.profil.deja);
+    const plan = creerPlan();
+    if (plan.erreur) { msg.hidden = false; msg.textContent = plan.erreur; return; }
+    S.wiz = null; S.step = 0; S.vue = 'plan'; sauver(); render(); window.scrollTo(0, 0);
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.w) {
+    const k = t.dataset.w, w = S.wiz;
+    if (k === 'regime') { w.regime = t.value; render(); return; }
+    if (k === 'allergie') { const i = w.allergies.indexOf(t.value); if (t.checked && i < 0) w.allergies.push(t.value); if (!t.checked && i >= 0) w.allergies.splice(i, 1); t.closest('.chip').classList.toggle('sel', t.checked); return; }
+    if (k === 'collations' || k === 'kcalAuto') { w[k] = t.checked; render(); return; }
+    w[k] = t.type === 'number' ? t.value : t.value;
+    if (['sexe', 'age', 'taille', 'poids', 'activite', 'objectif'].includes(k)) { $('#besoins').innerHTML = blocBesoins(w, profilKcal(w)); }
+    return;
+  }
+  if (t.dataset.check) { const k = 'c' + S.sem; S.checks[k] = S.checks[k] || {}; S.checks[k][t.dataset.check] = t.checked; sauver(); render(); return; }
+  if (t.dataset.checkB) { const k = 'b' + S.sem; S.checks[k] = S.checks[k] || {}; S.checks[k][t.dataset.checkB] = t.checked; sauver(); render(); return; }
+  if (t.dataset.prix) { const v = parseFloat(String(t.value).replace(',', '.')); if (!isNaN(v) && v >= 0) S.profil.prix[t.dataset.prix] = v; else delete S.profil.prix[t.dataset.prix]; sauver(); return; }
+  if (t.id === 'imp' && t.files[0]) { const fr = new FileReader(); fr.onload = () => { try { const j = JSON.parse(fr.result); if (!j.profil || !j.plan) throw 0; S.profil = Object.assign(defaut(), j.profil); S.plan = j.plan; S.checks = j.checks || {}; S.sem = 0; sauver(); render(); toast('Sauvegarde importée'); } catch (x) { toast('Fichier invalide'); } }; fr.readAsText(t.files[0]); }
+});
+const norm = x => x.toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'exSearch') {
+    const q = norm(t.value.trim()), box = $('#exRes');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    box.innerHTML = Object.keys(B.ing).filter(i => norm(B.ing[i].nom).includes(q) && !S.wiz.exclusions.includes(i)).slice(0, 8).map(i => `<button class="chip" data-act="exAdd" data-arg="${i}">+ ${esc(B.ing[i].nom)}</button>`).join('') || '<span class="muted">Aucun ingrédient correspondant.</span>';
+  } else if (t.id === 'exSearchR') {
+    const q = norm(t.value.trim()), box = $('#exResR');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    box.innerHTML = Object.keys(B.ing).filter(i => norm(B.ing[i].nom).includes(q) && !S.profil.exclusions.includes(i)).slice(0, 8).map(i => `<button class="chip" data-act="exAddR" data-arg="${i}">+ ${esc(B.ing[i].nom)}</button>`).join('') || '<span class="muted">Aucun ingrédient correspondant.</span>';
+  } else if (t.id === 'prixSearch') listePrix(t.value);
+  else if (t.dataset.w && ['age', 'taille', 'poids', 'budget', 'kcal'].includes(t.dataset.w)) { S.wiz[t.dataset.w] = t.value; if (['age', 'taille', 'poids'].includes(t.dataset.w)) $('#besoins').innerHTML = blocBesoins(S.wiz, profilKcal(S.wiz)); }
+});
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => { S.vue = b.dataset.vue; render(); if (S.vue === 'reglages') listePrix(''); window.scrollTo(0, 0); }));
+window.addEventListener('beforeprint', () => document.querySelectorAll('details').forEach(d => d.open = true));
+
+charger();
+S.vue = S.profil && S.plan ? 'plan' : 'wizard';
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('service-worker.js').catch(() => {});
+window.__S = () => S; // aide au test
+})();
+</script>
+</body>
+</html>

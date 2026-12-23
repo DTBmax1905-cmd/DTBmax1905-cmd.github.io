@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>L'IA pour tous · Guide complet</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#5A1743">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="IA pour tous">
+  <style>
+    :root {
+      --prune:      #5A1743;
+      --prune-l:    #7a2558;
+      --prune-d:    #3d0f2e;
+      --bordeaux:   #921D2D;
+      --abricot:    #EE9249;
+      --terrecuite: #D76F30;
+      --canard:     #476973;
+      --canard-l:   #5a8591;
+      --blanc:      #FFFFFF;
+      --muted:      rgba(255,255,255,0.65);
+      --border:     rgba(255,255,255,0.1);
+      --radius:     14px;
+      --font:       Verdana, Geneva, Tahoma, sans-serif;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { background:#3d0f2e; }
+    body { font-family:var(--font); font-size:14px; line-height:1.4; background:#3d0f2e; background:var(--prune-d); color:var(--blanc); min-height:100vh; }
+
+    /* HEADER */
+    header { background:linear-gradient(135deg,var(--prune) 0%,var(--prune-d) 100%); padding:20px 16px 14px; text-align:center; border-bottom:2px solid var(--abricot); box-shadow:0 4px 20px rgba(0,0,0,.4); }
+    .h-logo  { font-size:28px; line-height:1; margin-bottom:4px; }
+    .h-title { font-size:19px; font-weight:bold; color:var(--abricot); }
+    .h-sub   { color:var(--muted); font-size:11px; margin-top:3px; }
+
+    /* NAV PRINCIPALE */
+    nav.main-nav { position:sticky; top:0; z-index:100; display:flex; background:rgba(61,15,46,.97); border-bottom:2px solid var(--abricot); backdrop-filter:blur(8px); overflow-x:auto; }
+    .nav-main { flex:1; min-width:0; padding:13px 6px; background:none; border:none; color:var(--muted); font-family:var(--font); font-size:11px; cursor:pointer; text-align:center; border-bottom:3px solid transparent; transition:all .2s; white-space:nowrap; }
+    .nav-main.active { color:var(--abricot); border-bottom-color:var(--abricot); font-weight:bold; }
+    .nav-main:hover:not(.active) { color:var(--blanc); background:rgba(255,255,255,.05); }
+
+    /* NAV SECONDAIRE */
+    nav.sub-nav { display:flex; background:#476973; background:var(--canard); border-bottom:1px solid var(--border); margin-bottom:16px; }
+    .nav-sub { flex:1; padding:10px 6px; background:none; border:none; color:rgba(255,255,255,0.75); font-family:var(--font); font-size:11px; cursor:pointer; text-align:center; border-bottom:2px solid transparent; transition:all .2s; }
+    .nav-sub.active { color:var(--blanc); border-bottom-color:var(--blanc); font-weight:bold; }
+    .nav-sub:hover:not(.active) { color:var(--blanc); background:rgba(255,255,255,.1); }
+
+    main { max-width:1100px; margin:0 auto; padding:20px 14px 50px; background:#3d0f2e; background:var(--prune-d); }
+    .section { display:none; background:#3d0f2e; background:var(--prune-d); }
+    .section.active { display:block; }
+    .subview { display:none; background:#3d0f2e; background:var(--prune-d); }
+    .subview.active { display:block; }
+
+    /* COMMUN */
+    .s-intro { text-align:center; margin-bottom:20px; }
+    .s-intro p { color:var(--muted); font-size:12px; }
+    .sep { height:1px; background:var(--border); margin:14px 0; }
+
+    .card-g { background:var(--prune); border-radius:var(--radius); border:1px solid var(--border); padding:20px; margin-bottom:14px; }
+    .card-g h3 { color:var(--abricot); font-size:14px; margin-bottom:8px; }
+    .card-g p  { color:var(--muted); font-size:12px; line-height:1.6; }
+
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:18px; }
+    @media(max-width:560px){ .grid-2{ grid-template-columns:1fr; } }
+
+    /* ===== SECTION 1 ===== */
+    .hero-s1 { background:#5A1743; background:var(--prune); border-radius:var(--radius); border:1px solid var(--abricot); padding:26px 20px; text-align:center; margin-bottom:20px; }
+    .hero-s1 .big { font-size:46px; line-height:1; margin-bottom:10px; }
+    .hero-s1 h2  { color:var(--abricot); font-size:17px; margin-bottom:8px; }
+    .hero-s1 p   { color:var(--muted); font-size:12px; line-height:1.7; max-width:580px; margin:0 auto; }
+
+    .life-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:20px; }
+    .life-card { background:var(--prune); border-radius:10px; border:1px solid var(--border); padding:14px 10px; text-align:center; }
+    .life-icon  { font-size:24px; margin-bottom:6px; }
+    .life-label { font-size:11px; font-weight:bold; color:var(--blanc); margin-bottom:3px; }
+    .life-desc  { font-size:10px; color:var(--muted); line-height:1.5; }
+
+    .vs-grid { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:stretch; margin-bottom:18px; }
+    @media(max-width:500px){ .vs-grid{ grid-template-columns:1fr; } .vs-mid{ display:none; } }
+    .vs-card { background:var(--prune); border-radius:var(--radius); border:1px solid var(--border); padding:18px; }
+    .vs-card.hl { border-color:var(--abricot); }
+    .vs-title { font-size:13px; font-weight:bold; margin-bottom:10px; }
+    .vs-mid   { display:flex; align-items:center; justify-content:center; font-size:20px; color:var(--abricot); padding:0 4px; }
+    .dot-list  { list-style:none; }
+    .dot-list li { font-size:12px; color:var(--muted); padding:4px 0 4px 14px; position:relative; line-height:1.4; }
+    .dot-list li::before { content:"·"; position:absolute; left:4px; color:var(--abricot); font-size:16px; top:1px; }
+
+    .analogy { background:#476973; background:var(--canard); border-radius:var(--radius); border:1px solid var(--canard-l); padding:20px; margin-bottom:18px; }
+    .analogy .a-title { color:var(--blanc); font-size:13px; font-weight:bold; margin-bottom:8px; }
+    .analogy p { color:rgba(255,255,255,0.9); font-size:12px; line-height:1.6; }
+    .analogy strong { color:var(--blanc); }
+
+    .timeline { list-style:none; position:relative; padding-left:20px; }
+    .timeline::before { content:''; position:absolute; left:7px; top:0; bottom:0; width:2px; background:linear-gradient(to bottom,var(--abricot),var(--canard)); }
+    .tl-item { position:relative; margin-bottom:14px; padding-left:12px; }
+    .tl-dot  { position:absolute; left:-14px; top:4px; width:10px; height:10px; border-radius:50%; background:var(--abricot); border:2px solid var(--prune-d); }
+    .tl-year { font-size:10px; font-weight:bold; color:var(--abricot); text-transform:uppercase; letter-spacing:.5px; }
+    .tl-text { font-size:12px; color:var(--muted); margin-top:2px; line-height:1.5; }
+
+    .cta-btn { background:var(--abricot); color:var(--prune-d); border:none; padding:12px 24px; border-radius:8px; font-family:var(--font); font-size:13px; font-weight:bold; cursor:pointer; margin-top:14px; }
+
+    /* ===== SECTION 2 - OUTILS ===== */
+    .filter-bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; justify-content:center; }
+    .filter-btn { padding:6px 14px; border-radius:20px; border:1px solid rgba(255,255,255,0.3); background:#5A1743; background:var(--prune); color:var(--blanc); font-family:var(--font); font-size:11px; cursor:pointer; transition:all .2s; }
+    .filter-btn.active { background:#EE9249; background:var(--abricot); color:#3d0f2e; color:var(--prune-d); border-color:var(--abricot); font-weight:bold; }
+    .filter-btn:hover:not(.active) { border-color:var(--abricot); color:var(--abricot); }
+
+    .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+    @media(max-width:560px){ .cards-grid{ grid-template-columns:1fr; } }
+
+    .tool-card { background:var(--prune); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden; transition:transform .2s,box-shadow .2s; }
+    .tool-card:hover { transform:translateY(-3px); box-shadow:0 8px 28px rgba(0,0,0,.4); }
+
+    .card-hd   { display:flex; align-items:flex-start; gap:12px; padding:16px 16px 10px; }
+    .c-emoji   { font-size:32px; min-width:42px; text-align:center; line-height:1; }
+    .c-meta    { flex:1; min-width:0; }
+    .c-name    { font-size:15px; font-weight:bold; color:var(--blanc); }
+    .c-editor  { font-size:10px; color:var(--muted); margin-top:1px; }
+    .c-slogan  { font-size:12px; color:var(--abricot); margin-top:3px; }
+    .c-badge   { padding:3px 8px; border-radius:16px; font-size:9px; font-weight:bold; background:var(--canard); color:var(--blanc); white-space:nowrap; flex-shrink:0; }
+
+    .card-body { padding:0 16px 14px; }
+    .c-desc    { font-size:12px; color:var(--muted); margin-bottom:10px; line-height:1.5; }
+    .u-title   { font-size:10px; font-weight:bold; color:var(--abricot); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+    .u-list    { list-style:none; margin-bottom:10px; }
+    .u-list li { font-size:12px; color:var(--muted); padding:2px 0 2px 14px; position:relative; }
+    .u-list li::before { content:"→"; position:absolute; left:0; color:var(--abricot); font-size:10px; top:3px; }
+
+    .diff { display:flex; align-items:center; gap:5px; margin-bottom:10px; }
+    .diff-lbl { font-size:10px; color:var(--muted); }
+    .d { width:8px; height:8px; border-radius:50%; background:var(--border); }
+    .d.on { background:var(--abricot); }
+
+    .exp-btn { width:100%; padding:10px; background:rgba(238,146,73,.08); border:1px solid rgba(238,146,73,.25); border-radius:8px; color:var(--abricot); font-family:var(--font); font-size:11px; cursor:pointer; transition:all .2s; }
+    .exp-btn:hover { background:rgba(238,146,73,.18); }
+
+    .card-det { display:none; padding:0 16px 16px; }
+    .card-det.open { display:block; }
+
+    .d-block { margin-bottom:12px; }
+    .d-lbl   { font-size:10px; font-weight:bold; text-transform:uppercase; letter-spacing:.5px; margin-bottom:7px; }
+    .lbl-fr  { color:var(--canard-l); }
+    .lbl-pa  { color:var(--abricot); }
+    .lbl-pl  { color:#b8d4d9; }
+    .lbl-kk  { color:var(--blanc); }
+
+    .d-box   { background:#2a0b22; border-radius:8px; padding:10px 12px; }
+    .d-acces { font-size:12px; font-weight:bold; color:var(--blanc); margin-bottom:3px; }
+    .d-limit { font-size:11px; color:rgba(255,140,100,.9); margin-bottom:7px; }
+    .d-incl  { list-style:none; }
+    .d-incl li { font-size:11px; color:var(--muted); padding:2px 0 2px 14px; position:relative; }
+    .d-incl li::before { content:"✓"; position:absolute; left:0; color:#6dbb7a; font-size:10px; }
+    .d-prix  { font-size:19px; font-weight:bold; color:var(--abricot); margin-bottom:3px; }
+    .d-offre { font-size:11px; color:var(--muted); margin-bottom:6px; }
+
+    /* Plateformes */
+    .plat-grid { display:flex; flex-direction:column; gap:6px; }
+    .plat-row  { display:flex; align-items:flex-start; gap:8px; background:#2a0b22; border-radius:7px; padding:8px 10px; }
+    .plat-ico  { font-size:15px; min-width:20px; text-align:center; }
+    .plat-info { flex:1; }
+    .plat-nm   { font-size:11px; font-weight:bold; color:var(--blanc); }
+    .plat-nt   { font-size:11px; color:var(--muted); margin-top:1px; line-height:1.4; }
+    .plat-dl   { font-size:10px; color:var(--abricot); margin-top:3px; padding-left:9px; border-left:2px solid var(--abricot); line-height:1.4; }
+
+    /* Points forts/limites */
+    .keys-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    @media(max-width:400px){ .keys-grid{ grid-template-columns:1fr; } }
+    .k-title  { font-size:10px; font-weight:bold; text-transform:uppercase; letter-spacing:.3px; margin-bottom:5px; }
+    .k-strong { color:var(--canard-l); }
+    .k-weak   { color:rgba(220,100,100,.9); }
+    .k-list   { list-style:none; }
+    .k-list li { font-size:11px; color:var(--muted); padding:2px 0 2px 18px; position:relative; }
+    .k-list.s li::before { content:"👍"; position:absolute; left:0; font-size:9px; top:3px; }
+    .k-list.w li::before { content:"⚠️"; position:absolute; left:0; font-size:9px; top:3px; }
+
+    .site-btn { display:block; text-align:center; margin-top:14px; padding:11px; background:var(--canard); border-radius:8px; color:var(--blanc); text-decoration:none; font-size:12px; font-weight:bold; transition:background .2s; }
+    .site-btn:hover { background:var(--canard-l); }
+
+    /* TABLEAU - fond explicite partout pour lisibilité */
+    .table-wrap { overflow-x:auto; border-radius:var(--radius); border:1px solid var(--border); background:var(--prune-d); }
+    .cmp-table  { width:100%; border-collapse:collapse; font-size:12px; min-width:680px; background:var(--prune-d); }
+    .cmp-table th { background:var(--prune); color:var(--abricot); padding:11px 10px; text-align:left; border-bottom:2px solid var(--abricot); font-size:10px; text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; }
+    .cmp-table td { padding:10px; border-bottom:1px solid rgba(255,255,255,.06); vertical-align:top; color:var(--muted); background:var(--prune-d); }
+    .cmp-table tr:hover td { background:rgba(90,23,67,.6); }
+    .t-name  { font-weight:bold; color:var(--blanc); font-size:13px; }
+    .t-ed    { font-size:10px; color:var(--muted); }
+    .t-badge { display:inline-block; padding:2px 7px; border-radius:10px; font-size:9px; font-weight:bold; background:var(--canard); color:var(--blanc); }
+    .t-prix  { font-weight:bold; color:var(--abricot); font-size:13px; }
+    .t-offre { font-size:10px; color:var(--muted); margin-top:2px; }
+    .t-link  { color:var(--abricot); text-decoration:none; font-size:11px; font-weight:bold; }
+    .t-link:hover { text-decoration:underline; }
+    .t-dots  { display:flex; gap:3px; }
+    .t-dot   { width:7px; height:7px; border-radius:50%; background:var(--border); }
+    .t-dot.on { background:var(--abricot); }
+    .t-plat  { display:flex; flex-direction:column; gap:3px; }
+    .t-pr    { display:flex; align-items:center; gap:4px; font-size:10px; }
+    .t-ok    { color:#6dbb7a; font-size:10px; }
+    .t-no    { color:var(--muted); font-size:10px; opacity:.5; }
+
+    /* GUIDE */
+    .g-intro { text-align:center; margin-bottom:20px; }
+    .g-intro h2 { color:var(--abricot); font-size:17px; margin-bottom:6px; }
+    .g-intro p  { color:var(--muted); font-size:12px; }
+    .uc-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; }
+    .uc-card { background:var(--prune); border-radius:var(--radius); padding:18px; border-left:4px solid var(--abricot); transition:transform .2s,border-color .2s; }
+    .uc-card:hover { transform:translateX(4px); border-color:var(--canard); }
+    .uc-icon  { font-size:24px; margin-bottom:8px; line-height:1; }
+    .uc-title { font-size:14px; font-weight:bold; color:var(--blanc); margin-bottom:4px; }
+    .uc-desc  { font-size:11px; color:var(--muted); margin-bottom:12px; line-height:1.5; }
+    .uc-tools { display:flex; flex-wrap:wrap; gap:6px; }
+    .tool-tag      { padding:4px 10px; border-radius:14px; font-size:11px; border:1px solid var(--canard); background:rgba(71,105,115,.2); color:var(--blanc); }
+    .tool-tag.best { border-color:var(--abricot); background:rgba(238,146,73,.15); color:var(--abricot); font-weight:bold; }
+
+    /* ===== SECTION 3 - PROMPTS ===== */
+    .p-hero { background:#476973; background:var(--canard); border-radius:var(--radius); border:1px solid var(--canard-l); padding:24px; margin-bottom:20px; text-align:center; }
+    .p-hero h2 { color:var(--blanc); font-size:17px; margin-bottom:8px; }
+    .p-hero p  { color:rgba(255,255,255,0.9); font-size:12px; line-height:1.6; }
+
+    .def-quote { background:#2a0b22; border-left:3px solid var(--abricot); padding:12px 16px; border-radius:0 8px 8px 0; font-size:13px; color:var(--blanc); margin-bottom:10px; line-height:1.6; font-style:italic; }
+
+    .recipe-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; margin-bottom:22px; }
+    .recipe-card { background:var(--prune); border-radius:var(--radius); border:1px solid var(--border); padding:16px; border-top:3px solid var(--abricot); }
+    .r-num   { font-size:20px; font-weight:bold; color:var(--abricot); margin-bottom:4px; }
+    .r-title { font-size:13px; font-weight:bold; color:var(--blanc); margin-bottom:6px; }
+    .r-desc  { font-size:11px; color:var(--muted); line-height:1.6; }
+    .r-ex    { margin-top:8px; font-size:11px; color:var(--canard-l); font-style:italic; line-height:1.4; }
+
+    .ba-topic { font-size:11px; font-weight:bold; color:var(--abricot); text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; margin-top:18px; }
+    .ba-cols  { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    @media(max-width:500px){ .ba-cols{ grid-template-columns:1fr; } }
+    .ba-col   { border-radius:10px; overflow:hidden; }
+    .ba-head  { padding:7px 12px; font-size:10px; font-weight:bold; text-transform:uppercase; letter-spacing:.5px; }
+    .ba-bad  .ba-head { background:var(--bordeaux); color:var(--blanc); }
+    .ba-good .ba-head { background:var(--canard);   color:var(--blanc); }
+    .ba-body  { padding:12px; background:#2a0b22; font-size:12px; color:var(--muted); line-height:1.6; }
+    .ba-body strong { color:var(--blanc); }
+
+    .cmp-prompt { background:#5A1743; background:var(--prune); border:2px solid var(--abricot); border-radius:10px; padding:14px 16px; margin-bottom:18px; }
+    .cp-lbl  { font-size:10px; font-weight:bold; color:var(--abricot); text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+    .cp-txt  { font-size:13px; color:var(--blanc); line-height:1.5; font-style:italic; }
+
+    .cmp-grid  { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:12px; }
+    .cmp-card  { background:var(--prune); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden; }
+    .cmp-ch    { display:flex; align-items:center; gap:8px; padding:10px 14px; background:#2a0b22; border-bottom:1px solid var(--border); }
+    .cmp-em    { font-size:18px; }
+    .cmp-nm    { font-size:13px; font-weight:bold; color:var(--blanc); }
+    .cmp-st    { font-size:10px; color:var(--abricot); margin-top:1px; }
+    .cmp-bd    { padding:14px; font-size:12px; color:var(--muted); line-height:1.7; }
+    .cmp-bd strong { color:var(--blanc); }
+    .cmp-tag   { display:inline-block; margin-top:10px; padding:3px 10px; border-radius:12px; font-size:10px; font-weight:bold; background:rgba(71,105,115,.4); color:var(--canard-l); border:1px solid var(--canard); }
+
+    /* ADMIN */
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:500; padding:16px; overflow-y:auto; align-items:flex-start; justify-content:center; }
+    .overlay.open { display:flex; }
+    .modal { background:var(--prune-d); border:1px solid var(--abricot); border-radius:var(--radius); padding:22px; width:100%; max-width:550px; margin:auto; }
+    .modal-hd { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+    .modal-title { font-size:15px; font-weight:bold; color:var(--abricot); }
+    .modal-close { background:none; border:none; color:var(--muted); font-size:20px; cursor:pointer; }
+    .modal-hint  { font-size:11px; color:var(--muted); margin-bottom:16px; line-height:1.5; }
+    .adm-label   { display:block; font-size:10px; color:var(--abricot); text-transform:uppercase; letter-spacing:.5px; margin-bottom:4px; }
+    .adm-select,.adm-input,.adm-textarea { width:100%; padding:8px 10px; background:var(--prune); border:1px solid var(--border); border-radius:7px; color:var(--blanc); font-family:var(--font); font-size:12px; margin-bottom:10px; }
+    .adm-textarea { min-height:70px; resize:vertical; line-height:1.4; }
+    .adm-hint { font-size:10px; color:var(--muted); margin-top:-6px; margin-bottom:10px; }
+    .adm-actions { display:flex; gap:10px; margin-top:16px; }
+    .btn-save  { flex:1; padding:12px; background:var(--abricot); color:var(--prune-d); border:none; border-radius:8px; font-family:var(--font); font-size:13px; font-weight:bold; cursor:pointer; }
+    .btn-save:hover { background:var(--terrecuite); }
+    .btn-reset { padding:12px 14px; background:var(--bordeaux); color:var(--blanc); border:none; border-radius:8px; font-family:var(--font); font-size:11px; cursor:pointer; }
+
+    /* TOAST */
+    .toast { position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--canard); color:var(--blanc); padding:10px 22px; border-radius:22px; font-size:12px; z-index:1000; opacity:0; transition:all .3s; pointer-events:none; white-space:nowrap; }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+    /* FOOTER */
+    footer { text-align:center; padding:18px 16px 26px; color:rgba(255,255,255,.2); font-size:10px; border-top:1px solid var(--border); }
+    footer p { margin-bottom:3px; }
+    .adm-trigger { cursor:pointer; user-select:none; }
+    .adm-trigger:hover { color:rgba(255,255,255,.35); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="h-logo">✨</div>
+  <div class="h-title">L'IA pour tous</div>
+  <div class="h-sub">Comprendre et utiliser l'intelligence artificielle en 2026</div>
+</header>
+
+<nav class="main-nav">
+  <button class="nav-main active" onclick="showSection('s1',this)">🧩 C'est quoi l'IA ?</button>
+  <button class="nav-main" onclick="showSection('s2',this)">🤖 Les outils</button>
+  <button class="nav-main" onclick="showSection('s3',this)">💬 Bien utiliser l'IA</button>
+</nav>
+
+<main>
+
+<!-- ============================================================
+     SECTION 1 — C'EST QUOI L'IA ?
+============================================================ -->
+<div id="s1" class="section active">
+
+  <div class="hero-s1">
+    <div class="big">🧠</div>
+    <h2>L'intelligence artificielle, c'est quoi exactement ?</h2>
+    <p>L'intelligence artificielle est un programme informatique capable d'apprendre à partir d'exemples, de reconnaître des schémas et de prendre des décisions — à une vitesse impossible pour nous. Pas de magie : juste des mathématiques et d'énormes quantités de données.</p>
+  </div>
+
+  <div class="card-g">
+    <h3>🌍 L'IA est déjà partout dans votre vie</h3>
+    <p style="margin-bottom:14px">Vous utilisez l'IA chaque jour sans forcément le savoir. Elle est discrète, intégrée, invisible — et pourtant omniprésente depuis des années.</p>
+  </div>
+  <div class="life-grid">
+    <div class="life-card"><div class="life-icon">📱</div><div class="life-label">Face ID</div><div class="life-desc">Votre téléphone reconnaît votre visage grâce à l'IA</div></div>
+    <div class="life-card"><div class="life-icon">🎬</div><div class="life-label">Netflix</div><div class="life-desc">Les recommandations de films sont calculées par une IA</div></div>
+    <div class="life-card"><div class="life-icon">📧</div><div class="life-label">Anti-spam</div><div class="life-desc">Votre boîte trie automatiquement les e-mails indésirables</div></div>
+    <div class="life-card"><div class="life-icon">🗺️</div><div class="life-label">GPS</div><div class="life-desc">Les itinéraires sont calculés en temps réel selon le trafic</div></div>
+    <div class="life-card"><div class="life-icon">🛍️</div><div class="life-label">Amazon</div><div class="life-desc">« Vous aimerez aussi… » — recommandations personnalisées</div></div>
+    <div class="life-card"><div class="life-icon">🎵</div><div class="life-label">Spotify</div><div class="life-desc">Vos playlists générées selon vos goûts musicaux</div></div>
+    <div class="life-card"><div class="life-icon">🏦</div><div class="life-label">Banque</div><div class="life-desc">Détection automatique des transactions suspectes</div></div>
+    <div class="life-card"><div class="life-icon">🌡️</div><div class="life-label">Météo</div><div class="life-desc">Les prévisions utilisent des IA pour analyser les données</div></div>
+  </div>
+
+  <div class="card-g" style="margin-bottom:10px"><h3>🔑 IA classique vs IA Générative — quelle différence ?</h3><p>Toutes les IA ne se ressemblent pas. Il y a deux grandes familles :</p></div>
+  <div class="vs-grid">
+    <div class="vs-card">
+      <div class="vs-title">🔧 IA classique (ou « étroite »)</div>
+      <ul class="dot-list">
+        <li>Faite pour <strong>une seule tâche</strong> précise</li>
+        <li>Ne sait faire que ce pour quoi elle a été programmée</li>
+        <li>Très efficace dans son domaine, zéro ailleurs</li>
+        <li>Exemples : reconnaissance de visage, tri de spam, GPS</li>
+        <li>Elle <strong>ne crée rien</strong> — elle classe, prédit, reconnaît</li>
+      </ul>
+    </div>
+    <div class="vs-mid">⚡</div>
+    <div class="vs-card hl">
+      <div class="vs-title" style="color:var(--abricot)">✨ IA Générative (IAG)</div>
+      <ul class="dot-list">
+        <li>Capable de <strong>créer du nouveau contenu</strong> : texte, images, musique…</li>
+        <li>Peut répondre à une infinité de questions différentes</li>
+        <li>A appris sur des milliards de textes, images, sons</li>
+        <li>Exemples : ChatGPT, Claude, Gemini, Suno, Dall-E…</li>
+        <li>Elle <strong>génère, invente, adapte</strong> — c'est la révolution 2022–2026</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="analogy">
+    <div class="a-title">🎓 Comment ça fonctionne concrètement ?</div>
+    <p>Imaginez <strong>un stagiaire ultra-brillant</strong> qui aurait lu l'intégralité d'Internet, tous les livres, tous les articles scientifiques, tous les scripts de films… avant d'arriver au bureau. Il ne comprend pas tout (il n'a pas vécu les choses), mais il est capable de <strong>répondre à presque toutes vos questions</strong> en s'appuyant sur tout ce qu'il a lu. L'IA générative fonctionne pareil : à partir de milliards d'exemples, elle a appris à <strong>prédire quel mot vient après quel autre</strong> — et de cette capacité simple est née une intelligence surprenante.</p>
+  </div>
+
+  <div class="card-g">
+    <h3>📅 L'IA générative en quelques dates clés</h3>
+    <ul class="timeline" style="margin-top:14px">
+      <li class="tl-item"><div class="tl-dot"></div><div class="tl-year">2017</div><div class="tl-text">Google invente l'architecture « Transformer » — la base technique de tous les modèles actuels.</div></li>
+      <li class="tl-item"><div class="tl-dot"></div><div class="tl-year">2020</div><div class="tl-text">OpenAI sort GPT-3, premier modèle capable de rédiger des textes convaincants. Réservé aux chercheurs.</div></li>
+      <li class="tl-item"><div class="tl-dot"></div><div class="tl-year">Nov 2022</div><div class="tl-text">ChatGPT est lancé au grand public. 1 million d'utilisateurs en 5 jours. La révolution commence.</div></li>
+      <li class="tl-item"><div class="tl-dot"></div><div class="tl-year">2023</div><div class="tl-text">Google (Gemini), Microsoft (Copilot), Anthropic (Claude), Mistral (France) entrent dans la course.</div></li>
+      <li class="tl-item"><div class="tl-dot"></div><div class="tl-year">2025–2026</div><div class="tl-text">L'IA générative crée du texte, des images, de la musique, des vidéos, du code — et s'installe dans le quotidien de millions de personnes.</div></li>
+    </ul>
+  </div>
+
+  <div class="grid-2">
+    <div class="card-g">
+      <h3>✅ Ce que l'IA fait très bien</h3>
+      <ul class="dot-list" style="margin-top:6px">
+        <li>Rédiger, reformuler, corriger des textes</li>
+        <li>Répondre à des questions complexes</li>
+        <li>Résumer de longs documents</li>
+        <li>Traduire rapidement et fidèlement</li>
+        <li>Générer des idées et suggestions créatives</li>
+        <li>Créer des images, de la musique, des slides</li>
+      </ul>
+    </div>
+    <div class="card-g">
+      <h3>⚠️ Les limites importantes</h3>
+      <ul class="dot-list" style="margin-top:6px">
+        <li>Elle peut <strong>inventer des informations fausses</strong> avec aplomb</li>
+        <li>Elle ne connaît pas les événements très récents</li>
+        <li>Elle n'a ni émotions, ni conscience, ni opinions vraies</li>
+        <li>Elle peut se tromper en maths ou en logique</li>
+        <li>Elle ne remplace pas un médecin, avocat ou expert</li>
+        <li>Toujours vérifier les informations importantes</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card-g" style="border-color:var(--abricot);text-align:center">
+    <h3>🚀 Prêt à découvrir les outils ?</h3>
+    <p>Passez à la section suivante pour explorer les 11 principaux outils d'IA générative disponibles aujourd'hui.</p>
+    <button class="cta-btn" onclick="showSection('s2',document.querySelectorAll('.nav-main')[1])">Découvrir les outils →</button>
+  </div>
+
+</div><!-- /s1 -->
+
+
+<!-- ============================================================
+     SECTION 2 — LES OUTILS
+============================================================ -->
+<div id="s2" class="section">
+  <nav class="sub-nav">
+    <button class="nav-sub active" onclick="showSub('v-cards',this)">🃏 Les fiches</button>
+    <button class="nav-sub" onclick="showSub('v-table',this)">📊 Tableau</button>
+    <button class="nav-sub" onclick="showSub('v-guide',this)">🧭 Quel outil ?</button>
+  </nav>
+
+  <div id="v-cards" class="subview active">
+    <div class="s-intro"><p>Appuyez sur une fiche pour voir les détails, les plateformes disponibles et les tarifs</p></div>
+    <div class="filter-bar" id="filterBar"></div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </div>
+
+  <div id="v-table" class="subview">
+    <div class="s-intro"><p>Vue d'ensemble comparative · Défilez horizontalement si besoin</p></div>
+    <div class="table-wrap"><table class="cmp-table" id="cmpTable"></table></div>
+  </div>
+
+  <div id="v-guide" class="subview">
+    <div class="g-intro">
+      <h2>🧭 Quel outil pour moi ?</h2>
+      <p>Trouvez l'outil idéal selon votre besoin · ★ = meilleur choix</p>
+    </div>
+    <div class="uc-grid" id="useCases"></div>
+  </div>
+</div><!-- /s2 -->
+
+
+<!-- ============================================================
+     SECTION 3 — PROMPTS
+============================================================ -->
+<div id="s3" class="section">
+
+  <div class="p-hero">
+    <h2>💬 Comment bien parler à une IA ?</h2>
+    <p>L'IA est puissante, mais la qualité de votre question détermine la qualité de la réponse. Apprendre à bien formuler une demande, c'est comme apprendre à bien expliquer à quelqu'un ce que vous voulez — ça change tout.</p>
+  </div>
+
+  <div class="card-g">
+    <h3>💡 C'est quoi un prompt ?</h3>
+    <div class="def-quote">Un prompt, c'est simplement le message que vous envoyez à l'IA. C'est votre question, votre demande, votre instruction.</div>
+    <p>Le mot « prompt » vient de l'anglais et signifie « instruction ». En pratique, c'est tout ce que vous tapez dans la zone de texte. La différence entre un bon et un mauvais prompt peut transformer une réponse inutile en une réponse parfaitement adaptée à votre besoin.</p>
+  </div>
+
+  <div class="card-g" style="margin-bottom:12px"><h3>🍳 La recette du bon prompt — 4 ingrédients</h3><p>Vous n'avez pas besoin de tous les utiliser à chaque fois, mais plus vous en ajoutez, meilleure sera la réponse.</p></div>
+  <div class="recipe-grid">
+    <div class="recipe-card">
+      <div class="r-num">① Rôle</div>
+      <div class="r-title">Qui doit parler ?</div>
+      <div class="r-desc">Demandez à l'IA d'adopter un rôle précis. Ça oriente toute la réponse vers le bon registre.</div>
+      <div class="r-ex">« Tu es un professeur qui explique simplement… » / « Tu es un professionnel RH… »</div>
+    </div>
+    <div class="recipe-card">
+      <div class="r-num">② Contexte</div>
+      <div class="r-title">Pour qui, pourquoi ?</div>
+      <div class="r-desc">Expliquez votre situation. L'IA ne vous connaît pas — donnez-lui les informations utiles.</div>
+      <div class="r-ex">« Je dois envoyer cet e-mail à mon directeur demain matin… » / « Mon destinataire est débutant total… »</div>
+    </div>
+    <div class="recipe-card">
+      <div class="r-num">③ Tâche</div>
+      <div class="r-title">Que faire exactement ?</div>
+      <div class="r-desc">Soyez précis sur ce que vous voulez. Un verbe d'action clair vaut mieux qu'une demande floue.</div>
+      <div class="r-ex">« Rédige… » / « Résume en 5 points… » / « Traduis en conservant le ton formel… »</div>
+    </div>
+    <div class="recipe-card">
+      <div class="r-num">④ Format</div>
+      <div class="r-title">Comment le présenter ?</div>
+      <div class="r-desc">Précisez la longueur, la forme, le style. Sinon l'IA choisit pour vous — pas toujours ce qu'il faut.</div>
+      <div class="r-ex">« En 3 paragraphes » / « Sous forme de liste » / « 150 mots maximum » / « Sans jargon »</div>
+    </div>
+  </div>
+
+  <div class="card-g" style="margin-bottom:12px"><h3>🔄 Avant / Après — même demande, résultat radicalement différent</h3></div>
+
+  <div class="ba-topic">Exemple 1 · Rédiger un message d'excuse</div>
+  <div class="ba-cols">
+    <div class="ba-col ba-bad"><div class="ba-head">❌ Prompt trop vague</div><div class="ba-body">Écris un message d'excuse pour un retard.</div></div>
+    <div class="ba-col ba-good"><div class="ba-head">✅ Prompt bien construit</div><div class="ba-body"><strong>Tu es un professionnel courtois.</strong> Rédige un e-mail d'excuse à mon directeur pour mon retard de 30 minutes à la réunion de ce matin. Raison : problème de transport. Ton formel mais sincère. Maximum 80 mots.</div></div>
+  </div>
+
+  <div class="ba-topic">Exemple 2 · Comprendre un sujet complexe</div>
+  <div class="ba-cols">
+    <div class="ba-col ba-bad"><div class="ba-head">❌ Prompt trop vague</div><div class="ba-body">Explique-moi la retraite complémentaire.</div></div>
+    <div class="ba-col ba-good"><div class="ba-head">✅ Prompt bien construit</div><div class="ba-body">Explique-moi la retraite complémentaire <strong>comme si j'avais 25 ans et débutais ma carrière</strong>, sans jargon technique. Dis-moi concrètement à quoi ça correspond et ce que ça change pour moi. Maximum 5 points.</div></div>
+  </div>
+
+  <div class="ba-topic">Exemple 3 · Organiser un événement</div>
+  <div class="ba-cols">
+    <div class="ba-col ba-bad"><div class="ba-head">❌ Prompt trop vague</div><div class="ba-body">Comment organiser un anniversaire ?</div></div>
+    <div class="ba-col ba-good"><div class="ba-head">✅ Prompt bien construit</div><div class="ba-body">Aide-moi à organiser <strong>un anniversaire surprise pour ma mère, 70 ans, le 15 juin</strong>. Environ 20 personnes, budget 300 €, chez moi. Elle adore la cuisine méditerranéenne et la musique des années 80. Propose un planning sur 4 semaines.</div></div>
+  </div>
+
+  <div style="height:20px"></div>
+
+  <div class="card-g" style="margin-bottom:14px">
+    <h3>🔬 Même prompt, réponses différentes selon l'IA</h3>
+    <p>Chaque IA a son propre style. Voici comment trois d'entre elles répondent au même prompt :</p>
+  </div>
+
+  <div class="cmp-prompt">
+    <div class="cp-lbl">Le prompt envoyé à chaque IA</div>
+    <div class="cp-txt">« Tu es un ami bienveillant. Explique-moi en 3 phrases simples pourquoi il est important de bien dormir. Je suis quelqu'un de très occupé qui sacrifie souvent ses nuits. »</div>
+  </div>
+
+  <div class="cmp-grid">
+    <div class="cmp-card">
+      <div class="cmp-ch"><div class="cmp-em">🤖</div><div><div class="cmp-nm">ChatGPT</div><div class="cmp-st">Direct, pratique, orienté action</div></div></div>
+      <div class="cmp-bd">Dormir, c'est pas du temps perdu — c'est ton corps qui <strong>consolide tes apprentissages, récupère tes muscles et nettoie ton cerveau</strong>. En dormant moins de 7 heures, tu prends de moins bonnes décisions sans même t'en rendre compte. <strong>Sacrifier le sommeil pour être plus productif, c'est en réalité l'inverse</strong> : tu travailles plus longtemps, mais moins bien.<div class="cmp-tag">📋 Structuré, clair, pratique</div></div>
+    </div>
+    <div class="cmp-card">
+      <div class="cmp-ch"><div class="cmp-em">🧠</div><div><div class="cmp-nm">Claude</div><div class="cmp-st">Nuancé, empathique, développé</div></div></div>
+      <div class="cmp-bd">Je comprends cette pression qui donne l'impression que <strong>dormir moins est un investissement rentable</strong> — mais c'est en réalité l'inverse. Ton cerveau utilise la nuit pour consolider tes souvenirs, réguler tes émotions et éliminer les toxines accumulées : sans ce temps, tu travailles en mode dégradé sans même t'en apercevoir. La bonne nouvelle : <strong>même quelques nuits récupérées changent tout</strong> — ton humeur, ta concentration, ta prise de décision.<div class="cmp-tag">💭 Empathique et nuancé</div></div>
+    </div>
+    <div class="cmp-card">
+      <div class="cmp-ch"><div class="cmp-em">🔍</div><div><div class="cmp-nm">Perplexity</div><div class="cmp-st">Factuel, sourcé, informatif</div></div></div>
+      <div class="cmp-bd">Le manque de sommeil <strong>réduit vos capacités cognitives de 20 à 40 %</strong> dès la première nuit courte selon les études en neurosciences — ce qui signifie que vous travaillez moins vite et moins bien que vous le croyez. Votre cerveau consolide les apprentissages et élimine les déchets métaboliques uniquement pendant le sommeil profond, ce qui est impossible à « rattraper » le week-end. <strong>Dormir 7 à 9 heures n'est pas un luxe, c'est la condition de votre performance.</strong><div class="cmp-tag">📊 Chiffres et sources cités</div></div>
+    </div>
+  </div>
+
+  <div style="height:20px"></div>
+  <div class="grid-2">
+    <div class="card-g">
+      <h3>💡 Astuces supplémentaires</h3>
+      <ul class="dot-list" style="margin-top:8px">
+        <li><strong>Relancez !</strong> Si la réponse ne convient pas, demandez « plus court », « plus simple », « plus formel »…</li>
+        <li><strong>Donnez un exemple.</strong> « Réponds comme dans cet exemple : … » guide très efficacement</li>
+        <li><strong>Posez une question à la fois.</strong> Trop de demandes dans un seul message = réponses superficielles</li>
+      </ul>
+    </div>
+    <div class="card-g">
+      <h3>⚠️ Erreurs fréquentes à éviter</h3>
+      <ul class="dot-list" style="margin-top:8px">
+        <li><strong>Faire confiance aveuglément.</strong> L'IA peut inventer des faits avec beaucoup de conviction</li>
+        <li><strong>Abandonner au premier essai.</strong> L'IA s'améliore avec vos retours — dialoguez !</li>
+        <li><strong>Oublier le contexte.</strong> Plus vous en donnez, plus la réponse est adaptée à votre situation</li>
+      </ul>
+    </div>
+  </div>
+
+</div><!-- /s3 -->
+
+</main>
+
+<!-- ADMIN -->
+<div class="overlay" id="adminOverlay">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title">⚙️ Mode édition</div>
+      <button class="modal-close" onclick="closeAdmin()">✕</button>
+    </div>
+    <p class="modal-hint">Mettez à jour les infos d'un outil. Les modifications sont sauvegardées dans ce navigateur.</p>
+    <label class="adm-label">Choisir un outil</label>
+    <select class="adm-select" id="admSelect" onchange="loadAdmForm()"></select>
+    <div id="admForm"></div>
+    <div class="adm-actions">
+      <button class="btn-save" onclick="saveAdmin()">💾 Sauvegarder</button>
+      <button class="btn-reset" onclick="resetAdmin()">↺ Réinitialiser tout</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<footer>
+  <p>Informations à jour en 2026 · Tarifs et limites peuvent évoluer</p>
+  <p>Ne remplace pas un avis professionnel</p>
+  <p><span class="adm-trigger" onclick="adminTrigger()">v2.0</span></p>
+</footer>
+
+<script>
+/* ================================================================
+   DONNÉES — 11 outils avec plateformes
+================================================================ */
+const DEFAULT_DATA = [
+  { id:"chatgpt", nom:"ChatGPT", emoji:"🤖", editeur:"OpenAI · États-Unis", categorie:"Texte & Conversation", slogan:"Le pionnier, le plus connu",
+    description:"ChatGPT est l'outil qui a rendu l'IA accessible au grand public en 2022. Il répond à vos questions, rédige des textes, explique des concepts et aide dans une infinité de tâches du quotidien. C'est souvent le meilleur point de départ pour découvrir l'IA.",
+    usages:["Rédiger des e-mails, lettres, textes","Expliquer un sujet compliqué simplement","Corriger et améliorer vos écrits","Obtenir des conseils pratiques"],
+    gratuit:{ acces:"GPT-4o mini + accès limité GPT-4o", limites:"Nombre de messages limité par heure avec GPT-4o", inclus:["Application web et mobile","Génération d'images basique","Mode vocal simple"] },
+    payant:{ prix:"20 $/mois", offre:"ChatGPT Plus", inclus:["GPT-4o sans limite","DALL-E pour créer des images","Mode vocal avancé avec vision","Accès prioritaire aux nouveautés"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"Version complète, toutes les fonctionnalités", delta:"" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application officielle, très bien faite", delta:"Le mode vocal avancé (conversation naturelle) est particulièrement immersif sur mobile" },
+      { icon:"🖥️", nom:"Desktop — Windows & Mac", note:"Application native disponible", delta:"Notifications bureau et accès rapide depuis la barre des tâches — pratique pour un usage intensif" }
+    ],
+    forts:["Très populaire → beaucoup de tutoriels disponibles","Polyvalent, sait tout faire un peu","Application mobile excellente"],
+    limites:["Peut inventer des informations (toujours vérifier)","Limites gratuites parfois frustrantes"],
+    facilite:5, site:"https://chat.openai.com" },
+
+  { id:"claude", nom:"Claude", emoji:"🧠", editeur:"Anthropic · États-Unis", categorie:"Texte & Conversation", slogan:"L'IA qui pense et nuance",
+    description:"Claude est réputé pour ses réponses longues, nuancées et très bien rédigées. Il excelle dans l'analyse de documents, la rédaction soignée et les discussions approfondies. Il est souvent plus prudent et honnête sur ce qu'il ne sait pas.",
+    usages:["Analyser et résumer de longs documents","Rédiger avec un style soigné et nuancé","Réviser et critiquer des textes","Discuter d'idées complexes en profondeur"],
+    gratuit:{ acces:"Claude Sonnet (version très performante)", limites:"Quota journalier de messages — se renouvelle chaque jour", inclus:["Accès web et mobile","Gestion de très longs documents","Conversations approfondies"] },
+    payant:{ prix:"20 $/mois", offre:"Claude Pro", inclus:["5× plus de messages par jour","Accès à Claude Opus (plus puissant)","Projets avec mémoire entre conversations","Accès prioritaire"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"Version complète avec toutes les fonctionnalités", delta:"La gestion de Projets (mémoire entre sessions) est disponible uniquement ici" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application officielle disponible", delta:"Interface légèrement simplifiée ; les Projets sont accessibles mais moins ergonomiques" },
+      { icon:"🖥️", nom:"Desktop", note:"Pas d'application dédiée", delta:"Utiliser via le navigateur — fonctionne très bien en onglet épinglé" }
+    ],
+    forts:["Textes particulièrement bien rédigés","Très honnête sur ses propres limites","Excellent pour les longs documents"],
+    limites:["Moins connu → moins de tutoriels en ligne","Quota gratuit parfois serré en fin de journée"],
+    facilite:5, site:"https://claude.ai" },
+
+  { id:"gemini", nom:"Gemini", emoji:"✨", editeur:"Google · États-Unis", categorie:"Multimodal & Google", slogan:"L'IA de Google, intégrée partout",
+    description:"Gemini est l'assistant IA de Google. Son grand avantage : il est intégré dans Gmail, Google Docs et Drive. Il peut aussi effectuer des recherches sur le web en temps réel pour vous donner des informations toujours à jour.",
+    usages:["Aide directement dans Gmail et Google Docs","Rechercher des infos récentes sur le web","Analyser des images et photos","Résumer et organiser vos e-mails"],
+    gratuit:{ acces:"Gemini 2.0 Flash", limites:"Fonctionnalités avancées réservées aux abonnés Google One", inclus:["Accès web et mobile","Recherche web en temps réel","Analyse d'images","Intégration Google basique"] },
+    payant:{ prix:"21,99 €/mois", offre:"Google One AI Premium", inclus:["Gemini Advanced (modèle le plus puissant)","2 To de stockage Google inclus","Intégration complète Gmail / Docs / Drive / Slides","Gemini dans les applis Android"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"Version complète sur gemini.google.com", delta:"Intégration directe avec Google Workspace (Docs, Gmail, Drive)" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application officielle + intégration Android profonde", delta:"Sur Android : peut remplacer Google Assistant — accessible par maintien du bouton Accueil" },
+      { icon:"🖥️", nom:"Desktop — Chrome & Workspace", note:"Intégré dans Chrome et les apps Google Workspace", delta:"Sur Chromebook : accès encore plus fluide car directement dans le système" }
+    ],
+    forts:["Idéal si vous utilisez déjà Gmail et Google Drive","Informations toujours récentes (accès web)","Très bon pour analyser des images"],
+    limites:["Moins fort que ChatGPT/Claude pour la rédaction pure","L'abonnement est lié à Google One (stockage)"],
+    facilite:5, site:"https://gemini.google.com" },
+
+  { id:"copilot", nom:"Copilot", emoji:"🪟", editeur:"Microsoft · États-Unis", categorie:"Productivité & Office", slogan:"L'assistant IA dans Microsoft Office",
+    description:"Copilot est l'assistant IA de Microsoft, intégré dans Windows, Word, Excel, PowerPoint et Teams. C'est l'outil idéal si vous êtes déjà utilisateur de la suite Office au quotidien. Accessible gratuitement via le navigateur Edge.",
+    usages:["Aide dans Word, Excel, PowerPoint","Rédiger et résumer des e-mails Outlook","Créer des présentations automatiquement","Recherche web intelligente via Edge"],
+    gratuit:{ acces:"Copilot basé sur GPT-4o via Edge et le web", limites:"Fonctionnalités Office (Word, Excel…) non incluses gratuitement", inclus:["Accès via navigateur Edge ou copilot.microsoft.com","Recherche web intégrée","Génération d'images (Designer)"] },
+    payant:{ prix:"30 $/mois", offre:"Microsoft 365 Copilot", inclus:["Intégration complète Word / Excel / PowerPoint / Outlook","Résumé automatique de réunions Teams","Sécurité entreprise renforcée"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"Accès gratuit sur copilot.microsoft.com", delta:"Génération d'images Bing Designer incluse gratuitement" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application officielle Copilot disponible", delta:"Interface simplifiée, idéale pour les recherches rapides en déplacement" },
+      { icon:"🖥️", nom:"Desktop — Windows 11", note:"Intégré nativement dans Windows 11", delta:"Accessible depuis la barre des tâches via Win+C — sans ouvrir de navigateur" }
+    ],
+    forts:["Parfait pour les habitués de la suite Microsoft","Gratuit via Edge sans installation","Génération d'images incluse"],
+    limites:["Abonnement très cher pour les particuliers","Moins puissant que ChatGPT hors du contexte Office"],
+    facilite:4, site:"https://copilot.microsoft.com" },
+
+  { id:"mistral", nom:"Mistral", emoji:"💨", editeur:"Mistral AI · France 🇫🇷", categorie:"Texte & Conversation", slogan:"La fierté française de l'IA",
+    description:"Mistral AI est une startup française qui développe des modèles d'IA très compétitifs. Son assistant Le Chat est une excellente alternative à ChatGPT, avec un engagement fort pour la souveraineté numérique et la confidentialité des données en Europe.",
+    usages:["Rédiger des textes en français avec finesse","Questions et réponses générales","Générer des images","Traduction et reformulation"],
+    gratuit:{ acces:"Mistral Large + Pixtral via Le Chat", limites:"Quotas journaliers sur certaines fonctionnalités avancées", inclus:["Le Chat gratuit (web et mobile)","Génération d'images","Recherche web","Application mobile disponible"] },
+    payant:{ prix:"14,99 €/mois", offre:"Le Chat Pro", inclus:["Quota nettement augmenté","Accès prioritaire","Fonctionnalités avancées en avant-première","Support prioritaire"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"chat.mistral.ai — version complète", delta:"" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application Le Chat disponible", delta:"Parité quasi complète avec le web — bonne expérience mobile" },
+      { icon:"🖥️", nom:"Desktop", note:"Pas d'application dédiée", delta:"Via navigateur — identique au web. Les modèles open source peuvent être installés localement sur un PC puissant" }
+    ],
+    forts:["Données hébergées en Europe → meilleure confidentialité","Très bon niveau en français","Une startup française à soutenir !"],
+    limites:["Moins connu → moins de tutoriels en ligne","Écosystème moins développé que ChatGPT"],
+    facilite:5, site:"https://chat.mistral.ai" },
+
+  { id:"perplexity", nom:"Perplexity", emoji:"🔍", editeur:"Perplexity AI · États-Unis", categorie:"Recherche & Information", slogan:"Le moteur de recherche du futur",
+    description:"Perplexity n'est pas un simple assistant IA : c'est un moteur de recherche intelligent. Il cherche sur le web en temps réel et vous donne des réponses directes avec des sources vérifiables. L'idéal pour s'informer sans risquer des infos périmées.",
+    usages:["Rechercher des informations récentes et fiables","Vérifier des faits avec sources citées","Suivre l'actualité et comprendre un sujet","Comparer des produits ou services"],
+    gratuit:{ acces:"Recherches illimitées + 5 recherches Pro/jour", limites:"Modèles avancés (Claude, GPT-4o) limités à 5/jour", inclus:["Recherches web illimitées","Sources toujours citées","Application mobile","Espaces thématiques (Focus)"] },
+    payant:{ prix:"20 $/mois", offre:"Perplexity Pro", inclus:["Accès illimité aux meilleurs modèles","Chargement de fichiers pour les analyser","300+ recherches Pro/jour","Accès API"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"perplexity.ai — version complète", delta:"" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application très soignée et rapide", delta:"Peut être définie comme assistant par défaut sur Android — très pratique pour chercher en vocal" },
+      { icon:"🖥️", nom:"Desktop — Extension navigateur", note:"Extension Chrome et Safari disponible", delta:"Recherche directement depuis la barre d'adresse du navigateur — très efficace au quotidien" }
+    ],
+    forts:["Toujours à jour grâce au web en temps réel","Cite ses sources → vérifiable facilement","Version gratuite très généreuse"],
+    limites:["Moins adapté pour écrire de longs textes créatifs","Moins puissant pour les tâches de rédaction pure"],
+    facilite:5, site:"https://perplexity.ai" },
+
+  { id:"deepseek", nom:"DeepSeek", emoji:"🐋", editeur:"DeepSeek · Chine 🇨🇳", categorie:"Texte & Conversation", slogan:"L'IA chinoise qui a surpris le monde",
+    description:"DeepSeek est une IA chinoise qui a fait sensation début 2025 en offrant des performances comparables à GPT-4 à un coût très bas. Particulièrement apprécié pour la programmation et le raisonnement logique. Version gratuite très généreuse.",
+    usages:["Programmer et déboguer du code","Résoudre des problèmes de maths ou de logique","Questions et réponses générales","Rédaction et traduction"],
+    gratuit:{ acces:"DeepSeek V3 et R1 gratuits (très performants)", limites:"Peut être lent ou indisponible aux heures de forte demande", inclus:["Accès web et mobile entièrement gratuit","Modèle de raisonnement avancé (R1)","Mode 'réflexion visible' — le modèle montre comment il pense"] },
+    payant:{ prix:"Très peu cher via API", offre:"API DeepSeek", inclus:["Accès API pour développeurs","Coût environ 100× moins cher que GPT-4","Hébergement local possible (open source)"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"chat.deepseek.com — accès gratuit", delta:"" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application officielle disponible", delta:"Parité avec le web — bonne expérience mobile globalement" },
+      { icon:"🖥️", nom:"Desktop", note:"Pas d'application dédiée", delta:"Via navigateur. Le modèle open source peut être installé localement sur un PC puissant, sans connexion internet" }
+    ],
+    forts:["Gratuit et très performant","Mode réflexion : on voit comment il raisonne","Excellent pour le code et les maths"],
+    limites:["Données hébergées en Chine → questions de confidentialité","Peut être lent en période de forte demande","Censure sur certains sujets politiques"],
+    facilite:3, site:"https://chat.deepseek.com" },
+
+  { id:"gamma", nom:"Gamma", emoji:"📊", editeur:"Gamma App · États-Unis", categorie:"Présentations & Slides", slogan:"Des présentations magnifiques en secondes",
+    description:"Gamma crée automatiquement des présentations, sites web et documents visuels à partir d'un simple texte ou d'une idée. Décrivez votre sujet, choisissez un style — Gamma génère des slides professionnelles en quelques secondes. Fini les heures sur PowerPoint !",
+    usages:["Créer des slides professionnelles rapidement","Générer une présentation depuis un texte ou plan","Créer des pages web simples","Présenter une idée ou un projet"],
+    gratuit:{ acces:"10 générations IA gratuites par mois", limites:"Quota limité à 10 créations IA, logo Gamma visible", inclus:["10 créations IA (renouvellement mensuel)","Tous les thèmes visuels","Partage par lien public","Collaboration basique"] },
+    payant:{ prix:"8 $/mois (Plus) · 15 $/mois (Pro)", offre:"Gamma Plus / Pro", inclus:["Générations IA illimitées","Suppression du logo Gamma","Export PowerPoint et PDF","Analytics","Domaine personnalisé"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"Usage principal — optimisé pour grand écran", delta:"Toutes les fonctionnalités de création disponibles ici" },
+      { icon:"📱", nom:"Mobile", note:"Pas d'application dédiée — consultation uniquement", delta:"L'édition et la création sont très difficiles sur petit écran. Mobile = lecture et partage uniquement" },
+      { icon:"🖥️", nom:"Desktop", note:"Via navigateur — fortement recommandé", delta:"L'édition de slides nécessite un grand écran pour être confortable — à faire sur ordinateur" }
+    ],
+    forts:["Résultat magnifique en quelques secondes","Très facile à utiliser, aucune compétence requise","Idéal pour les non-designers"],
+    limites:["10 créations gratuites vite épuisées","Moins de contrôle fin que PowerPoint pour les détails"],
+    facilite:5, site:"https://gamma.app" },
+
+  { id:"napkin", nom:"Napkin", emoji:"✏️", editeur:"Napkin AI · États-Unis", categorie:"Visuels & Schémas", slogan:"Vos textes transformés en schémas visuels",
+    description:"Napkin génère automatiquement des schémas, infographies et visuels à partir de vos textes. Parfait pour illustrer un concept, un processus ou une idée sans être graphiste. Collez votre texte — Napkin propose plusieurs visualisations.",
+    usages:["Créer des schémas et organigrammes","Illustrer un concept ou un processus","Générer des infographies rapidement","Créer des visuels pour présentations ou réseaux sociaux"],
+    gratuit:{ acces:"Fonctionnalités de base disponibles", limites:"Nombre de créations limité, export avec filigrane", inclus:["Génération de schémas depuis texte","Bibliothèque de styles visuels","Export PNG basique"] },
+    payant:{ prix:"Environ 10 $/mois", offre:"Napkin Pro", inclus:["Créations illimitées","Export haute qualité sans filigrane","Styles premium","Intégration Notion / Google Slides"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"napkin.ai — usage principal", delta:"" },
+      { icon:"📱", nom:"Mobile", note:"Pas d'application dédiée", delta:"Site peu adapté au mobile. La création de schémas nécessite un clavier et un grand écran" },
+      { icon:"🖥️", nom:"Desktop", note:"Via navigateur — recommandé", delta:"Fortement conseillé pour profiter de l'espace de travail et de l'édition fine" }
+    ],
+    forts:["Aucune compétence graphique requise","Résultats souvent surprenants et élégants","Très rapide et intuitif"],
+    limites:["L'IA choisit parfois des visuels peu pertinents","Peu adapté pour des textes très techniques"],
+    facilite:5, site:"https://napkin.ai" },
+
+  { id:"suno", nom:"Suno", emoji:"🎵", editeur:"Suno AI · États-Unis", categorie:"Musique & Audio", slogan:"Composez une chanson en décrivant ce que vous voulez",
+    description:"Suno génère des chansons complètes (paroles + musique + voix chantée) à partir d'une simple description en texte. Choisissez un style musical, un thème, une ambiance — Suno compose pour vous en quelques secondes. Magique pour une surprise originale !",
+    usages:["Créer une chanson originale pour un événement","Composer de la musique de fond","Générer une surprise musicale pour un proche","Explorer différents styles musicaux"],
+    gratuit:{ acces:"50 crédits par jour (environ 10 chansons)", limites:"Usage personnel uniquement, watermark audio", inclus:["~10 chansons par jour gratuitement","Tous les styles musicaux disponibles","Accès web et mobile","Partage par lien"] },
+    payant:{ prix:"8 $/mois (Pro) · 24 $/mois (Premier)", offre:"Suno Pro / Premier", inclus:["500 à 2000 crédits par mois","Usage commercial autorisé","Génération sans file d'attente","Téléchargement MP3 et WAV","Pas de watermark"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"suno.com — version complète", delta:"" },
+      { icon:"📱", nom:"Mobile — iOS & Android", note:"Application officielle disponible", delta:"Très pratique pour écouter et partager ses créations. La création fonctionne aussi bien que sur le web" },
+      { icon:"🖥️", nom:"Desktop", note:"Via navigateur — très bien", delta:"Pratique pour écouter avec de bonnes enceintes. Pas d'application native mais le site web fonctionne parfaitement" }
+    ],
+    forts:["Résultats bluffants et musicalement cohérents","Très simple : juste décrire en quelques mots","Version gratuite très généreuse pour usage personnel"],
+    limites:["Droits d'auteur flous en version gratuite","Peu de contrôle fin sur le résultat","Paroles parfois approximatives"],
+    facilite:5, site:"https://suno.com" },
+
+  { id:"notebooklm", nom:"NotebookLM", emoji:"📓", editeur:"Google · États-Unis", categorie:"Documents & Étude", slogan:"Posez des questions sur vos documents",
+    description:"NotebookLM vous permet de charger vos propres documents (PDF, textes, liens web) et de poser des questions dessus. Sa fonction phare : générer un podcast audio de deux personnes qui discutent de votre document. Idéal pour apprendre sans lire !",
+    usages:["Poser des questions sur vos propres documents PDF","Générer un podcast audio résumant un document","Créer des fiches de révision automatiquement","Analyser des rapports ou des cours"],
+    gratuit:{ acces:"Entièrement gratuit (compte Google requis)", limites:"Maximum 50 notebooks, 50 sources par notebook", inclus:["50 espaces de travail (notebooks)","Génération de podcasts audio (Audio Overview)","Questions-réponses sur vos documents","Cartes mentales automatiques","FAQ générées automatiquement"] },
+    payant:{ prix:"Inclus dans Google One AI Premium (21,99 €/mois)", offre:"NotebookLM Plus", inclus:["5× plus de notebooks et de sources","Personnalisation des podcasts générés","Partage et collaboration","Fonctionnalités avancées en avant-première"] },
+    plateformes:[
+      { icon:"🌐", nom:"Web", note:"notebooklm.google.com — version complète", delta:"Toutes les fonctionnalités ici : chargement de documents, génération de podcasts, cartes mentales" },
+      { icon:"📱", nom:"Mobile", note:"Pas d'application dédiée — site web responsive", delta:"L'écoute des podcasts générés est confortable sur mobile. Charger des documents est peu ergonomique" },
+      { icon:"🖥️", nom:"Desktop", note:"Via navigateur — fortement recommandé", delta:"La gestion de plusieurs notebooks et sources est bien plus confortable sur grand écran" }
+    ],
+    forts:["La fonction podcast est absolument magique","Entièrement gratuit et très généreux","Idéal pour apprendre ou se former"],
+    limites:["Nécessite un compte Google","Fonctionne uniquement avec vos documents (pas de recherche web libre)","Interface un peu technique au premier abord"],
+    facilite:4, site:"https://notebooklm.google.com" }
+];
+
+const USE_CASES = [
+  {icon:"✍️",titre:"Écrire un texte",desc:"E-mail, lettre, article, discours, courrier administratif…",outils:[{id:"chatgpt",label:"ChatGPT",best:true},{id:"claude",label:"Claude",best:true},{id:"mistral",label:"Mistral 🇫🇷",best:false}]},
+  {icon:"🔍",titre:"Chercher de l'information",desc:"Actualités, faits vérifiés, comparaisons, sujets récents…",outils:[{id:"perplexity",label:"Perplexity",best:true},{id:"gemini",label:"Gemini",best:false},{id:"chatgpt",label:"ChatGPT",best:false}]},
+  {icon:"📊",titre:"Créer une présentation",desc:"Slides, pitch, support de cours, présentation pro…",outils:[{id:"gamma",label:"Gamma",best:true},{id:"copilot",label:"Copilot",best:false}]},
+  {icon:"🎵",titre:"Créer de la musique",desc:"Chanson originale, jingle, musique de fond, surprise musicale…",outils:[{id:"suno",label:"Suno",best:true}]},
+  {icon:"📄",titre:"Analyser un document",desc:"Résumer un PDF, poser des questions sur un texte…",outils:[{id:"notebooklm",label:"NotebookLM",best:true},{id:"claude",label:"Claude",best:false},{id:"chatgpt",label:"ChatGPT",best:false}]},
+  {icon:"🖼️",titre:"Créer un schéma ou visuel",desc:"Organigramme, infographie, diagramme, illustration…",outils:[{id:"napkin",label:"Napkin",best:true},{id:"gamma",label:"Gamma",best:false}]},
+  {icon:"💼",titre:"Travailler avec Office",desc:"Word, Excel, PowerPoint, Outlook, Teams…",outils:[{id:"copilot",label:"Copilot",best:true},{id:"gemini",label:"Gemini",best:false}]},
+  {icon:"🎓",titre:"Apprendre et réviser",desc:"Comprendre un sujet, mémoriser, écouter un résumé audio…",outils:[{id:"notebooklm",label:"NotebookLM",best:true},{id:"perplexity",label:"Perplexity",best:false},{id:"chatgpt",label:"ChatGPT",best:false}]},
+  {icon:"💬",titre:"Débuter avec l'IA",desc:"Premier contact, explorer, poser des questions simples…",outils:[{id:"chatgpt",label:"ChatGPT",best:true},{id:"gemini",label:"Gemini",best:false},{id:"mistral",label:"Mistral 🇫🇷",best:false}]},
+  {icon:"🔒",titre:"Priorité à la confidentialité",desc:"Données hébergées en Europe, IA open source…",outils:[{id:"mistral",label:"Mistral 🇫🇷",best:true},{id:"claude",label:"Claude",best:false}]}
+];
+
+let models = [], adminClicks = 0, adminTimer = null, activeFilter = 'all';
+
+function init() {
+  const saved = localStorage.getItem('iapt_v2');
+  models = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_DATA));
+  renderFilters(); renderCards(); renderTable(); renderGuide();
+  populateAdminSelect();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-main').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function showSub(id, btn) {
+  document.querySelectorAll('.subview').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-sub').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function renderFilters() {
+  const cats = ['Tous', ...new Set(models.map(m=>m.categorie))];
+  document.getElementById('filterBar').innerHTML = cats.map((c,i)=>
+    `<button class="filter-btn ${i===0?'active':''}" onclick="filterCards('${i===0?'all':c}',this)">${c}</button>`
+  ).join('');
+}
+
+function filterCards(cat, btn) {
+  activeFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.tool-card').forEach(c=>{
+    c.style.display = (cat==='all'||c.dataset.cat===cat)?'':'none';
+  });
+}
+
+function renderCards() {
+  document.getElementById('cardsGrid').innerHTML = models.map(m=>`
+    <div class="tool-card" data-id="${m.id}" data-cat="${m.categorie}">
+      <div class="card-hd">
+        <div class="c-emoji">${m.emoji}</div>
+        <div class="c-meta">
+          <div class="c-name">${m.nom}</div>
+          <div class="c-editor">${m.editeur}</div>
+          <div class="c-slogan">${m.slogan}</div>
+        </div>
+        <span class="c-badge">${m.categorie}</span>
+      </div>
+      <div class="card-body">
+        <p class="c-desc">${m.description}</p>
+        <div class="u-title">💡 Utilisations principales</div>
+        <ul class="u-list">${m.usages.slice(0,3).map(u=>`<li>${u}</li>`).join('')}</ul>
+        <div class="diff"><span class="diff-lbl">Facilité :</span>${[1,2,3,4,5].map(i=>`<div class="d ${i<=m.facilite?'on':''}"></div>`).join('')}</div>
+        <button class="exp-btn" onclick="toggleCard('${m.id}',this)">▼ Voir gratuit · payant · plateformes</button>
+      </div>
+      <div class="card-det" id="det-${m.id}">
+        <div class="sep"></div>
+        <div class="d-block">
+          <div class="d-lbl lbl-fr">🆓 Version gratuite</div>
+          <div class="d-box">
+            <div class="d-acces">${m.gratuit.acces}</div>
+            <div class="d-limit">⚠ ${m.gratuit.limites}</div>
+            <ul class="d-incl">${m.gratuit.inclus.map(i=>`<li>${i}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="d-block">
+          <div class="d-lbl lbl-pa">💳 ${m.payant.offre}</div>
+          <div class="d-box">
+            <div class="d-prix">${m.payant.prix}</div>
+            <div class="d-offre">${m.payant.offre}</div>
+            <ul class="d-incl">${m.payant.inclus.map(i=>`<li>${i}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <div class="d-block">
+          <div class="d-lbl lbl-pl">📱 🌐 🖥️ Disponibilité par plateforme</div>
+          <div class="plat-grid">
+            ${m.plateformes.map(p=>`
+              <div class="plat-row">
+                <div class="plat-ico">${p.icon}</div>
+                <div class="plat-info">
+                  <div class="plat-nm">${p.nom}</div>
+                  <div class="plat-nt">${p.note}</div>
+                  ${p.delta?`<div class="plat-dl">${p.delta}</div>`:''}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="d-block">
+          <div class="d-lbl lbl-kk">Points clés</div>
+          <div class="keys-grid">
+            <div><div class="k-title k-strong">Points forts</div><ul class="k-list s">${m.forts.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+            <div><div class="k-title k-weak">Limites</div><ul class="k-list w">${m.limites.map(l=>`<li>${l}</li>`).join('')}</ul></div>
+          </div>
+        </div>
+        <a href="${m.site}" target="_blank" rel="noopener" class="site-btn">🌐 Ouvrir ${m.nom}</a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleCard(id, btn) {
+  const det = document.getElementById('det-'+id);
+  const open = det.classList.toggle('open');
+  btn.textContent = open ? '▲ Masquer les détails' : '▼ Voir gratuit · payant · plateformes';
+}
+
+function renderTable() {
+  document.getElementById('cmpTable').innerHTML = `
+    <thead><tr>
+      <th>Outil</th><th>Catégorie</th><th>Gratuit</th><th>Payant</th><th>Plateformes</th><th>Facilité</th><th>Site</th>
+    </tr></thead>
+    <tbody>${models.map(m=>`
+      <tr>
+        <td><div style="display:flex;align-items:center;gap:9px"><span style="font-size:20px">${m.emoji}</span><div><div class="t-name">${m.nom}</div><div class="t-ed">${m.editeur}</div></div></div></td>
+        <td><span class="t-badge">${m.categorie}</span></td>
+        <td><div style="font-weight:bold;color:var(--canard-l);font-size:11px">${m.gratuit.acces}</div><div style="font-size:10px;color:rgba(255,140,100,.9);margin-top:2px">⚠ ${m.gratuit.limites}</div></td>
+        <td><div class="t-prix">${m.payant.prix}</div><div class="t-offre">${m.payant.offre}</div></td>
+        <td><div class="t-plat">${m.plateformes.map(p=>`
+          <div class="t-pr">
+            <span>${p.icon}</span>
+            <span style="font-size:10px;color:var(--muted)">${p.nom.split(' — ')[0].split(' · ')[0]}</span>
+            <span class="${p.note.toLowerCase().includes('pas d')?'t-no':'t-ok'}">${p.note.toLowerCase().includes('pas d')?'✗':'✓'}</span>
+          </div>`).join('')}</div></td>
+        <td><div class="t-dots">${[1,2,3,4,5].map(i=>`<div class="t-dot ${i<=m.facilite?'on':''}"></div>`).join('')}</div></td>
+        <td><a href="${m.site}" target="_blank" rel="noopener" class="t-link">Ouvrir →</a></td>
+      </tr>`).join('')}</tbody>`;
+}
+
+function renderGuide() {
+  document.getElementById('useCases').innerHTML = USE_CASES.map(uc=>`
+    <div class="uc-card">
+      <div class="uc-icon">${uc.icon}</div>
+      <div class="uc-title">${uc.titre}</div>
+      <div class="uc-desc">${uc.desc}</div>
+      <div class="uc-tools">${uc.outils.map(o=>`<span class="tool-tag ${o.best?'best':''}">${o.best?'★ ':''}${o.label}</span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function adminTrigger() {
+  adminClicks++;
+  clearTimeout(adminTimer);
+  if (adminClicks>=5) { adminClicks=0; document.getElementById('adminOverlay').classList.add('open'); loadAdmForm(); }
+  else adminTimer = setTimeout(()=>{adminClicks=0;},2500);
+}
+
+function closeAdmin() { document.getElementById('adminOverlay').classList.remove('open'); }
+
+function populateAdminSelect() {
+  document.getElementById('admSelect').innerHTML = models.map(m=>`<option value="${m.id}">${m.emoji} ${m.nom}</option>`).join('');
+}
+
+function loadAdmForm() {
+  const id=document.getElementById('admSelect').value, m=models.find(x=>x.id===id);
+  if(!m)return;
+  document.getElementById('admForm').innerHTML=`
+    <label class="adm-label">Slogan</label><input class="adm-input" id="af_s" value="${esc(m.slogan)}">
+    <label class="adm-label">Description</label><textarea class="adm-textarea" id="af_d">${esc(m.description)}</textarea>
+    <label class="adm-label">Gratuit — Accès</label><input class="adm-input" id="af_ga" value="${esc(m.gratuit.acces)}">
+    <label class="adm-label">Gratuit — Limites</label><input class="adm-input" id="af_gl" value="${esc(m.gratuit.limites)}">
+    <label class="adm-label">Gratuit — Inclus</label><textarea class="adm-textarea" id="af_gi">${m.gratuit.inclus.join('\n')}</textarea>
+    <p class="adm-hint">Un élément par ligne</p>
+    <label class="adm-label">Payant — Prix</label><input class="adm-input" id="af_pp" value="${esc(m.payant.prix)}">
+    <label class="adm-label">Payant — Nom offre</label><input class="adm-input" id="af_po" value="${esc(m.payant.offre)}">
+    <label class="adm-label">Payant — Inclus</label><textarea class="adm-textarea" id="af_pi">${m.payant.inclus.join('\n')}</textarea>
+    <p class="adm-hint">Un élément par ligne</p>
+    <label class="adm-label">Site web</label><input class="adm-input" id="af_si" value="${esc(m.site)}">`;
+}
+
+function saveAdmin() {
+  const id=document.getElementById('admSelect').value, idx=models.findIndex(x=>x.id===id);
+  if(idx<0)return;
+  const m=models[idx];
+  m.slogan=document.getElementById('af_s').value;
+  m.description=document.getElementById('af_d').value;
+  m.gratuit.acces=document.getElementById('af_ga').value;
+  m.gratuit.limites=document.getElementById('af_gl').value;
+  m.gratuit.inclus=document.getElementById('af_gi').value.split('\n').filter(l=>l.trim());
+  m.payant.prix=document.getElementById('af_pp').value;
+  m.payant.offre=document.getElementById('af_po').value;
+  m.payant.inclus=document.getElementById('af_pi').value.split('\n').filter(l=>l.trim());
+  m.site=document.getElementById('af_si').value;
+  localStorage.setItem('iapt_v2',JSON.stringify(models));
+  renderCards(); renderTable(); filterCards(activeFilter,document.querySelector('.filter-btn.active'));
+  toast('✓ Modifications sauvegardées !');
+}
+
+function resetAdmin() {
+  if(!confirm('Réinitialiser toutes les fiches aux valeurs par défaut ?'))return;
+  localStorage.removeItem('iapt_v2');
+  models=JSON.parse(JSON.stringify(DEFAULT_DATA));
+  renderCards(); renderTable(); renderFilters(); closeAdmin();
+  toast('↺ Données réinitialisées');
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'),3000);
+}
+
+init();
+</script>
+</body>
+</html>

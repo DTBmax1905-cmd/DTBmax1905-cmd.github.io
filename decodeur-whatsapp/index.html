@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Décodeur WhatsApp</title>
+<style>
+/* Parcours en 6 écrans : fichier, type de groupe, identités, statistiques, profils, rapport.
+   Charte personnelle : prune #5A1743, bordeaux #921D2D, abricot #EE9249, terre cuite #D76F30, canard #476973. Verdana 14px. */
+:root{
+  --prune:#5A1743; --bordeaux:#921D2D; --abricot:#EE9249; --terrecuite:#D76F30; --canard:#476973;
+  --bg:#F9F3F6; --surface:#FFFFFF; --fg:#2A1022; --muted:#6B5560; --line:#E8D9E1;
+  --accent:#5A1743; --on-accent:#FFFFFF; --accent-hover:#7A2459; --soft:#F3E6EE; --link:#921D2D;
+  --font:Verdana,Geneva,"DejaVu Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1D0B16; --surface:#2C1224; --fg:#FFFFFF; --muted:#CDB3C2; --line:#4A2339;
+  --accent:#EE9249; --on-accent:#2A1022; --accent-hover:#D76F30; --soft:#3A1A2E; --link:#EE9249; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1D0B16; --surface:#2C1224; --fg:#FFFFFF; --muted:#CDB3C2; --line:#4A2339;
+  --accent:#EE9249; --on-accent:#2A1022; --accent-hover:#D76F30; --soft:#3A1A2E; --link:#EE9249; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.4;padding-inline:16px;padding-block:0 48px}
+main{max-width:680px;margin-inline:auto;display:flex;flex-direction:column;gap:18px;padding-top:18px}
+.hero{margin-inline:-16px;padding:22px 16px 20px;background:linear-gradient(135deg,#5A1743 0%,#921D2D 62%,#D76F30 100%);color:#fff}
+.hero>div{max-width:680px;margin-inline:auto;display:flex;flex-direction:column;gap:6px}
+.hero h1{font-size:1.55rem;line-height:1.15;margin:0;text-wrap:balance}
+.hero p{margin:0;font-size:.86rem;opacity:.92}
+h2{font-size:1.1rem;margin:0;color:var(--fg);text-wrap:balance}
+h3{font-size:1rem;margin:0}
+p{margin:0}
+.muted{color:var(--muted);font-size:.86rem}
+.progress{display:flex;flex-direction:column;gap:6px}
+.progress .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--bordeaux),var(--abricot));transition:width .25s}
+.stack{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.drop{border:2px dashed var(--bordeaux);border-radius:14px;padding:30px 16px;text-align:center;background:var(--soft);cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center}
+.drop.over{background:var(--surface);border-color:var(--abricot)}
+.big{font-size:2.4rem;font-weight:700;color:var(--link);line-height:1}
+button,.btn{font-family:inherit;font-size:.95rem;font-weight:700;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:12px 18px;cursor:pointer;text-align:center;text-decoration:none;display:inline-block;line-height:1.3}
+button:hover:not(:disabled),.btn:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+button.ghost,.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line)}
+button.ghost:hover:not(:disabled),.btn.ghost:hover{background:var(--soft);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--abricot);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 14px;border-radius:999px;font-weight:400}
+.chip:hover:not(:disabled){background:var(--soft);border-color:var(--line)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:700}
+input[type=text]{font-family:inherit;font-size:1rem;width:100%;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+label.l{font-weight:700;font-size:.9rem}
+.err{color:var(--bordeaux);font-weight:700}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#FF9AA8}}
+:root[data-theme="dark"] .err{color:#FF9AA8}
+.who{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.who:first-of-type{border-top:0}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.who input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.who a{color:var(--link)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.tile{background:var(--soft);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile b{font-size:1.5rem;color:var(--link);font-variant-numeric:tabular-nums;line-height:1.1}
+.tile span{font-size:.8rem;color:var(--muted)}
+.share{display:grid;gap:4px}
+.share .h{display:flex;justify-content:space-between;gap:8px;font-size:.9rem}
+.share .h span:last-child{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.share .t{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.share .t i{display:block;height:100%;border-radius:5px}
+.cols{display:flex;align-items:flex-end;gap:2px;height:110px}
+.cols div{flex:1;border-radius:3px 3px 0 0;background:var(--canard);min-height:2px}
+.cols div.max{background:var(--abricot)}
+.axis{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
+th{font-size:.74rem;color:var(--muted);font-weight:700}
+.portrait{border-left:6px solid var(--accent);gap:8px}
+.role{font-weight:700;font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.award{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.award:first-of-type{border-top:0}
+.award small{grid-column:1/-1;color:var(--muted)}
+textarea{width:100%;min-height:240px;font-family:ui-monospace,Menlo,monospace;font-size:.78rem;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:.84rem}
+.report p{margin-bottom:8px}
+.report h3{margin-top:10px;color:var(--link)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.sw{display:flex;gap:10px;align-items:flex-start;font-size:.9rem}
+.sw input{margin-top:2px;width:18px;height:18px;accent-color:var(--accent)}
+details summary{cursor:pointer;font-weight:700}
+details[open] summary{margin-bottom:12px}
+
+.okhead{display:flex;gap:12px;align-items:center}
+.check{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;flex:none}
+.pbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;position:relative}
+.pbar i{display:block;height:100%;width:2%;background:linear-gradient(90deg,var(--bordeaux),var(--abricot));transition:width .25s}
+.pbar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);transform:translateX(-100%);animation:shine 1.3s linear infinite}
+@keyframes shine{to{transform:translateX(100%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.steps li::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none;box-sizing:border-box}
+.steps li.act{color:var(--fg);font-weight:700}
+.steps li.act::before{border-top-color:var(--abricot);animation:spin .8s linear infinite}
+.steps li.done{color:var(--fg)}
+.steps li.done::before{content:"✓";background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-size:.7rem;line-height:1;display:flex;align-items:center;justify-content:center}
+.chips2{display:flex;gap:6px;flex-wrap:wrap}
+.chip2{background:var(--soft);border-radius:999px;padding:3px 10px;font-size:.76rem;color:var(--fg)}
+.chip2 b{color:var(--link,var(--bordeaux))}
+.side{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.sigline{font-style:italic;color:var(--muted)}
+.verdict{font-weight:700;border-top:1px dashed var(--line);padding-top:8px}
+.ps{font-style:italic;color:var(--muted);font-size:.86rem}
+.cer{display:flex;flex-direction:column;gap:14px}
+.cer-star{background:linear-gradient(135deg,#5A1743,#921D2D);color:#fff;border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;border-top:4px solid #EE9249}
+.cer-star b{font-size:1.05rem}
+.cer-star span{font-size:.84rem;opacity:.95}
+.cer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.aw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-width:0;break-inside:avoid}
+.aw.feature{grid-column:1/-1}
+.aw-top{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff;background:var(--c)}
+.aw-top svg{flex:none}
+.aw-top span{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.aw-body{padding:12px;display:flex;flex-direction:column;gap:7px}
+.aw-who{font-size:1.1rem;font-weight:700;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}
+.aw.feature .aw-who{font-size:1.4rem}
+.aw-pill{align-self:flex-start;background:var(--soft);border-radius:999px;padding:3px 10px;font-size:.8rem}
+.aw-line{color:var(--muted);font-size:.84rem;font-style:italic;margin:0}
+.aw-2{font-size:.78rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;margin:0}
+.fin{background:linear-gradient(135deg,#5A1743 0%,#921D2D 100%);color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px;border-top:4px solid #EE9249}
+.fin h3{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;opacity:.85;margin:0 0 4px;color:inherit}
+.fin .pull{font-size:2.4rem;font-weight:700;line-height:1.05;color:#fff}
+.fin .pullcap{margin:6px 0 0;opacity:.95}
+.fin .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.fin .box{background:rgba(255,255,255,.13);border-radius:12px;padding:12px;min-width:0}
+.fin .box p{margin:0 0 6px}
+.fin .last{font-size:1.02rem;margin:0;border-top:1px solid rgba(255,255,255,.3);padding-top:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.progress .bar i,.pbar i{transition:none}.pbar::after{animation:none}}
+</style>
+</head><body>
+
+<header class="hero"><div>
+  <h1>Décodeur WhatsApp</h1>
+  <p>Stats, portraits et rapport d'une conversation. Tout reste dans ton navigateur, rien n'est envoyé.</p>
+</div></header>
+<main>
+  <div class="progress" id="progress" hidden>
+    <div class="bar"><i id="barfill" style="width:0"></i></div>
+    <span class="muted" id="steplabel"></span>
+  </div>
+  <section id="view" aria-live="polite"></section>
+</main>
+
+<script>
+// ==CORE_START==
+const STOP = new Set(('le la les un une des de du et en au aux ce ces cet cette ça ca que qui quoi dont ou mais donc car je tu il elle on nous vous ils elles me te se mon ma mes ton ta tes son sa ses notre votre leur leurs ne pas plus pour par sur sous dans avec sans est es suis sommes êtes sont été être avoir ai as avons avez ont fait fais faire très bien oui non si tout tous toute toutes comme aussi bon alors là juste peu trop quand déjà encore même rien moi toi lui eux cela ceci cest jai mdr haha hahaha ptdr lol ok merci stp voilà vais vas va vont fait faut peut peux veux veut avais avait étais était sera serai aura aurai ici ainsi après avant chez depuis entre vers cette quel quelle quels dit dis fais mets mis très bonne bonjour bonsoir coucou plus moins encore toujours jamais déjà puis donc aussi mieux pourquoi comment pareil truc trucs chose choses').split(' '));
+const HEAD = /^[‎‏‪-‮]*\[?(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})[,\s]+(?:à\s+)?(\d{1,2})[:.hH](\d{2})(?:[:.](\d{2}))?\s*([AaPp]\.?[Mm]\.?)?\]?\s*(?:-|–)?\s*(.*)$/s;
+const MEDIA = /^(<pièce jointe|<attached|<média omis|<media omitted)|(image|photo|vidéo|video|audio|sticker|gif|document|contact|message vocal|fichier|pdf)s?\s+(absent|omis|retiré|omitted|removed)|\(fichier joint\)/i;
+const DELETED = /^(ce message a été supprimé|vous avez supprimé ce message|this message was deleted|you deleted this message|message supprimé)/i;
+const SENSIBLE = /hôpital|hopital|clinique|chimio|perfusion|cancer|tumeur|décès|décédé|décédée|mort\b|morte\b|enterrement|obsèques|deuil|maladie|médicament|tramadol|opération|urgences|dépression|suicide|diagnostic|scanner|biopsie|oncolog|dermato|\bIRM\b|greffe|anesthésie|analyse de sang/i;
+const EMOJI = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic})*/gu;
+const clean = s => s.replace(/[‎‏‪-‮]/g, '');
+
+const tick = () => new Promise(r => setTimeout(r, 0));
+const withTimeout = (p, ms, label) => new Promise((res, rej) => {
+  const t = setTimeout(() => rej(new Error('Délai dépassé : ' + label)), ms);
+  p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+});
+
+// Décompression deflate en JavaScript pur (secours si le navigateur ne sait pas ou ne répond plus)
+function inflateRaw(src, hint){
+  let out = new Uint8Array(Math.max(hint || 0, 1 << 16)), op = 0, ip = 0, bb = 0, bc = 0;
+  const need = n => { if (op + n > out.length) { let l = out.length * 2; while (l < op + n) l *= 2; const o = new Uint8Array(l); o.set(out.subarray(0, op)); out = o; } };
+  const bits = n => {
+    while (bc < n) { if (ip >= src.length) throw new Error('Zip tronqué ou corrompu'); bb |= src[ip++] << bc; bc += 8; }
+    const v = bb & ((1 << n) - 1); bb >>>= n; bc -= n; return v;
+  };
+  const build = (len, n) => {
+    const count = new Uint16Array(16), symbol = new Uint16Array(n), offs = new Uint16Array(16);
+    for (let i = 0; i < n; i++) count[len[i]]++;
+    for (let l = 1; l < 15; l++) offs[l + 1] = offs[l] + count[l];
+    for (let i = 0; i < n; i++) if (len[i]) symbol[offs[len[i]]++] = i;
+    return {count, symbol};
+  };
+  const decode = h => {
+    let code = 0, first = 0, index = 0;
+    for (let l = 1; l <= 15; l++) {
+      code |= bits(1); const c = h.count[l];
+      if (code - c < first) return h.symbol[index + (code - first)];
+      index += c; first = (first + c) << 1; code <<= 1;
+    }
+    throw new Error('Données compressées invalides');
+  };
+  const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+  const LE = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+  const DE = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  let fixedL = null, fixedD = null;
+  const codes = (lh, dh) => {
+    for (;;) {
+      let s = decode(lh);
+      if (s < 256) { need(1); out[op++] = s; }
+      else if (s === 256) return;
+      else {
+        s -= 257; if (s >= 29) throw new Error('Données compressées invalides');
+        const len = LB[s] + bits(LE[s]), ds = decode(dh); if (ds >= 30) throw new Error('Données compressées invalides');
+        const dist = DB[ds] + bits(DE[ds]); if (dist > op) throw new Error('Données compressées invalides');
+        need(len); for (let i = 0; i < len; i++) { out[op] = out[op - dist]; op++; }
+      }
+    }
+  };
+  let last;
+  do {
+    last = bits(1); const type = bits(2);
+    if (type === 0) {
+      bb = 0; bc = 0;
+      const len = src[ip] | (src[ip + 1] << 8); ip += 4;
+      if (ip + len > src.length) throw new Error('Zip tronqué ou corrompu');
+      need(len); out.set(src.subarray(ip, ip + len), op); op += len; ip += len;
+    } else if (type === 1) {
+      if (!fixedL) {
+        const l = new Uint8Array(288); l.fill(8, 0, 144); l.fill(9, 144, 256); l.fill(7, 256, 280); l.fill(8, 280, 288);
+        fixedL = build(l, 288); const d = new Uint8Array(30); d.fill(5); fixedD = build(d, 30);
+      }
+      codes(fixedL, fixedD);
+    } else if (type === 2) {
+      const nlen = bits(5) + 257, ndist = bits(5) + 1, ncode = bits(4) + 4;
+      const order = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15], lengths = new Uint8Array(320);
+      for (let i = 0; i < ncode; i++) lengths[order[i]] = bits(3);
+      const lencode = build(lengths, 19); lengths.fill(0);
+      let idx = 0;
+      while (idx < nlen + ndist) {
+        let sym = decode(lencode);
+        if (sym < 16) lengths[idx++] = sym;
+        else {
+          let prev = 0, rep;
+          if (sym === 16) { if (idx === 0) throw new Error('Données compressées invalides'); prev = lengths[idx - 1]; rep = 3 + bits(2); }
+          else if (sym === 17) rep = 3 + bits(3); else rep = 11 + bits(7);
+          if (idx + rep > nlen + ndist) throw new Error('Données compressées invalides');
+          while (rep--) lengths[idx++] = prev;
+        }
+      }
+      codes(build(lengths.subarray(0, nlen), nlen), build(lengths.subarray(nlen, nlen + ndist), ndist));
+    } else throw new Error('Données compressées invalides');
+  } while (!last);
+  return out.subarray(0, op);
+}
+
+async function parseChat(text, onProgress){
+  text = text.replace(/^﻿/, '');
+  const lines = text.split(/\r?\n/), raw = []; let cur = null;
+  for (let i = 0; i < lines.length; i++) {
+    if (onProgress && i % 20000 === 19999) { onProgress(0.6 * i / lines.length); await tick(); }
+    const m = HEAD.exec(lines[i]);
+    if (m) { cur = {a:+m[1], b:+m[2], y:+m[3], h:+m[4], mi:+m[5], s:+(m[6]||0), ap:m[7], rest:m[8]}; raw.push(cur); }
+    else if (cur) cur.rest += '\n' + lines[i];
+  }
+  let dmy = true;
+  if (raw.some(r => r.a > 12)) dmy = true; else if (raw.some(r => r.b > 12)) dmy = false;
+  const messages = []; let system = 0;
+  for (let k = 0; k < raw.length; k++) {
+    if (onProgress && k % 10000 === 9999) { onProgress(0.6 + 0.4 * k / raw.length); await tick(); }
+    const r = raw[k];
+    let h = r.h;
+    if (r.ap) { const pm = /p/i.test(r.ap); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+    const y = r.y < 100 ? 2000 + r.y : r.y;
+    const day = dmy ? r.a : r.b, mon = dmy ? r.b : r.a;
+    const t = new Date(y, mon - 1, day, h, r.mi, r.s).getTime();
+    const ri = r.rest.indexOf(': ');
+    const lrm = ri >= 0 && /^[\s]*[‎‏]/.test(r.rest.slice(ri + 2));
+    const rest = clean(r.rest).replace(/^\s+/, '');
+    const i = rest.indexOf(': ');
+    if (i < 1 || i > 70 || rest.slice(0, i).includes('\n')) { system++; continue; }
+    const who = rest.slice(0, i).replace(/^~\s*/, '').trim();
+    const body = rest.slice(i + 2).trim();
+    let kind = 'text';
+    if (DELETED.test(body)) kind = 'deleted';
+    else if (MEDIA.test(body)) kind = /audio|vocal|opus|ptt|m4a/i.test(body) ? 'audio' : /vid[ée]o|mp4/i.test(body) ? 'video' : 'photo';
+    else if (lrm) { system++; continue; }
+    messages.push({t, who, text: body, kind});
+  }
+  messages.sort((p, q) => p.t - q.t);
+  return {messages, system, dmy};
+}
+
+async function readZipText(file, onStage){
+  const st = onStage || (() => {});
+  st('dir', 0);
+  const size = file.size, tailLen = Math.min(size, 65557);
+  const tail = new DataView(await file.slice(size - tailLen, size).arrayBuffer());
+  let e = -1;
+  for (let i = tailLen - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("Ce fichier n'est pas un zip lisible.");
+  let cdSize = tail.getUint32(e + 12, true), cdOff = tail.getUint32(e + 16, true), cnt = tail.getUint16(e + 10, true);
+  if (cdOff === 0xFFFFFFFF || cnt === 0xFFFF) {
+    const loc = e - 20;
+    if (loc >= 0 && tail.getUint32(loc, true) === 0x07064b50) {
+      const z64 = Number(tail.getBigUint64(loc + 8, true));
+      const z = new DataView(await file.slice(z64, z64 + 56).arrayBuffer());
+      cdSize = Number(z.getBigUint64(40, true)); cdOff = Number(z.getBigUint64(48, true));
+    }
+  }
+  const cd = new DataView(await file.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const dec = new TextDecoder(); const list = []; let p = 0;
+  while (p + 46 <= cd.byteLength && cd.getUint32(p, true) === 0x02014b50) {
+    const method = cd.getUint16(p + 10, true);
+    let csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true), lho = cd.getUint32(p + 42, true);
+    const nl = cd.getUint16(p + 28, true), el = cd.getUint16(p + 30, true), cl = cd.getUint16(p + 32, true);
+    const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nl));
+    if (usize === 0xFFFFFFFF || csize === 0xFFFFFFFF || lho === 0xFFFFFFFF) {
+      let q = p + 46 + nl; const end = q + el;
+      while (q + 4 <= end) {
+        const id = cd.getUint16(q, true), sz = cd.getUint16(q + 2, true);
+        if (id === 1) {
+          let r = q + 4;
+          if (usize === 0xFFFFFFFF) { usize = Number(cd.getBigUint64(r, true)); r += 8; }
+          if (csize === 0xFFFFFFFF) { csize = Number(cd.getBigUint64(r, true)); r += 8; }
+          if (lho === 0xFFFFFFFF) lho = Number(cd.getBigUint64(r, true));
+        }
+        q += 4 + sz;
+      }
+    }
+    list.push({name, method, csize, usize, lho});
+    p += 46 + nl + el + cl;
+  }
+  const txt = list.filter(x => /\.txt$/i.test(x.name) && !/__MACOSX/.test(x.name)).sort((a, b) => b.usize - a.usize);
+  if (!txt.length) throw new Error("Aucun fichier .txt dans ce zip. Il faut l'export « Sans médias » ou « Avec médias » de WhatsApp.");
+  const en = txt[0];
+  st('dir', 1, {usize: en.usize, csize: en.csize, name: en.name});
+  await tick();
+  st('unzip', 0);
+  const lh = new DataView(await file.slice(en.lho, en.lho + 30).arrayBuffer());
+  const start = en.lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+  const blob = file.slice(start, start + en.csize);
+  let buf;
+  if (en.method === 0) buf = new Uint8Array(await blob.arrayBuffer());
+  else if (en.method === 8) {
+    let done = false;
+    if (typeof DecompressionStream !== 'undefined' && typeof blob.stream === 'function') {
+      try {
+        const ab = await withTimeout(new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer(), Math.max(4000, en.usize / 500), 'décompression du navigateur');
+        buf = new Uint8Array(ab); done = true;
+      } catch (err) { st('unzip', 0.3, {fallback: true}); }
+    }
+    if (!done) {
+      const src = new Uint8Array(await blob.arrayBuffer());
+      await tick();
+      buf = inflateRaw(src, en.usize);
+    }
+  } else throw new Error('Méthode de compression non prise en charge dans ce zip.');
+  st('unzip', 1);
+  return {text: new TextDecoder('utf-8').decode(buf), name: en.name, usize: en.usize};
+}
+
+const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const topN = (map, n) => [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
+const bump = (map, k, v = 1) => map.set(k, (map.get(k) || 0) + v);
+const dkey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+function compute(msgs){
+  const people = new Map();
+  const get = w => { if (!people.has(w)) people.set(w, {name:w, n:0, words:0, textN:0, photo:0, video:0, audio:0, deleted:0, links:0, q:0, ex:0, emojis:0, mdr:0, night:0, morning:0, hours:Array(24).fill(0), days:Array(7).fill(0), longest:0, wc:new Map(), ec:new Map(), resp:[], init:0, streak:0, maxStreak:0, long:0}); return people.get(w); };
+  const gw = new Map(), ge = new Map(), daily = new Map(), monthly = new Map(), hours = Array(24).fill(0), days = Array(7).fill(0);
+  let prev = null, run = 0, maxSilence = {gap:0, from:0, to:0};
+  for (const m of msgs) {
+    const p = get(m.who), d = new Date(m.t), hr = d.getHours();
+    p.n++; p.hours[hr]++; p.days[(d.getDay() + 6) % 7]++; hours[hr]++; days[(d.getDay() + 6) % 7]++;
+    bump(daily, dkey(m.t)); bump(monthly, dkey(m.t).slice(0, 7));
+    if (hr >= 23 || hr < 5) p.night++; else if (hr >= 5 && hr < 8) p.morning++;
+    if (m.kind === 'photo') p.photo++; else if (m.kind === 'video') p.video++; else if (m.kind === 'audio') p.audio++; else if (m.kind === 'deleted') p.deleted++;
+    else {
+      p.textN++;
+      const t = m.text, wc = t.split(/\s+/).filter(Boolean).length;
+      p.words += wc; if (wc > p.longest) p.longest = wc; if (wc >= 30) p.long++;
+      if (/https?:\/\//i.test(t)) p.links++;
+      if (t.includes('?')) p.q++;
+      if (t.includes('!')) p.ex++;
+      if (/\b(mdr|ptdr|lol|haha+|hihi+|hehe+|xd)\b/i.test(t)) p.mdr++;
+      for (const e of t.match(EMOJI) || []) { p.emojis++; bump(p.ec, e); bump(ge, e); }
+      for (let w of t.toLowerCase().match(/[\p{L}]+(?:['’][\p{L}]+)*/gu) || []) {
+        w = w.replace(/^(l|d|j|n|s|t|m|c|qu|jusqu|lorsqu|puisqu)['’]/, '');
+        if (w.length < 4 || STOP.has(w) || /^h[aeiou]*h/.test(w) && w.length < 8) continue;
+        bump(p.wc, w); bump(gw, w);
+      }
+    }
+    if (prev) {
+      const gap = m.t - prev.t;
+      if (gap > maxSilence.gap) maxSilence = {gap, from:prev.t, to:m.t};
+      if (prev.who !== m.who && gap < 2 * 3600e3) p.resp.push(gap / 60e3);
+      if (gap > 4 * 3600e3) p.init++;
+      run = prev.who === m.who ? run + 1 : 1;
+    } else { p.init++; run = 1; }
+    if (run > p.maxStreak) p.maxStreak = run;
+    prev = m;
+  }
+  const total = msgs.length;
+  const list = [...people.values()].sort((a, b) => b.n - a.n);
+  const tw = list.reduce((s, p) => s + p.words, 0), gTotalWords = Math.max(1, tw);
+  for (const p of list) {
+    p.share = p.n / total; p.avg = p.textN ? p.words / p.textN : 0;
+    p.medResp = median(p.resp); p.media = p.photo + p.video + p.audio;
+    p.sig = [...p.wc.entries()].filter(([w, c]) => c >= 6).map(([w, c]) => [w, c, (c / Math.max(1, p.words)) / (gw.get(w) / gTotalWords)]).filter(x => x[2] > 1.6).sort((a, b) => b[2] * Math.log(b[1] + 1) - a[2] * Math.log(a[1] + 1)).slice(0, 5);
+    p.topEmoji = topN(p.ec, 3);
+  }
+  const busiest = topN(daily, 1)[0];
+  const textTotal = list.reduce((s, p) => s + p.textN, 0);
+  return {
+    list, total, start: msgs[0].t, end: msgs[msgs.length - 1].t, hours, days, monthly: [...monthly.entries()].sort(),
+    daysActive: daily.size, busiest, maxSilence,
+    words: tw, avgWords: textTotal ? tw / textTotal : 0,
+    media: list.reduce((s, p) => s + p.media, 0), links: list.reduce((s, p) => s + p.links, 0),
+    emojis: list.reduce((s, p) => s + p.emojis, 0), questions: list.reduce((s, p) => s + p.q, 0),
+    medResp: median(list.flatMap(p => p.resp)), topWords: topN(gw, 10), topEmojis: topN(ge, 6)
+  };
+}
+
+// ---------- Texte humoristique à base de règles ----------
+const fmtN = n => Math.round(n).toLocaleString('fr-FR');
+const fmtD = t => new Date(t).toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'});
+const fmtMin = m => m == null ? '—' : m < 1 ? 'moins d\'1 min' : m < 60 ? Math.round(m) + ' min' : (m / 60).toFixed(1).replace('.', ',') + ' h';
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+function duree(a, b){
+  const mois = Math.max(1, Math.round((b - a) / (30.44 * 864e5))), y = Math.floor(mois / 12), m = mois % 12;
+  return [y ? y + (y > 1 ? ' ans' : ' an') : '', m ? m + ' mois' : ''].filter(Boolean).join(' et ');
+}
+const jours = g => { const j = Math.max(1, Math.round(g / 864e5)); return j + (j > 1 ? ' jours' : ' jour'); };
+const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+
+const JOURS_LONG = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const shortName = n => { const t = n.trim().split(/\s+/)[0]; return /^[+\d]/.test(t) ? n.trim() : t; };
+
+// Chaque trait : un titre, une intro, un développement, un verdict (tendre / piquant) et une pique pour le mode « sans filtre ».
+const TX = {
+  bavard: c => ({title:'Le Moulin à paroles',
+    intro:[`${c.f} écrit ${c.N} messages, soit ${c.pc} % du groupe. Sans ${c.f}, ce fil ressemblerait à un salon de lecture silencieux.`, `${c.pc} % des messages sont signés ${c.f}. Le groupe compte ${c.k} membres, mais ${c.f} semble avoir pris la parole pour tout le monde.`],
+    dev:[`${c.W} mots au compteur : le moulin tourne à plein régime, et la farine est de bonne qualité.`, `${c.W} mots en tout. Le moulin n'a pas de bouton d'arrêt, seulement un bouton de volume, réglé au maximum.`],
+    verdict:[`${c.f} est le cœur battant du groupe. Qu'on ne lui demande surtout pas de se taire.`, `Quand ${c.f} se tait, les autres vérifient que le réseau n'est pas tombé.`],
+    sting:`Les ${c.k - 1} autres se partagent le reste et s'en contentent.`}),
+  discret: c => ({title:'La Force tranquille',
+    intro:[`${c.pc} % des messages : ${c.f} parle peu, et chaque message arrive avec le poids de la réflexion.`, `${c.pc} % du temps de parole. ${c.f} traite le groupe comme une réunion de copropriété : présence appréciée, intervention optionnelle.`],
+    dev:[`${c.N} messages en ${c.dur}. Peu, donc précieux.`, `${c.N} messages en ${c.dur}, soit ${c.rate} par mois : une apparition à fréquence de comète.`],
+    verdict:[`${c.f} écoute tout et garde l'essentiel pour la bonne occasion.`, `On soupçonne ${c.f} de lire le groupe en entier sans jamais le dire, comme un inspecteur en civil.`],
+    sting:`Quand ${c.f} écrit enfin, tout le monde relit deux fois pour être sûr d'avoir bien vu.`}),
+  night: c => ({title:'Le Hibou',
+    intro:[`${c.nc} messages écrits entre 23 h et 5 h. Pendant que les autres dorment, ${c.f} garde la lumière du groupe allumée.`, `${c.nc} messages nocturnes. À cette heure-là, ${c.f} ne discute plus, ${c.f} assure une permanence.`],
+    dev:[`Heure de pointe de ${c.f} : ${c.ph} h. Le sommeil est visiblement un sujet qui se traite plus tard.`, `Heure de pointe : ${c.ph} h. Un message au milieu de la nuit ne se justifie pas, mais rien n'arrête ${c.f}.`],
+    verdict:[`La nuit appartient à ${c.f}, et le groupe la lui prête volontiers.`, `Le chat, le bébé ou la passion, au choix. L'enquête est ouverte.`],
+    sting:`Le réveil sonne, ${c.f} est encore là. Ou déjà.`}),
+  morning: c => ({title:'Le Réveil',
+    intro:[`${c.mc} messages entre 5 h et 8 h : ${c.f} lance la journée du groupe avant le premier café.`, `${c.mc} messages avant 8 h. ${c.f} ouvre le groupe comme une boulangerie : dès l'aube, que ça plaise ou non.`],
+    dev:[`Heure de pointe : ${c.ph} h. Le coq du voisin demande des droits d'auteur.`, `Heure de pointe : ${c.ph} h. Le soleil n'a pas fini de se lever que le bulletin du jour est déjà parti.`],
+    verdict:[`Avec ${c.f}, le groupe n'a jamais besoin d'alarme.`, `Le bonjour du groupe, c'est ${c.f}. Avec ou sans café.`],
+    sting:`Personne ne sait à quelle heure ${c.f} se couche, et personne n'ose demander.`}),
+  long: c => ({title:'La Plume',
+    intro:[`${c.a} mots par message en moyenne, contre ${c.g} pour le groupe. ${c.f} prend le temps de raconter.`, `${c.a} mots par message contre ${c.g} pour le groupe. Chez ${c.f}, un message est un chapitre, avec des sous-parties.`],
+    dev:[`Record : un message de ${c.L} mots. Un petit roman, sans la quatrième de couverture.`, `Plus long message : ${c.L} mots. Les autres ont lu les trois premières lignes et répondu « ok ».`],
+    verdict:[`${c.f} écrit comme on raconte un souvenir, en prenant la route des écoliers.`, `Un message de ${c.f}, ça se lit comme un feuilleton. Prévoir du temps.`],
+    sting:`Le bouton « Lire la suite » n'existe pas dans WhatsApp, et c'est bien dommage.`}),
+  short: c => ({title:'Le Télégraphe',
+    intro:[`${c.a} mots par message : ${c.f} va droit au but, sans fioriture.`, `${c.a} mots par message. ${c.f} communique par télégramme, mais sans payer au mot.`],
+    dev:[`Le plus long message de ${c.f} fait ${c.L} mots, ce qui, pour ${c.f}, relève de l'exploit.`, `Record personnel : ${c.L} mots. Il a fallu un événement.`],
+    verdict:[`Le message idéal de ${c.f} tient en un mot, et c'est souvent le bon.`, `« Ok », « oui », « ça marche ». Le dictionnaire de ${c.f} tient sur un post-it.`],
+    sting:`Si ${c.f} manquait de mots, on verrait à peine la différence.`}),
+  emoji: c => ({title:'Le Pictogramme',
+    intro:[`${c.E} emojis posés dans la conversation${c.fav}. ${c.f} met de la couleur partout.`, `${c.E} emojis au compteur${c.fav}. ${c.f} a remplacé la ponctuation par des pictogrammes.`],
+    dev:[`Cela fait ${c.r} emoji par message. Les mots sont là, les petits dessins font le reste.`, `${c.r} emoji par message : ${c.f} écrit en hiéroglyphes modernes, et le groupe fait semblant de tout comprendre.`],
+    verdict:[`Sans ${c.f}, le groupe passerait en noir et blanc.`, `Un archéologue du futur déchiffrera ce groupe grâce à ${c.f}.`],
+    sting:`Le jour où ${c.f} perd son clavier d'emojis, on appelle les secours.`}),
+  media: c => ({title:`L'Objectif`,
+    intro:[`${c.m} photos et vidéos partagées : ${c.f} documente la vie du groupe.`, `${c.m} photos et vidéos envoyées. ${c.f} transforme le groupe en album photo, avec légendes en option.`],
+    dev:[`${c.ph_} photos, ${c.vd} vidéos : rien n'échappe à ${c.f}, ni le repas, ni le chien, ni le ciel de 18 h.`, `${c.ph_} photos et ${c.vd} vidéos. Le stockage du téléphone de tous les membres s'en souvient.`],
+    verdict:[`Grâce à ${c.f}, rien ne se perd, tout se partage.`, `Si ça existe et que ça bouge, c'est déjà dans la galerie de ${c.f}.`],
+    sting:`${c.f} n'a pas des souvenirs, ${c.f} a des preuves.`}),
+  audio: c => ({title:'La Voix',
+    intro:[`${c.au} messages vocaux : ${c.f} préfère la voix à l'écrit, et ça se sent.`, `${c.au} messages vocaux. ${c.f} a découvert que l'écriture était facultative.`],
+    dev:[`Taper, c'est long. Parler, c'est tout de suite. ${c.f} a tranché.`, `${c.au} vocaux, que les autres écoutent en vitesse 2, dans le train, un casque sur une oreille.`],
+    verdict:[`Avec ${c.f}, on entend le sourire.`, `Un vocal de ${c.f} se prévoit comme un rendez-vous.`],
+    sting:`Le pouce de ${c.f} reste appuyé sur le micro, les oreilles du groupe aussi.`}),
+  questions: c => ({title:`Le Point d'interrogation`,
+    intro:[`${c.qp} % des messages contiennent une question : ${c.f} s'intéresse vraiment aux autres.`, `${c.qp} % des messages posent une question. ${c.f} mène l'enquête, sans mandat ni badge.`],
+    dev:[`${c.q} questions en tout. Le groupe n'a jamais été aussi bien renseigné sur lui-même.`, `${c.q} questions posées. Combien ont reçu une réponse ? C'est une autre étude.`],
+    verdict:[`${c.f} ne laisse personne sans nouvelles.`, `Avec ${c.f}, chaque curiosité finit par trouver sa réponse, tôt ou tard.`],
+    sting:`Interrogatoire de routine. Rien de personnel.`}),
+  links: c => ({title:'La Revue de presse',
+    intro:[`${c.li} liens partagés : ${c.f} assure la veille du groupe.`, `${c.li} liens partagés. ${c.f} publie une revue de presse que personne n'a commandée.`],
+    dev:[`${c.f} lit pour tout le monde, et partage le meilleur.`, `${c.li} liens, dont combien ouverts ? Le suspense reste entier.`],
+    verdict:[`Sans ${c.f}, le groupe serait moins informé et moins drôle.`, `${c.f} fait de l'information un sport de combat. Les autres regardent depuis les gradins.`],
+    sting:`Rédaction complète, un seul journaliste, zéro correcteur.`}),
+  mdr: c => ({title:'Le Fou rire',
+    intro:[`${c.mdr} rires écrits (mdr, lol, haha) : ${c.f} entretient la bonne humeur.`, `${c.mdr} rires écrits. Soit tout est drôle, soit ${c.f} a une habitude.`],
+    dev:[`Le rire de ${c.f} est contagieux, même par écrit.`, `Un rire écrit tous les ${c.every} messages environ. Statistiquement, on rit plus qu'on ne s'explique.`],
+    verdict:[`Un message de ${c.f}, et le sourire arrive avant la fin.`, `Le « haha » de ${c.f} n'a jamais démenti sa sincérité, ni sa fréquence.`],
+    sting:`Aucune blague ne sera perdue, même celles qui ne le méritaient pas.`}),
+  fast: c => ({title:`L'Éclair`,
+    intro:[`Délai de réponse médian : ${c.rt}. ${c.f} n'est jamais très loin de son téléphone.`, `${c.rt} de délai de réponse médian. ${c.f} répond avant la fin de la question.`],
+    dev:[`Le groupe met ${c.gt}. L'écart est affiché sans méchanceté.`, `Le groupe met ${c.gt} à répondre. ${c.f} est en avance sur le futur.`],
+    verdict:[`Poser une question, c'est recevoir ${c.f} dans la minute.`, `Avec ${c.f}, la notion de « je vous réponds plus tard » n'existe pas.`],
+    sting:`${c.f} répond même aux messages qui ne demandaient rien.`}),
+  slow: c => ({title:'La Tortue sage',
+    intro:[`Délai de réponse médian : ${c.rt}. ${c.f} répond quand le moment est venu, sans se presser.`, `${c.rt} de délai de réponse médian. Avec ${c.f}, on envoie la question et on s'installe.`],
+    dev:[`Le groupe répond en ${c.gt}. ${c.f} vit à une autre vitesse, plus douce.`, `Le groupe répond en ${c.gt}. ${c.f} répond quand les questions sont déjà résolues, ou oubliées.`],
+    verdict:[`Ce qui arrive tard chez ${c.f} arrive toujours bien.`, `La tortue finit toujours par répondre. Il suffit d'attendre la prochaine saison.`],
+    sting:`Le « vu » bleu de ${c.f} arrive plus vite que la réponse.`}),
+  init: c => ({title:`L'Étincelle`,
+    intro:[`${c.f} relance le fil ${c.init} fois après un long silence.`, `${c.init} fois, ${c.f} a brisé le silence. Sans ${c.f}, le groupe tomberait en veille.`],
+    dev:[`Un groupe vit tant que quelqu'un envoie le premier message du jour. ${c.f} s'en charge.`, `Premier message après des heures de calme : ${c.init} fois pour ${c.f}. Un vrai service public.`],
+    verdict:[`Sans ${c.f}, ce groupe ferait de longues siestes.`, `${c.f} est la prise secteur du groupe : tout le monde se branche dessus.`],
+    sting:`Les autres répondent, ${c.f} déclenche. Chacun son métier.`}),
+  streak: c => ({title:'La Rafale',
+    intro:[`Record personnel : ${c.ms} messages d'affilée. ${c.f} avait beaucoup à dire.`, `${c.ms} messages d'affilée sans interruption. C'est un record, et c'est un monologue.`],
+    dev:[`Quand ${c.f} se lance, les messages arrivent en grappes.`, `Un message, puis un autre, puis un troisième : ${c.f} écrit en rafales, comme on arrose un jardin.`],
+    verdict:[`${c.f} pense en continu, et le groupe suit comme il peut.`, `Le groupe a appris à attendre la fin de la tempête avant de répondre.`],
+    sting:`Entre deux rafales, ${c.f} reprend son souffle. Le groupe aussi.`}),
+  deleted: c => ({title:'La Gomme',
+    intro:[`${c.d} messages supprimés : ${c.f} se relit, parfois après coup.`, `${c.d} messages supprimés. On ne saura jamais ce qu'ils disaient, c'est sûrement mieux ainsi.`],
+    dev:[`Une phrase de trop, une coquille, une pensée qui change : la gomme de ${c.f} veille.`, `Le groupe garde un souvenir flou de chaque suppression. Le mystère nourrit la légende.`],
+    verdict:[`${c.f} sait quand un message a fait son temps.`, `Chaque trace effacée par ${c.f} est un chapitre qu'on ne lira jamais.`],
+    sting:`Les archives de la gomme sont classées secret défense.`}),
+  none: c => ({title:c.noneTitle,
+    intro:[`${c.f} reste dans la moyenne sur à peu près tout : ${c.N} messages, ${c.a} mots par message.`, `${c.f} évolue dans la moyenne : ni trop, ni trop peu. Un profil équilibré, presque suspect.`],
+    dev:[`Pas d'excès, pas de record. La stabilité d'un groupe, c'est aussi ça.`, `Aucune statistique ne dépasse. Un dossier impeccable, ce qui est étrange.`],
+    verdict:[`${c.f} est le pilier discret sur lequel tout repose.`, `${c.f} garde ses excentricités pour le groupe d'à côté.`],
+    sting:`Casier statistique vierge. Les autres sont jaloux, ou méfiants.`})
+};
+const NONE_TITLES = ['Le Pilier', 'La Valeur sûre', 'Le Sage', 'Le Joker', 'Le Fil rouge'];
+const SIG_LINES = [
+  (f, w, n) => `Dans le vocabulaire de ${f}, « ${w} » revient ${n} fois. À ce stade, c'est un style.`,
+  (f, w, n) => `Mot fétiche : « ${w} », prononcé ${n} fois. Le dictionnaire hésite entre tic et signature.`,
+  (f, w, n) => `« ${w} » (${n} fois) : si ${f} déposait la marque, personne n'oserait la concurrencer.`
+];
+
+function detect(p, S){
+  const k = S.list.length, exp = 1 / k, g = S.avgWords, rank = S.list.indexOf(p), out = [];
+  const add = (key, score) => out.push({key, score});
+  const initTot = Math.max(1, S.list.reduce((s, x) => s + x.init, 0));
+  const gm = S.media / Math.max(1, S.total), pm = p.photo + p.video, ge = S.emojis / Math.max(1, S.total);
+  const gq = S.questions / Math.max(1, S.total), gl = S.links / Math.max(1, S.total);
+  if (k > 1 && rank === 0 && p.share >= 1.3 * exp) add('bavard', p.share / exp);
+  if (k > 1 && p.share <= 0.55 * exp && p.n >= 5) add('discret', exp / p.share);
+  if (p.n >= 15 && p.night >= 8 && p.night / p.n >= 0.1) add('night', 1.5 + p.night / p.n * 4);
+  if (p.n >= 15 && p.morning >= 8 && p.morning / p.n >= 0.18) add('morning', 1.4 + p.morning / p.n * 3);
+  if (p.textN >= 20 && g && p.avg >= 1.5 * g) add('long', p.avg / g);
+  if (p.textN >= 20 && g && p.avg <= 0.6 * g) add('short', g / Math.max(.3, p.avg));
+  if (p.emojis >= 20 && p.emojis / p.n >= 1.8 * ge) add('emoji', (p.emojis / p.n) / Math.max(.01, ge));
+  if (pm >= 15 && pm / p.n >= 1.8 * gm) add('media', pm / p.n / Math.max(.01, gm));
+  if (p.audio >= 10 && p.audio / p.n >= 0.04) add('audio', 1.3 + p.audio / p.n * 5);
+  if (p.q >= 20 && p.q / p.n >= 1.5 * gq) add('questions', (p.q / p.n) / Math.max(.01, gq));
+  if (p.links >= 10 && p.links / p.n >= 2 * gl) add('links', (p.links / p.n) / Math.max(.005, gl));
+  if (p.mdr >= 15 && p.mdr / p.n >= 0.05) add('mdr', 1.2 + p.mdr / p.n * 8);
+  if (p.resp.length >= 20 && S.medResp && p.medResp <= 0.6 * S.medResp) add('fast', S.medResp / Math.max(.2, p.medResp));
+  if (p.resp.length >= 20 && S.medResp && p.medResp >= 1.8 * S.medResp) add('slow', p.medResp / Math.max(.2, S.medResp));
+  if (p.init >= 10 && p.init / initTot >= 1.5 * exp) add('init', p.init / initTot / exp);
+  if (p.maxStreak >= 12) add('streak', 1 + p.maxStreak / 20);
+  if (p.deleted >= 5) add('deleted', 1 + p.deleted / 10);
+  return out.sort((a, b) => b.score - a.score);
+}
+
+function ctxOf(p, S, f){
+  const months = Math.max(1, (S.end - S.start) / (30.44 * 864e5)), d1 = x => x.toFixed(1).replace('.', ',');
+  const ph = p.hours.indexOf(Math.max(...p.hours)), pd = p.days.indexOf(Math.max(...p.days));
+  return {f, k:S.list.length, N:fmtN(p.n), pc:pct(p.n, S.total), W:fmtN(p.words), a:d1(p.avg), g:d1(S.avgWords || 0), L:fmtN(p.longest),
+    nc:fmtN(p.night), mc:fmtN(p.morning), ph, pd:JOURS_LONG[pd], E:fmtN(p.emojis), fav:p.topEmoji[0] ? ` (le préféré : ${p.topEmoji[0][0]})` : '',
+    r:(p.emojis / Math.max(1, p.n)).toFixed(2).replace('.', ','), m:fmtN(p.photo + p.video), ph_:fmtN(p.photo), vd:fmtN(p.video), au:fmtN(p.audio),
+    qp:pct(p.q, p.n), q:fmtN(p.q), li:fmtN(p.links), mdr:fmtN(p.mdr), every:Math.max(2, Math.round(p.n / Math.max(1, p.mdr))),
+    rt:fmtMin(p.medResp), gt:fmtMin(S.medResp), init:fmtN(p.init), ms:fmtN(p.maxStreak), d:fmtN(p.deleted),
+    rate:d1(p.n / months), dur:duree(S.start, S.end), noneTitle:'Le Pilier'};
+}
+
+function portraits(S, tone){
+  const L = S.list, ti = tone === 'tendre' ? 0 : 1, sans = tone === 'sans filtre';
+  let firsts = L.map(p => shortName(p.name));
+  firsts = firsts.map((f, i) => firsts.filter(x => x === f).length > 1 ? L[i].name.trim() : f);
+  const cand = L.map(p => detect(p, S)), pairs = [];
+  const adj = (k, s) => { let v = Math.min(s, 4); if (k === 'bavard' || k === 'discret') v += 4; if (k === 'deleted' || k === 'streak' || k === 'init') v *= 0.6; return v; };
+  L.forEach((p, i) => cand[i].forEach(c => pairs.push({i, key:c.key, score:adj(c.key, c.score)})));
+  pairs.sort((a, b) => b.score - a.score);
+  const titleOf = new Map(), used = new Set(), side = new Map();
+  for (const pr of pairs) { if (titleOf.has(pr.i) || used.has(pr.key)) continue; titleOf.set(pr.i, pr.key); used.add(pr.key); }
+  for (const pr of pairs) { if (used.has(pr.key)) continue; const a = side.get(pr.i) || []; if (a.length >= 2) continue; a.push(pr.key); side.set(pr.i, a); used.add(pr.key); }
+  let noneIdx = 0, sigIdx = 0;
+  return L.map((p, i) => {
+    const c = ctxOf(p, S, firsts[i]), key = titleOf.get(i) || 'none';
+    if (key === 'none') c.noneTitle = NONE_TITLES[noneIdx++ % NONE_TITLES.length];
+    const X = TX[key](c);
+    const sig = p.sig[0] ? SIG_LINES[sigIdx++ % SIG_LINES.length](c.f, p.sig[0][0], fmtN(p.sig[0][1])) : '';
+    const chips = [['Messages', c.N], ['Heure de pointe', c.ph + ' h'], ['Jour fétiche', c.pd]];
+    if (p.topEmoji[0]) chips.push(['Emoji', p.topEmoji[0][0]]);
+    if (p.sig[0]) chips.push(['Mot fétiche', p.sig[0][0]]);
+    return {name:p.name, first:c.f, key, title:X.title, chips, paras:[X.intro[ti], X.dev[ti]],
+      side:(side.get(i) || []).map(k => TX[k](c).intro[ti]), sig, verdict:X.verdict[ti], sting:sans ? X.sting : ''};
+  });
+}
+
+const AWARD_DEFS = [
+  ['Le Moulin à paroles', 'Pour services rendus au clavier, jour et nuit.', p => true, p => p.n, p => `${fmtN(p.n)} messages`],
+  ['La Plume', 'Pour la longueur des textes et la patience des lecteurs.', p => p.textN >= 20, p => p.avg, p => `${p.avg.toFixed(1).replace('.', ',')} mots par message`],
+  ['Le Télégraphe', 'Pour l\'art de tout dire en trois mots.', p => p.textN >= 20, p => 1 / Math.max(.3, p.avg), p => `${p.avg.toFixed(1).replace('.', ',')} mots par message`],
+  ['Le Hibou', 'Pour avoir veillé quand tout le monde dormait.', p => p.n >= 20 && p.night >= 5, p => p.night / p.n, p => `${pct(p.night, p.n)} % des messages entre 23 h et 5 h`],
+  ['Le Réveil', 'Pour avoir salué le soleil avant lui.', p => p.n >= 20 && p.morning >= 5, p => p.morning / p.n, p => `${pct(p.morning, p.n)} % des messages entre 5 h et 8 h`],
+  ['L\'Éclair', 'Pour une vitesse de réponse qui défie les lois du réseau.', p => p.resp.length >= 15, p => 1 / Math.max(.2, p.medResp), p => `réponse médiane en ${fmtMin(p.medResp)}`],
+  ['L\'Objectif', 'Pour avoir transformé la vie du groupe en album photo.', p => p.photo + p.video >= 5, p => p.photo + p.video, p => `${fmtN(p.photo + p.video)} photos et vidéos`],
+  ['La Voix', 'Pour avoir sauvé le groupe de la dictature du clavier.', p => p.audio >= 5, p => p.audio, p => `${fmtN(p.audio)} vocaux`],
+  ['Le Pictogramme', 'Pour l\'exploitation intensive de la palette d\'emojis.', p => p.emojis >= 20, p => p.emojis / p.n, p => `${(p.emojis / p.n).toFixed(2).replace('.', ',')} emoji par message`],
+  ['Le Fou rire', 'Pour le nombre de fois où le groupe a ri, ou fait semblant.', p => p.mdr >= 10, p => p.mdr, p => `${fmtN(p.mdr)} rires écrits`],
+  ['La Revue de presse', 'Pour le service d\'information gratuit, 24 h sur 24.', p => p.links >= 5, p => p.links, p => `${fmtN(p.links)} liens partagés`],
+  ['Le Point d\'interrogation', 'Pour avoir posé les questions que personne n\'osait poser.', p => p.q >= 10, p => p.q / p.n, p => `${pct(p.q, p.n)} % de messages interrogatifs`],
+  ['La Rafale', 'Pour un enchaînement de messages que rien n\'a pu arrêter.', p => p.maxStreak >= 8, p => p.maxStreak, p => `${p.maxStreak} messages d'affilée`],
+  ['L\'Étincelle', 'Pour avoir rallumé le fil chaque fois qu\'il s\'éteignait.', p => p.init >= 5, p => p.init, p => `${fmtN(p.init)} conversations relancées`],
+  ['La Gomme', 'Pour la discrétion des messages qu\'on ne lira jamais.', p => p.deleted >= 3, p => p.deleted, p => `${fmtN(p.deleted)} messages supprimés`]
+];
+
+function awards(S){
+  if (S.list.length < 2) return {list:[], star:null};
+  const list = [];
+  for (const [title, line, ok, val, fmt] of AWARD_DEFS) {
+    const c = S.list.filter(ok).sort((a, b) => val(b) - val(a));
+    if (!c.length || !(val(c[0]) > 0)) continue;
+    list.push({title, line, who:c[0].name, detail:fmt(c[0]), second:c[1] && val(c[1]) > 0 ? {who:c[1].name, detail:fmt(c[1])} : null});
+  }
+  const wins = new Map(); list.forEach(a => bump(wins, a.who));
+  const best = [...wins.entries()].sort((a, b) => b[1] - a[1])[0];
+  const star = best && best[1] >= 2 ? {who:best[0], n:best[1], titles:list.filter(a => a.who === best[0]).map(a => a.title)} : null;
+  return {list, star};
+}
+
+const PN = {famille:['ce clan', 'les repas de famille'], amis:['cette bande', 'les soirées entre amis'], couple:['ce duo', 'les petits mots du quotidien'], pro:['cette équipe', 'les pauses café'], asso:['cette communauté', 'les assemblées générales'], autre:['ce groupe', 'les prochaines discussions']};
+const GENRES = {famille:'comédie de mœurs', amis:'comédie de bande', couple:'comédie romantique', pro:'satire de bureau', asso:'chronique de village', autre:'feuilleton'};
+
+function finale(S, tone, profile, chat, PF){
+  const years = Math.max(0.25, (S.end - S.start) / (365.25 * 864e5)), next = Math.round(S.total / years), nextWords = Math.round(S.words / years);
+  const novels = S.words / 70000, nextNovels = nextWords / 70000, d1 = x => x.toFixed(1).replace('.', ',');
+  const avgDay = S.total / Math.max(1, S.daysActive), perMsg = (S.end - S.start) / 60000 / Math.max(1, S.total);
+  let pull;
+  if (novels >= 0.3) pull = {big:`${novels >= 2 ? Math.round(novels) : d1(novels)} roman${novels >= 2 ? 's' : ''}`, cap:`C'est ce que ce groupe a écrit en ${duree(S.start, S.end)} : ${fmtN(S.words)} mots, sans éditeur ni correcteur. Un roman en compte à peu près 70 000.`};
+  else if (S.busiest[1] >= 5 * avgDay) pull = {big:`${fmtN(S.busiest[1])} messages`, cap:`Le ${fmtD(new Date(S.busiest[0] + 'T12:00:00').getTime())}, en une seule journée. Un jour normal en compte ${d1(avgDay)}.`};
+  else pull = {big:perMsg < 90 ? `1 message toutes les ${Math.max(1, Math.round(perMsg))} min` : `1 message toutes les ${d1(perMsg / 60)} h`, cap:`C'est le rythme moyen de ce groupe sur ${duree(S.start, S.end)}, week-ends et nuits compris.`};
+  const nov = x => x >= 2 ? Math.round(x) + ' romans' : x >= 0.95 && x < 1.05 ? '1 roman' : d1(x) + ' roman';
+  const prevision = `À ce rythme, l'année qui vient apportera environ ${fmtN(next)} messages et ${fmtN(nextWords)} mots, soit ${nov(nextNovels)}${S.emojis ? `, et ${fmtN(Math.round(S.emojis / years))} emojis pour illustrer le tout` : ''}.`;
+  const peak = S.hours.indexOf(Math.max(...S.hours));
+  let genre = GENRES[profile] || GENRES.autre;
+  if (S.hours.slice(23).concat(S.hours.slice(0, 5)).reduce((a, b) => a + b, 0) / S.total > 0.2) genre = 'thriller de minuit, avec des passages de ' + genre;
+  const film = {title:`« ${chat} : la série »`, genre:`Genre : ${genre}. Durée : ${duree(S.start, S.end)}. Heure de diffusion préférée : ${peak} h.`, cast:'Distribution : ' + PF.map(p => `${p.first} (${p.title})`).join(', ') + '.'};
+  const [pn, pl] = PN[profile] || PN.autre, Pn = pn[0].toUpperCase() + pn.slice(1), word = S.topWords[0] ? S.topWords[0][0] : 'bonjour';
+  const mot = {
+    tendre:`Au bout de ${duree(S.start, S.end)} et de ${fmtN(S.total)} messages, ${pn} a prouvé l'essentiel : quand on s'écrit autant, c'est qu'on tient les uns aux autres. Rendez-vous au prochain rapport, avec ${pl} en prime.`,
+    piquant:`${fmtN(S.total)} messages, ${fmtN(S.words)} mots, et pas un seul qui change le cours de l'histoire. ${Pn} n'a rien produit d'essentiel, et c'est exactement pour ça qu'on y revient. Prochain rapport dans un an : mêmes personnages, mêmes histoires, ${pl} toujours au programme.`,
+    'sans filtre':`Bilan : ${fmtN(S.total)} messages pour finir par dire à peu près la même chose qu'au début. Personne ne quitte ${pn}, personne n'ose couper les notifications, et tout le monde fait semblant de ne pas tout lire. Rendez-vous dans un an, avec un peu moins de « ${word} » et un peu plus de silence. Ou pas.`
+  }[tone] || '';
+  return {pull, prevision, film, mot};
+}
+
+function pickSample(msgs, S, total, sensitiveOff){
+  if (!total) return [];
+  const out = [];
+  for (const p of S.list) {
+    const quota = Math.max(3, Math.round(total * p.share));
+    const c = msgs.filter(m => m.who === p.name && m.kind === 'text' && !/https?:\/\//i.test(m.text) && !(sensitiveOff && SENSIBLE.test(m.text)));
+    const good = c.filter(m => { const w = m.text.split(/\s+/).length; return w >= 6 && w <= 45; });
+    const pool = good.length >= quota ? good : c.filter(m => m.text.split(/\s+/).length >= 4);
+    const step = pool.length / Math.min(quota, pool.length || 1);
+    for (let i = 0; i < Math.min(quota, pool.length); i++) out.push(pool[Math.floor(i * step)]);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+function buildPrompt(o){
+  const {S, chat, profile, tone, sample} = o;
+  const L = [];
+  L.push(`Tu es un chroniqueur sans pitié mais affectueux. Rédige le rapport humoristique complet d'un groupe WhatsApp à partir des statistiques et extraits ci-dessous. Public : les membres du groupe, qui se connaissent bien.`);
+  L.push('');
+  L.push(`## Contexte`);
+  L.push(`- Groupe : « ${chat} »`);
+  L.push(`- Type de groupe : ${profile}`);
+  L.push(`- Ton demandé : ${tone === 'tendre' ? 'tendre, taquin avec douceur' : tone === 'piquant' ? 'piquant, moqueur mais bienveillant' : 'sans filtre, mordant, exagéré, mais jamais méchant'}`);
+  L.push(`- Période : du ${fmtD(S.start)} au ${fmtD(S.end)} (${duree(S.start, S.end)})`);
+  L.push('');
+  L.push(`## Chiffres globaux`);
+  L.push(`- ${fmtN(S.total)} messages, ${fmtN(S.words)} mots, ${fmtN(S.daysActive)} jours actifs`);
+  L.push(`- Jour record : ${fmtD(new Date(S.busiest[0] + 'T12:00:00').getTime())} avec ${fmtN(S.busiest[1])} messages`);
+  L.push(`- Plus long silence : ${jours(S.maxSilence.gap)} (${fmtD(S.maxSilence.from)} → ${fmtD(S.maxSilence.to)})`);
+  L.push(`- Médias partagés : ${fmtN(S.media)} · liens : ${fmtN(S.links)} · emojis : ${fmtN(S.emojis)}`);
+  L.push(`- Heure la plus active : ${S.hours.indexOf(Math.max(...S.hours))} h · Mots les plus fréquents : ${S.topWords.map(([w, c]) => `${w} (${c})`).join(', ')}`);
+  L.push('');
+  L.push(`## Participants`);
+  for (const p of S.list) {
+    L.push(`### ${p.name}`);
+    L.push(`- ${fmtN(p.n)} messages (${pct(p.n, S.total)} %), ${p.avg.toFixed(1).replace('.', ',')} mots par message, plus long message : ${p.longest} mots`);
+    L.push(`- Médias : ${p.photo} photos, ${p.video} vidéos, ${p.audio} vocaux · liens : ${p.links} · questions : ${pct(p.q, p.n)} % · emojis : ${p.emojis}${p.topEmoji.length ? ' (' + p.topEmoji.map(e => e[0]).join(' ') + ')' : ''}`);
+    L.push(`- Messages entre 23 h et 5 h : ${pct(p.night, p.n)} % · entre 5 h et 8 h : ${pct(p.morning, p.n)} % · délai de réponse médian : ${fmtMin(p.medResp)} · conversations relancées : ${p.init} · record d'affilée : ${p.maxStreak}`);
+    if (p.sig.length) L.push(`- Mots signature : ${p.sig.map(x => `${x[0]} (${x[1]})`).join(', ')}`);
+  }
+  if (sample.length) {
+    L.push(''); L.push(`## Extraits de vrais messages (pour s'en inspirer et en citer de courts passages)`);
+    for (const m of sample) L.push(`[${new Date(m.t).toLocaleDateString('fr-FR')}] ${m.who} : ${m.text.replace(/\s*\n\s*/g, ' ').slice(0, 220)}`);
+  }
+  L.push('');
+  L.push(`## Format attendu`);
+  L.push(`1. Un titre long et accrocheur, avec une chute.`);
+  L.push(`2. Une ouverture qui s'adresse au groupe (« Salut l'équipe »), sur l'origine et l'ambiance du groupe, avec la répartition du temps de parole.`);
+  L.push(`3. Un portrait par participant : un surnom en forme de titre, puis 3 ou 4 paragraphes qui s'adressent directement à la personne (tutoiement), appuyés sur ses chiffres et au moins une citation courte tirée des extraits.`);
+  L.push(`4. Une section « À suivre » : 4 ou 5 titres d'épisodes imaginaires, un par thème récurrent.`);
+  L.push(`5. Une liste « Membres » : prénom, surnom.`);
+  L.push('');
+  L.push(`## Règles`);
+  L.push(`- Ne mentionne que ce qui figure dans les chiffres et extraits. N'invente aucun fait.`);
+  L.push(`- Ne fais aucune blague sur la santé, la maladie, les médicaments, le deuil, l'argent ou le handicap, même si ces sujets apparaissent dans les messages.`);
+  L.push(`- Humour concret et spécifique : pas de généralités qui s'appliqueraient à n'importe quel groupe.`);
+  L.push(`- Écris en français.`);
+  return L.join('\n');
+}
+// ==CORE_END==
+// ---------- Interface ----------
+const SHARED_CSS = ".chips2{display:flex;gap:6px;flex-wrap:wrap}\n.chip2{background:var(--soft);border-radius:999px;padding:3px 10px;font-size:.76rem;color:var(--fg)}\n.chip2 b{color:var(--link,var(--bordeaux))}\n.side{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}\n.sigline{font-style:italic;color:var(--muted)}\n.verdict{font-weight:700;border-top:1px dashed var(--line);padding-top:8px}\n.ps{font-style:italic;color:var(--muted);font-size:.86rem}\n.cer{display:flex;flex-direction:column;gap:14px}\n.cer-star{background:linear-gradient(135deg,#5A1743,#921D2D);color:#fff;border-radius:14px;padding:14px 16px;display:flex;gap:14px;align-items:center;border-top:4px solid #EE9249}\n.cer-star b{font-size:1.05rem}\n.cer-star span{font-size:.84rem;opacity:.95}\n.cer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}\n.aw{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-width:0;break-inside:avoid}\n.aw.feature{grid-column:1/-1}\n.aw-top{display:flex;align-items:center;gap:10px;padding:10px 12px;color:#fff;background:var(--c)}\n.aw-top svg{flex:none}\n.aw-top span{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}\n.aw-body{padding:12px;display:flex;flex-direction:column;gap:7px}\n.aw-who{font-size:1.1rem;font-weight:700;overflow-wrap:anywhere;display:flex;align-items:center;gap:8px}\n.aw.feature .aw-who{font-size:1.4rem}\n.aw-pill{align-self:flex-start;background:var(--soft);border-radius:999px;padding:3px 10px;font-size:.8rem}\n.aw-line{color:var(--muted);font-size:.84rem;font-style:italic;margin:0}\n.aw-2{font-size:.78rem;color:var(--muted);border-top:1px dashed var(--line);padding-top:6px;margin:0}\n.fin{background:linear-gradient(135deg,#5A1743 0%,#921D2D 100%);color:#fff;border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:16px;border-top:4px solid #EE9249}\n.fin h3{font-size:.74rem;text-transform:uppercase;letter-spacing:.1em;opacity:.85;margin:0 0 4px;color:inherit}\n.fin .pull{font-size:2.4rem;font-weight:700;line-height:1.05;color:#fff}\n.fin .pullcap{margin:6px 0 0;opacity:.95}\n.fin .cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}\n.fin .box{background:rgba(255,255,255,.13);border-radius:12px;padding:12px;min-width:0}\n.fin .box p{margin:0 0 6px}\n.fin .last{font-size:1.02rem;margin:0;border-top:1px solid rgba(255,255,255,.3);padding-top:14px}\n";
+const COLORS = ['#476973', '#921D2D', '#EE9249', '#9B3F78', '#D76F30', '#7FA3AD', '#C85A68', '#B98BA8', '#E8B07E', '#3B555D'];
+const PROFILS = {famille:'Famille', amis:'Amis', couple:'Couple', pro:'Collègues', asso:'Voisins ou association', autre:'Autre'};
+const TONS = {famille:'piquant', amis:'sans filtre', couple:'tendre', pro:'tendre', asso:'piquant', autre:'piquant'};
+const TON_LABELS = {tendre:'Tendre', piquant:'Piquant', 'sans filtre':'Sans filtre'};
+const ETAPES = ['Fichier', 'Type de groupe', 'Identités', 'Statistiques', 'Profils', 'Rapport'];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const S = {step:1, parsed:null, chat:'', profile:'famille', tone:'piquant', groups:[], sel:new Set(), stats:null, msgs:null, sampleN:40, filterSens:true, error:'', loaded:null, loading:false, loadId:0, slowMs:8000};
+
+function go(step){
+  S.step = step;
+  $('#progress').hidden = step === 1;
+  $('#barfill').style.width = (step / ETAPES.length * 100) + '%';
+  $('#steplabel').textContent = `Étape ${step} sur ${ETAPES.length} · ${ETAPES[step - 1]}`;
+  [renderFile, renderProfile, renderPeople, renderStats, renderProfils, renderRapport][step - 1]();
+  window.scrollTo({top:0});
+}
+const nav = (back, nextLabel) => `<div class="row">${back ? '<button class="ghost" id="back">Précédent</button>' : ''}${nextLabel ? `<button id="next">${nextLabel}</button>` : ''}</div>`;
+
+const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' Go' : b >= 1e6 ? (b / 1e6).toFixed(1).replace('.', ',') + ' Mo' : Math.max(1, Math.round(b / 1e3)) + ' Ko';
+const STAGES = [['dir', 'Lecture du zip', 0, 0.05], ['unzip', 'Décompression de la conversation', 0.05, 0.4], ['parse', 'Lecture des messages', 0.45, 0.55]];
+
+function renderFile(){
+  if (S.parsed && S.loaded) return renderLoaded();
+  view.innerHTML = `<div class="card">
+    <h2>Dépose le fichier zip de ta conversation</h2>
+    <label class="drop" id="drop" for="file" tabindex="0">
+      <span class="big" aria-hidden="true">+</span>
+      <b>Choisir le fichier .zip</b>
+      <span class="muted">Dans WhatsApp : ouvre la conversation, touche son nom, Exporter la discussion, puis enregistre le fichier. Le .txt fonctionne aussi.</span>
+    </label>
+    <p class="note"><b>Conseil :</b> choisis « Sans médias » lors de l'export. Le zip ne pèse alors que quelques Ko au lieu de plusieurs Go, et il se lit en une seconde.</p>
+    <input id="file" type="file" accept=".zip,.txt,application/zip,text/plain" hidden>
+    ${S.error ? `<div class="note"><p class="err">${esc(S.error)}</p><p class="muted">Astuce : décompresse le zip sur ton ordinateur et dépose directement le fichier _chat.txt.</p></div>` : ''}
+  </div>`;
+  const inp = $('#file'), drop = $('#drop');
+  inp.addEventListener('change', () => { const f = inp.files[0]; inp.value = ''; if (f) load(f); });
+  ['dragover', 'dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', ev => ev.dataTransfer.files[0] && load(ev.dataTransfer.files[0]));
+  drop.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); inp.click(); } });
+}
+
+function renderLoaded(){
+  const L = S.loaded;
+  view.innerHTML = `<div class="card" role="status">
+    <div class="okhead"><span class="check" aria-hidden="true">✓</span><div><h2>Fichier chargé</h2><p class="muted">${esc(L.name)} · ${fmtSize(L.size)} · lu en ${L.secs < 1 ? 'moins d\'1 s' : L.secs.toFixed(1).replace('.', ',') + ' s'}</p></div></div>
+    <div class="tiles">
+      <div class="tile"><b>${fmtN(L.count)}</b><span>messages reconnus</span></div>
+      <div class="tile"><b>${fmtN(L.people)}</b><span>participants</span></div>
+      <div class="tile"><b>${duree(L.start, L.end)}</b><span>de conversation</span></div>
+    </div>
+    <p class="muted">Du ${fmtD(L.start)} au ${fmtD(L.end)}.${L.system ? ` ${fmtN(L.system)} lignes système ignorées (ajouts, chiffrement, appels).` : ''}</p>
+    <div class="row"><button id="next">Continuer</button><button class="ghost" id="other">Choisir un autre fichier</button></div>
+  </div>`;
+  $('#next').onclick = () => go(2);
+  $('#other').onclick = () => { S.parsed = null; S.loaded = null; S.stats = null; S.error = ''; renderFile(); };
+  $('#next').focus();
+}
+
+function showProgress(file){
+  view.innerHTML = `<div class="card" role="status" aria-live="polite">
+    <h2>Chargement en cours</h2>
+    <p class="muted">${esc(file.name)} · ${fmtSize(file.size)}</p>
+    ${file.size > 200e6 ? `<p class="note">Ce zip pèse ${fmtSize(file.size)} : il contient les photos et vidéos. L'appli n'en lit que la fin et le fichier texte, donc la taille ne devrait pas ralentir. Pour les prochaines fois, choisis « Sans médias » à l'export : le zip ne pèse alors que quelques Ko.</p>` : ''}
+    <div class="pbar"><i id="pf"></i></div>
+    <p class="muted" id="eta">Estimation du temps en cours…</p>
+    <ul class="steps">${STAGES.map(([k, l]) => `<li id="st-${k}">${l}</li>`).join('')}</ul>
+    <div class="note stack" id="slow" hidden>
+      <p id="slowtxt"></p>
+      <p><b>Que veux-tu faire ?</b></p>
+      <div class="row"><button id="pickTxt">Déposer le fichier _chat.txt</button><button class="ghost" id="wait">Continuer d'attendre</button></div>
+      <p class="muted">Le plus simple : dans WhatsApp, exporte de nouveau la conversation en choisissant « Sans médias ». Le zip ne pèse alors que quelques Ko.</p>
+    </div>
+    <div class="row"><button class="ghost" id="cancel">Annuler</button></div>
+    <input id="txtin" type="file" accept=".txt,text/plain" hidden>
+  </div>`;
+}
+
+function makeProgress(){
+  const t0 = performance.now(); let f = 0, last = t0, usize = 0, cur = 'dir', fallback = false, threshold = S.slowMs;
+  const paint = () => {
+    const bar = $('#pf'), eta = $('#eta'); if (!bar || !eta) return;
+    const el = (performance.now() - t0) / 1000;
+    bar.style.width = Math.round(f * 100) + '%';
+    if (f < 0.06) eta.textContent = `Estimation du temps en cours… (${Math.floor(el)} s écoulées)`;
+    else if (usize && f < 0.15) eta.textContent = `Estimation : environ ${Math.max(1, Math.ceil(0.5 + usize / 4e6))} s`;
+    else { const rem = el * (1 - f) / f; eta.textContent = `Temps écoulé ${Math.floor(el)} s · reste environ ${Math.max(1, Math.ceil(rem))} s${fallback ? ' (méthode de secours)' : ''}`; }
+  };
+  const set = (key, frac, info) => {
+    const s = STAGES.find(x => x[0] === key), ci = STAGES.findIndex(x => x[0] === key);
+    f = Math.max(f, s[2] + s[3] * Math.min(1, frac)); cur = key; last = performance.now();
+    if (info && info.usize) usize = info.usize; if (info && info.fallback) fallback = true;
+    STAGES.forEach(([k], idx) => { const li = $('#st-' + k); if (li) li.className = idx < ci || (idx === ci && frac >= 1) ? 'done' : idx === ci ? 'act' : ''; });
+    paint();
+  };
+  const timer = setInterval(() => {
+    paint();
+    const box = $('#slow');
+    if (box && box.hidden && performance.now() - last > threshold) {
+      box.hidden = false;
+      $('#slowtxt').textContent = cur === 'dir'
+        ? `Le navigateur n'arrive pas à lire ce fichier. S'il se trouve dans iCloud Drive, OneDrive ou Google Drive, il n'est peut-être pas encore entièrement téléchargé sur ton ordinateur : attends la fin du téléchargement ou copie-le sur le Bureau.`
+        : `L'étape « ${STAGES.find(x => x[0] === cur)[1]} » dure plus que prévu.`;
+    }
+  }, 500);
+  const snooze = () => { threshold = 30000; last = performance.now(); const b = $('#slow'); if (b) b.hidden = true; };
+  return {set, snooze, stop: () => clearInterval(timer), elapsed: () => (performance.now() - t0) / 1000};
+}
+
+async function load(file){
+  const id = ++S.loadId, alive = () => id === S.loadId;
+  S.error = ''; S.parsed = null; S.loaded = null; S.stats = null; S.loading = true;
+  showProgress(file); const P = makeProgress(); P.set('dir', 0);
+  $('#cancel').onclick = () => { S.loadId++; P.stop(); S.loading = false; S.error = ''; renderFile(); };
+  $('#wait').onclick = () => P.snooze();
+  const tin = $('#txtin');
+  $('#pickTxt').onclick = () => tin.click();
+  tin.onchange = () => { const f = tin.files[0]; if (f) { P.stop(); load(f); } };
+  try {
+    await tick();
+    let text;
+    if (/\.txt$/i.test(file.name)) { P.set('dir', 1); P.set('unzip', 1); text = await file.text(); }
+    else text = (await readZipText(file, P.set)).text;
+    if (!alive()) return;
+    P.set('parse', 0); await tick();
+    const parsed = await parseChat(text, f => P.set('parse', f));
+    if (!alive()) return;
+    if (parsed.messages.length < 5) throw new Error(`Seulement ${parsed.messages.length} message(s) reconnu(s). Ce décodeur attend un export WhatsApp : des lignes du type « [13/10/2026 20:31:05] Prénom : message » (iPhone) ou « 13/10/2026 20:31 - Prénom : message » (Android).`);
+    P.set('parse', 1); const secs = P.elapsed(); P.stop();
+    const ms = parsed.messages, counts = new Map(); ms.forEach(m => bump(counts, m.who));
+    S.parsed = parsed;
+    S.chat = file.name.replace(/\.(zip|txt)$/i, '').replace(/^WhatsApp Chat\s*[-–]\s*/i, '').replace(/^Discussion WhatsApp avec\s*/i, '').replace(/^_chat$/i, '').trim();
+    S.groups = topN(counts, 999).map(([n]) => ({members:[n], name:n}));
+    S.sel = new Set();
+    S.loaded = {name:file.name, size:file.size, count:ms.length, people:counts.size, start:ms[0].t, end:ms[ms.length - 1].t, system:parsed.system, secs};
+    await new Promise(r => setTimeout(r, 400));
+    if (!alive()) return;
+    S.loading = false; renderFile();
+  } catch (e) { P.stop(); if (!alive()) return; S.loading = false; S.error = (e && e.message) || String(e); renderFile(); }
+}
+
+function fatal(m){
+  if (S.loading) return;
+  let b = $('#fatal'); if (!b) { b = document.createElement('p'); b.id = 'fatal'; b.className = 'note err'; view.prepend(b); }
+  b.textContent = 'Erreur inattendue : ' + m;
+}
+window.addEventListener('error', e => fatal(e.message));
+window.addEventListener('unhandledrejection', e => fatal((e.reason && e.reason.message) || String(e.reason)));
+
+function renderProfile(){
+  view.innerHTML = `<div class="card">
+    <h2>Quel type de groupe est-ce ?</h2>
+    <p class="muted">${fmtN(S.parsed.messages.length)} messages reconnus. Le type de groupe règle le ton des analyses.</p>
+    <div class="chips" role="group" aria-label="Type de groupe">${Object.entries(PROFILS).map(([k, v]) => `<button class="chip" data-p="${k}" aria-pressed="${S.profile === k}">${v}</button>`).join('')}</div>
+    <label class="l" for="chat">Nom du groupe</label>
+    <input type="text" id="chat" value="${esc(S.chat)}" placeholder="Ex. Quatuor LDJC">
+    <label class="l">Ton de l'humour</label>
+    <div class="chips" role="group" aria-label="Ton">${Object.entries(TON_LABELS).map(([k, v]) => `<button class="chip" data-t="${k}" aria-pressed="${S.tone === k}">${v}</button>`).join('')}</div>
+  </div>${nav(true, 'Continuer')}`;
+  view.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { S.chat = $('#chat').value; S.profile = b.dataset.p; S.tone = TONS[S.profile]; renderProfile(); });
+  view.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { S.chat = $('#chat').value; S.tone = b.dataset.t; renderProfile(); });
+  $('#back').onclick = () => go(1);
+  $('#next').onclick = () => { S.chat = $('#chat').value.trim() || 'Notre groupe'; go(3); };
+}
+
+function renderPeople(){
+  const total = S.parsed.messages.length;
+  const counts = new Map(); S.parsed.messages.forEach(m => bump(counts, m.who));
+  S.groups.forEach(g => g.n = g.members.reduce((s, m) => s + counts.get(m), 0));
+  S.groups.sort((a, b) => b.n - a.n);
+  view.innerHTML = `<div class="card">
+    <h2>Ajuste les identités</h2>
+    <p class="muted">Une même personne sous deux noms ou deux numéros ? Coche les lignes puis fusionne. Tu peux aussi corriger les noms affichés.</p>
+    <div>${S.groups.map((g, i) => `<div class="who">
+      <input type="checkbox" aria-label="Sélectionner ${esc(g.name)}" ${S.sel.has(i) ? 'checked' : ''}>
+      <span class="dot" style="background:${COLORS[i % COLORS.length]}"></span>
+      <div style="min-width:0"><input type="text" data-i="${i}" value="${esc(g.name)}" aria-label="Nom affiché">${g.members.length > 1 ? `<span class="muted">${g.members.length} noms fusionnés · <a href="#" data-split="${i}">séparer</a></span>` : ''}</div>
+      <span class="muted">${fmtN(g.n)} · ${pct(g.n, total)} %</span></div>`).join('')}</div>
+    <div class="row"><button class="ghost" id="merge" disabled>Fusionner la sélection</button></div>
+  </div>${nav(true, 'Voir les statistiques')}`;
+  const upd = () => $('#merge').disabled = S.sel.size < 2;
+  view.querySelectorAll('.who input[type=checkbox]').forEach((c, i) => c.onchange = () => { c.checked ? S.sel.add(i) : S.sel.delete(i); upd(); });
+  view.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { S.groups[+inp.dataset.i].name = inp.value; });
+  view.querySelectorAll('[data-split]').forEach(a => a.onclick = ev => { ev.preventDefault(); const i = +a.dataset.split, g = S.groups[i]; S.groups.splice(i, 1, ...g.members.map(m => ({members:[m], name:m}))); S.sel = new Set(); renderPeople(); });
+  $('#merge').onclick = () => {
+    const idx = [...S.sel].sort((a, b) => a - b), first = S.groups[idx[0]];
+    first.members = idx.flatMap(i => S.groups[i].members);
+    S.groups = S.groups.filter((g, i) => i === idx[0] || !S.sel.has(i)); S.sel = new Set(); renderPeople();
+  };
+  $('#back').onclick = () => go(2);
+  $('#next').onclick = async () => {
+    const btn = $('#next'); btn.disabled = true; btn.textContent = 'Analyse en cours…'; await tick();
+    const map = new Map(); S.groups.forEach(g => g.members.forEach(m => map.set(m, (g.name || m).trim() || m)));
+    S.msgs = S.parsed.messages.map(m => ({...m, who:map.get(m.who)}));
+    S.stats = compute(S.msgs); go(4);
+  };
+  upd();
+}
+
+function colorOf(name){ return COLORS[Math.max(0, S.stats.list.findIndex(p => p.name === name)) % COLORS.length]; }
+
+function renderStats(){
+  view.innerHTML = `<div class="stack" id="pane"></div>${nav(true, 'Voir les profils')}`;
+  const s = S.stats, maxH = Math.max(...s.hours), maxD = Math.max(...s.days);
+  const jourNoms = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  const longSpan = (s.end - s.start) > 800 * 864e5;
+  const groups = new Map(); s.monthly.forEach(([k, v]) => bump(groups, longSpan ? k.slice(0, 4) : k, v));
+  const tl = [...groups.entries()], maxT = Math.max(...tl.map(x => x[1]));
+  $('#pane').innerHTML = `
+  <div class="card"><h2>${esc(S.chat)}</h2>
+    <p class="muted">Du ${fmtD(s.start)} au ${fmtD(s.end)} · ${duree(s.start, s.end)}</p>
+    <div class="tiles">
+      <div class="tile"><b>${fmtN(s.total)}</b><span>messages</span></div>
+      <div class="tile"><b>${fmtN(s.words)}</b><span>mots écrits</span></div>
+      <div class="tile"><b>${(s.total / Math.max(1, s.daysActive)).toFixed(1).replace('.', ',')}</b><span>messages par jour actif</span></div>
+      <div class="tile"><b>${fmtN(s.media)}</b><span>photos, vidéos, vocaux</span></div>
+      <div class="tile"><b>${fmtN(s.links)}</b><span>liens partagés</span></div>
+      <div class="tile"><b>${fmtN(s.emojis)}</b><span>emojis</span></div>
+    </div>
+    <p class="muted">Jour record : ${fmtD(new Date(s.busiest[0] + 'T12:00:00').getTime())}, ${fmtN(s.busiest[1])} messages. Plus long silence : ${jours(s.maxSilence.gap)}.</p>
+  </div>
+  <div class="card"><h2>Prises de parole</h2>
+    ${s.list.map(p => `<div class="share"><div class="h"><span>${esc(p.name)}</span><span>${fmtN(p.n)} · ${pct(p.n, s.total)} %</span></div><div class="t"><i style="width:${Math.max(1.5, p.share * 100)}%;background:${colorOf(p.name)}"></i></div></div>`).join('')}
+  </div>
+  <div class="card"><h2>Profil des messages</h2>
+    <div class="scroll"><table><thead><tr><th>Qui</th><th>Mots/msg</th><th>Questions</th><th>Médias</th><th>Emojis</th><th>Nuit</th><th>Réponse</th></tr></thead><tbody>
+    ${s.list.map(p => `<tr><td>${esc(p.name)}</td><td>${p.avg.toFixed(1).replace('.', ',')}</td><td>${pct(p.q, p.n)} %</td><td>${fmtN(p.media)}</td><td>${fmtN(p.emojis)}</td><td>${pct(p.night, p.n)} %</td><td>${fmtMin(p.medResp)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="muted">« Nuit » : part des messages entre 23 h et 5 h. « Réponse » : délai médian quand la personne répond à quelqu'un d'autre.</p>
+  </div>
+  <div class="card"><h2>Activité par heure</h2>
+    <div class="cols" role="img" aria-label="Messages par heure">${s.hours.map(v => `<div class="${v === maxH ? 'max' : ''}" style="height:${Math.max(2, v / maxH * 100)}%" title="${v}"></div>`).join('')}</div>
+    <div class="axis"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>23 h</span></div>
+    <p class="muted">Pic à ${s.hours.indexOf(maxH)} h (${fmtN(maxH)} messages).</p>
+  </div>
+  <div class="card"><h2>Jours de la semaine</h2>
+    ${s.days.map((v, i) => `<div class="share"><div class="h"><span>${jourNoms[i]}</span><span>${fmtN(v)} · ${pct(v, s.total)} %</span></div><div class="t"><i style="width:${v / maxD * 100}%;background:${v === maxD ? 'var(--abricot)' : 'var(--canard)'}"></i></div></div>`).join('')}
+  </div>
+  <div class="card"><h2>Évolution ${longSpan ? 'par année' : 'par mois'}</h2>
+    <div class="scroll"><div class="cols" style="min-width:${Math.min(tl.length * 14, 2000)}px">${tl.map(([k, v]) => `<div class="${v === maxT ? 'max' : ''}" style="height:${Math.max(2, v / maxT * 100)}%" title="${k} : ${v}"></div>`).join('')}</div></div>
+    <div class="axis"><span>${tl[0][0]}</span><span>${tl[tl.length - 1][0]}</span></div>
+  </div>
+  <div class="card"><h2>Mots et emojis les plus utilisés</h2>
+    <p>${s.topWords.map(([w, c]) => `<b>${esc(w)}</b> <span class="muted">${fmtN(c)}</span>`).join(' · ')}</p>
+    <p style="font-size:1.4rem">${s.topEmojis.map(([e, c]) => `${e}<span class="muted" style="font-size:.8rem"> ${fmtN(c)} </span>`).join(' ')}</p>
+  </div>`;
+  $('#back').onclick = () => go(3);
+  $('#next').onclick = () => go(5);
+}
+
+const medal = c => `<svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true" focusable="false"><path d="M14 3h8l5 15h-8z" fill="rgba(255,255,255,.6)"/><path d="M34 3h-8l-5 15h8z" fill="rgba(255,255,255,.9)"/><circle cx="24" cy="30" r="14" fill="#fff"/><path d="M24 20l3 6.2 6.8 1-4.9 4.8 1.2 6.8L24 35.6l-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z" style="fill:${c}"/></svg>`;
+const BANDS = ['#5A1743', '#921D2D', '#476973'];
+const dotHtml = c => `<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};flex:none"></i>`;
+
+function profileHtml(p){
+  return `<div class="card portrait" style="border-left-color:${colorOf(p.name)}">
+    <span class="role">${esc(p.title)}</span><h3>${esc(p.name)}</h3>
+    <div class="chips2">${p.chips.map(([l, v]) => `<span class="chip2">${esc(l)} <b>${esc(v)}</b></span>`).join('')}</div>
+    ${p.paras.map(t => `<p>${esc(t)}</p>`).join('')}
+    ${p.side.length ? `<ul class="side">${p.side.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    ${p.sig ? `<p class="sigline">${esc(p.sig)}</p>` : ''}
+    <p class="verdict">Verdict : ${esc(p.verdict)}</p>
+    ${p.sting ? `<p class="ps">P.-S. ${esc(p.sting)}</p>` : ''}
+  </div>`;
+}
+
+function awardsHtml(A){
+  const card = (a, i) => `<div class="aw${i === 0 ? ' feature' : ''}" style="--c:${BANDS[i % 3]}">
+    <div class="aw-top">${medal(BANDS[i % 3])}<span>${esc(a.title)}</span></div>
+    <div class="aw-body"><div class="aw-who">${dotHtml(colorOf(a.who))}${esc(a.who)}</div><span class="aw-pill">${esc(a.detail)}</span>
+    <p class="aw-line">${esc(a.line)}</p>${a.second ? `<p class="aw-2">Dauphin : ${esc(a.second.who)} · ${esc(a.second.detail)}</p>` : ''}</div></div>`;
+  return `<div class="cer">${A.star ? `<div class="cer-star">${medal('#5A1743')}<div><b>Grand gagnant de la soirée : ${esc(A.star.who)}</b><br><span>${A.star.n} trophées : ${esc(A.star.titles.join(', '))}.</span></div></div>` : ''}
+    <div class="cer-grid">${A.list.map(card).join('')}</div></div>`;
+}
+
+function finaleHtml(F){
+  return `<div class="fin"><div><h3>Le mot de la fin</h3><div class="pull">${esc(F.pull.big)}</div><p class="pullcap">${esc(F.pull.cap)}</p></div>
+    <div class="cols2"><div class="box"><h3>Prévision pour l'année qui vient</h3><p>${esc(F.prevision)}</p></div>
+    <div class="box"><h3>Le groupe au cinéma</h3><p><b>${esc(F.film.title)}</b></p><p>${esc(F.film.genre)}</p><p>${esc(F.film.cast)}</p></div></div>
+    <p class="last">${esc(F.mot)}</p></div>`;
+}
+
+function renderProfils(){
+  const PF = portraits(S.stats, S.tone), A = awards(S.stats);
+  view.innerHTML = `<div class="stack">
+  <div class="card"><h2>Les profils</h2><p class="muted">Analyse humoristique, ton « ${esc(S.tone)} », bâtie sur les chiffres de chacun. Chaque titre est attribué une seule fois.</p></div>
+  ${PF.map(profileHtml).join('')}
+  ${A.list.length ? `<div class="card"><h2>La cérémonie des awards</h2><p class="muted">Les trophées sont attribués d'après les chiffres. Aucun recours possible.</p>${awardsHtml(A)}</div>` : ''}
+  </div>${nav(true, 'Préparer le rapport')}`;
+  $('#back').onclick = () => go(4);
+  $('#next').onclick = () => go(6);
+}
+
+function rapportText(){
+  const s = S.stats, k = s.list.length, lead = s.list[0], last = s.list[k - 1];
+  const intro = {
+    famille:`Ce groupe de famille réunit ${k} membres, ${fmtN(s.total)} messages et ${duree(s.start, s.end)} de vie commune sur écran.`,
+    amis:`Ce groupe d'amis compte ${k} membres, ${fmtN(s.total)} messages et ${duree(s.start, s.end)} d'histoires qui ne regardent personne d'autre.`,
+    couple:`Cette conversation à deux voix aligne ${fmtN(s.total)} messages en ${duree(s.start, s.end)}.`,
+    pro:`Ce groupe professionnel réunit ${k} membres pour ${fmtN(s.total)} messages en ${duree(s.start, s.end)}, dont une part non négligeable hors sujet.`,
+    asso:`Ce groupe réunit ${k} membres et ${fmtN(s.total)} messages en ${duree(s.start, s.end)}, entre organisation sérieuse et bavardage.`,
+    autre:`Ce groupe réunit ${k} membres et ${fmtN(s.total)} messages en ${duree(s.start, s.end)}.`}[S.profile];
+  const parole = k > 1 ? `Côté temps de parole, ${lead.name} domine avec ${pct(lead.n, s.total)} % des messages, tandis que ${last.name} ferme la marche à ${pct(last.n, s.total)} %.${S.tone === 'tendre' ? ' Chacun trouve sa place, c\'est ce qui compte.' : ' Un équilibre digne d\'une assemblée générale mal préparée.'}` : '';
+  const rythme = `Le groupe vit surtout vers ${s.hours.indexOf(Math.max(...s.hours))} h. Le jour le plus actif, le ${fmtD(new Date(s.busiest[0] + 'T12:00:00').getTime())}, a produit ${fmtN(s.busiest[1])} messages. Le record de silence dure ${jours(s.maxSilence.gap)}, du ${fmtD(s.maxSilence.from)} au ${fmtD(s.maxSilence.to)}.`;
+  return {title:`${S.chat} : ${fmtN(s.total)} messages en ${duree(s.start, s.end)}`, ouverture:[`Salut l'équipe. ${intro}`, parole].filter(Boolean), rythme:[rythme]};
+}
+
+function reportParts(){
+  const PF = portraits(S.stats, S.tone), A = awards(S.stats);
+  return {r:rapportText(), PF, A, F:finale(S.stats, S.tone, S.profile, S.chat, PF), s:S.stats};
+}
+
+function reportMarkdown(){
+  const {r, PF, A, F, s} = reportParts();
+  const L = [`# ${r.title}`, '', `Du ${fmtD(s.start)} au ${fmtD(s.end)} · ${fmtN(s.total)} messages · ${fmtN(s.words)} mots`, '', '## Ouverture', ...r.ouverture, '', '## Prises de parole', ...s.list.map(p => `- ${p.name} : ${fmtN(p.n)} messages (${pct(p.n, s.total)} %)`), '', '## Rythmes', ...r.rythme, ''];
+  PF.forEach(p => L.push(`## ${p.name}, ${p.title}`, ...p.paras, ...(p.side.length ? ['', ...p.side.map(x => `- ${x}`)] : []), ...(p.sig ? ['', p.sig] : []), '', `**Verdict : ${p.verdict}**`, ...(p.sting ? [`_P.-S. ${p.sting}_`] : []), ''));
+  if (A.list.length) L.push('## La cérémonie des awards', ...(A.star ? [`Grand gagnant de la soirée : ${A.star.who} (${A.star.n} trophées).`, ''] : []), ...A.list.map(a => `- **${a.title}** : ${a.who} (${a.detail}). ${a.line}${a.second ? ` Dauphin : ${a.second.who} (${a.second.detail}).` : ''}`), '');
+  L.push('## Le mot de la fin', `**${F.pull.big}** : ${F.pull.cap}`, '', F.prevision, '', `${F.film.title}. ${F.film.genre}`, F.film.cast, '', F.mot);
+  return L.join('\n');
+}
+
+function reportHtml(){
+  const {r, PF, A, F, s} = reportParts(), maxH = Math.max(...s.hours);
+  const P = t => t.map(x => `<p>${esc(x)}</p>`).join('');
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.title)}</title><style>
+:root{--prune:#5A1743;--bordeaux:#921D2D;--abricot:#EE9249;--terrecuite:#D76F30;--canard:#476973;--surface:#fff;--fg:#2A1022;--muted:#6B5560;--line:#E8D9E1;--soft:#F3E6EE;--link:#921D2D}
+*{box-sizing:border-box}body{margin:0;font-family:Verdana,Geneva,sans-serif;font-size:14px;line-height:1.5;color:var(--fg);background:#fff}
+header{background:linear-gradient(135deg,#5A1743,#921D2D 62%,#D76F30);color:#fff;padding:32px 20px}
+header div,main{max-width:760px;margin:0 auto}header h1{margin:0 0 8px;font-size:1.6rem;line-height:1.2}header p{margin:0;opacity:.92}
+main{padding:20px;display:flex;flex-direction:column;gap:14px}h2{color:#5A1743;font-size:1.15rem;margin:18px 0 0;border-bottom:2px solid #EE9249;padding-bottom:4px}h3{margin:0;font-size:1rem}p{margin:0}
+.tiles{display:flex;gap:10px;flex-wrap:wrap}.tile{flex:1 1 130px;background:#F3E6EE;border-radius:10px;padding:10px 12px}.tile b{display:block;font-size:1.4rem;color:#921D2D}
+.row .h{display:flex;justify-content:space-between}.t{height:10px;background:#E8D9E1;border-radius:5px;overflow:hidden}.t i{display:block;height:100%}
+.cols{display:flex;align-items:flex-end;gap:2px;height:100px}.cols div{flex:1;background:#476973;min-height:2px}.cols .max{background:#EE9249}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;break-inside:avoid}
+.portrait{border-left:6px solid #5A1743}.role{color:#6B5560;text-transform:uppercase;letter-spacing:.07em;font-weight:700;font-size:.78rem}
+footer{color:#6B5560;font-size:.8rem;margin-top:20px}
+${SHARED_CSS}
+</style></head><body><header><div><h1>${esc(r.title)}</h1><p>Du ${fmtD(s.start)} au ${fmtD(s.end)}</p></div></header><main>
+<h2>Ouverture</h2>${P(r.ouverture)}
+<div class="tiles"><div class="tile"><b>${fmtN(s.total)}</b>messages</div><div class="tile"><b>${fmtN(s.words)}</b>mots</div><div class="tile"><b>${fmtN(s.daysActive)}</b>jours actifs</div><div class="tile"><b>${fmtN(s.media)}</b>médias</div></div>
+<h2>Prises de parole</h2>${s.list.map(p => `<div class="row"><div class="h"><span>${esc(p.name)}</span><span>${fmtN(p.n)} · ${pct(p.n, s.total)} %</span></div><div class="t"><i style="width:${Math.max(1.5, p.share * 100)}%;background:${colorOf(p.name)}"></i></div></div>`).join('')}
+<h2>Rythmes</h2><div class="cols">${s.hours.map(v => `<div class="${v === maxH ? 'max' : ''}" style="height:${Math.max(2, v / maxH * 100)}%"></div>`).join('')}</div><p style="font-size:.8rem;color:#6B5560">Messages par heure, de 0 h à 23 h.</p>${P(r.rythme)}
+<h2>Les profils</h2>${PF.map(profileHtml).join('')}
+${A.list.length ? `<h2>La cérémonie des awards</h2>${awardsHtml(A)}` : ''}
+<h2>Le mot de la fin</h2>${finaleHtml(F).replace('<h3>Le mot de la fin</h3>', '')}
+<footer>Rapport généré localement par le Décodeur WhatsApp.</footer></main></body></html>`;
+}
+
+function download(name, mime, content, out){
+  try {
+    const u = URL.createObjectURL(new Blob([content], {type:mime}));
+    const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 3000);
+    out.textContent = 'Téléchargement lancé : ' + name + '. Si rien n\'arrive, utilise « Copier ».';
+  } catch (e) { out.textContent = 'Téléchargement impossible ici. Utilise « Copier ».'; }
+}
+
+async function copyText(text, out, fallbackEl){
+  try { await navigator.clipboard.writeText(text); out.textContent = 'Copié.'; }
+  catch (e) { if (fallbackEl) { fallbackEl.select(); out.textContent = 'Texte sélectionné, copie-le avec Ctrl+C.'; } else out.textContent = 'Copie impossible ici.'; }
+}
+
+function renderRapport(){
+  const r = rapportText(), slug = (S.chat.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()) || 'groupe';
+  view.innerHTML = `<div class="stack">
+  <div class="card"><h2>Ton rapport est prêt</h2>
+    <p class="muted">Le fichier HTML s'ouvre dans n'importe quel navigateur, s'imprime et s'enregistre en PDF.</p>
+    <div class="row"><button id="dlh">Télécharger le rapport</button><button class="ghost" id="dlm">Version texte (.md)</button><button class="ghost" id="cp">Copier le texte</button></div>
+    <p class="muted" id="cs" role="status"></p>
+  </div>
+  <div class="card report"><h2>${esc(r.title)}</h2>${r.ouverture.map(t => `<p>${esc(t)}</p>`).join('')}<h3>Rythmes</h3>${r.rythme.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+  ${finaleHtml(finale(S.stats, S.tone, S.profile, S.chat, portraits(S.stats, S.tone)))}
+  <p class="muted">Les profils et la cérémonie des awards sont inclus dans le fichier téléchargé.</p>
+  <details class="card"><summary>Aller plus loin : un rapport sur mesure avec Claude</summary>
+    <div class="stack">
+    <p>Copie ce prompt dans une conversation Claude : le rapport citera vos vraies phrases et vos vrais épisodes.</p>
+    <label class="l" for="sn">Extraits de messages inclus : <span id="snv"></span></label>
+    <input type="range" id="sn" min="0" max="120" step="10" value="${S.sampleN}">
+    <label class="sw"><input type="checkbox" id="fs" ${S.filterSens ? 'checked' : ''}><span>Écarter les messages sur la santé et le deuil des extraits</span></label>
+    <textarea id="pt" readonly aria-label="Prompt à copier"></textarea>
+    <div class="row"><button id="cpp">Copier le prompt</button><a class="btn ghost" href="https://claude.ai/new" target="_blank" rel="noopener">Ouvrir Claude</a></div>
+    <p class="muted" id="cs2" role="status"></p>
+    <p class="note">Les extraits seront lus par Claude une fois collés. Mets 0 pour n'envoyer que les statistiques.</p>
+    </div></details>
+  </div>
+  <div class="row"><button class="ghost" id="back">Précédent</button><button class="ghost" id="again">Nouvelle analyse</button></div>`;
+  $('#dlh').onclick = () => download(`rapport-${slug}.html`, 'text/html;charset=utf-8', reportHtml(), $('#cs'));
+  $('#dlm').onclick = () => download(`rapport-${slug}.md`, 'text/markdown;charset=utf-8', reportMarkdown(), $('#cs'));
+  $('#cp').onclick = () => copyText(reportMarkdown(), $('#cs'));
+  const build = () => {
+    S.sampleN = +$('#sn').value; S.filterSens = $('#fs').checked; $('#snv').textContent = S.sampleN;
+    $('#pt').value = buildPrompt({S:S.stats, chat:S.chat, profile:PROFILS[S.profile], tone:S.tone, sample:pickSample(S.msgs, S.stats, S.sampleN, S.filterSens)});
+  };
+  $('#sn').oninput = build; $('#fs').onchange = build; build();
+  $('#cpp').onclick = () => copyText($('#pt').value, $('#cs2'), $('#pt'));
+  $('#back').onclick = () => go(5);
+  $('#again').onclick = () => { S.parsed = null; S.loaded = null; S.stats = null; S.error = ''; go(1); };
+}
+
+go(1);
+</script>
+</body></html>

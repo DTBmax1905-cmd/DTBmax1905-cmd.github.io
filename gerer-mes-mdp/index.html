@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Mots de passe">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#5A1743">
+  <link rel="manifest" href="manifest.json">
+  <title>Mes mots de passe 🔐</title>
+  <style>
+    /* ===== CHARTE PERSONNELLE ===== */
+    :root {
+      --prune:      #5A1743;
+      --bordeaux:   #921D2D;
+      --abricot:    #EE9249;
+      --terrecuite: #D76F30;
+      --canard:     #476973;
+      --blanc:      #FFFFFF;
+      --surface:    #3d0f2e;
+      --surface2:   #4a1535;
+      --muted:      #c9a0b8;
+      --muted2:     #8a5070;
+      --radius:     14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overscroll-behavior: none;
+    }
+
+    body {
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      background: var(--prune);
+      color: var(--blanc);
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      display: none;
+      min-height: 100dvh;
+      padding: 0 0 32px 0;
+      flex-direction: column;
+      animation: fadeIn 0.25s ease;
+    }
+    .screen.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      padding: 16px 20px 12px;
+      position: sticky;
+      top: 0;
+      background: var(--prune);
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .back-btn {
+      background: var(--surface);
+      border: none;
+      color: var(--muted);
+      font-family: Verdana, sans-serif;
+      font-size: 22px;
+      cursor: pointer;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .back-btn:active { background: var(--surface2); }
+
+    .step-label {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* Progress dots */
+    .progress {
+      display: flex;
+      gap: 5px;
+    }
+    .dot {
+      height: 5px;
+      border-radius: 3px;
+      flex: 1;
+      background: var(--muted2);
+      transition: background 0.3s, flex 0.3s;
+    }
+    .dot.done    { background: var(--terrecuite); }
+    .dot.current { background: var(--abricot); flex: 2; }
+
+    /* ===== CONTENT ===== */
+    .content {
+      flex: 1;
+      padding: 8px 20px 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    .emoji-hero {
+      font-size: 56px;
+      text-align: center;
+      margin: 16px 0 20px;
+      line-height: 1;
+    }
+
+    h1 {
+      font-size: 26px;
+      line-height: 1.2;
+      color: var(--abricot);
+      margin-bottom: 6px;
+    }
+
+    h2 {
+      font-size: 20px;
+      line-height: 1.3;
+      color: var(--abricot);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    p {
+      font-size: 15px;
+      margin-bottom: 12px;
+      color: var(--blanc);
+    }
+
+    /* ===== CARDS ===== */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-accent {
+      border-left: 4px solid var(--abricot);
+    }
+
+    .card-title {
+      font-weight: bold;
+      color: var(--abricot);
+      font-size: 14px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p {
+      font-size: 14px;
+      margin-bottom: 0;
+      color: var(--muted);
+    }
+
+    /* ===== TIP / ALERT ===== */
+    .tip {
+      background: rgba(71, 105, 115, 0.25);
+      border-left: 3px solid var(--canard);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #a8d4db;
+    }
+
+    .alert {
+      background: rgba(146, 29, 45, 0.25);
+      border-left: 3px solid var(--bordeaux);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #e8a0a8;
+    }
+
+    /* ===== STEP CARDS (Device paths) ===== */
+    .step-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .step-num {
+      background: var(--abricot);
+      color: var(--prune);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-weight: bold;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .step-title {
+      font-weight: bold;
+      font-size: 15px;
+      margin-bottom: 10px;
+    }
+
+    .path-box {
+      background: rgba(238, 146, 73, 0.12);
+      border: 1px solid rgba(238, 146, 73, 0.4);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--abricot);
+      margin-bottom: 8px;
+      line-height: 1.6;
+    }
+
+    .path-arrow {
+      color: var(--terrecuite);
+      margin: 0 4px;
+    }
+
+    .step-desc {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .bubble {
+      display: inline-block;
+      background: var(--surface2);
+      border: 1px solid var(--muted2);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-style: italic;
+      margin: 4px 0;
+      color: var(--blanc);
+    }
+
+    .check {
+      color: #6fcf8a;
+      font-weight: bold;
+    }
+
+    /* ===== PASSPHRASE GENERATOR ===== */
+    .passphrase-box {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .words-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .word-badge {
+      background: var(--abricot);
+      color: var(--prune);
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 15px;
+      animation: popIn 0.2s ease;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0.5; }
+      to   { transform: scale(1);    opacity: 1; }
+    }
+
+    .result-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .result-password {
+      font-size: 20px;
+      font-weight: bold;
+      color: var(--blanc);
+      word-break: break-all;
+      margin-bottom: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    .result-strength {
+      font-size: 12px;
+      color: #6fcf8a;
+    }
+
+    .btn-reload {
+      background: transparent;
+      border: 1px solid var(--muted2);
+      color: var(--muted);
+      font-family: Verdana, sans-serif;
+      font-size: 13px;
+      padding: 8px 16px;
+      border-radius: 20px;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-reload:active { border-color: var(--abricot); color: var(--abricot); }
+
+    /* ===== BUTTONS ===== */
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 18px 20px;
+      border: none;
+      border-radius: var(--radius);
+      font-family: Verdana, Geneva, sans-serif;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      margin-bottom: 10px;
+      transition: opacity 0.15s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn:active { transform: scale(0.98); opacity: 0.85; }
+
+    .btn-primary  { background: var(--abricot);  color: var(--prune); }
+    .btn-outline  { background: transparent; color: var(--abricot); border: 2px solid var(--abricot); }
+    .btn-ghost    { background: var(--surface); color: var(--muted); }
+
+    .btn-device {
+      background: var(--surface);
+      color: var(--blanc);
+      border: 2px solid var(--surface2);
+      padding: 22px 20px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-device:active {
+      border-color: var(--abricot);
+      background: var(--surface2);
+    }
+    .device-emoji { font-size: 40px; display: block; margin-bottom: 8px; }
+    .device-name  { font-size: 17px; display: block; margin-bottom: 4px; }
+    .device-desc  { font-size: 12px; color: var(--muted); display: block; font-weight: normal; }
+
+    /* ===== ACCUEIL ===== */
+    .accueil-header {
+      background: var(--surface);
+      padding: 36px 24px 28px;
+      text-align: center;
+      border-radius: 0 0 24px 24px;
+      margin-bottom: 24px;
+    }
+
+    .accueil-header .emoji-hero { margin-bottom: 12px; }
+    .accueil-header h1 { font-size: 28px; }
+    .accueil-header .subtitle { margin-bottom: 0; }
+
+    /* ===== RECAP ===== */
+    .recap-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--surface2);
+    }
+    .recap-check:last-child { border-bottom: none; }
+    .recap-check .icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+    .recap-check .text { font-size: 14px; color: var(--muted); line-height: 1.4; }
+    .recap-check .text strong { color: var(--blanc); }
+
+    .recap-device-box {
+      background: rgba(238, 146, 73, 0.1);
+      border: 1px solid rgba(238, 146, 73, 0.3);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    /* ===== FOOTER BUTTONS ===== */
+    .footer {
+      padding: 16px 20px 0;
+    }
+
+    /* ===== PRINT ===== */
+    @media print {
+      body { background: #fff; color: #000; max-width: none; }
+      .screen { display: none !important; }
+      #screen-recap { display: flex !important; }
+      .no-print { display: none !important; }
+      .header, .footer .btn-outline, .footer .btn-ghost { display: none !important; }
+      .card, .step-card, .recap-device-box, .tip, .alert {
+        background: #f5f5f5 !important;
+        border-color: #ccc !important;
+        break-inside: avoid;
+      }
+      h1, h2, .card-title, .recap-title { color: #5A1743 !important; }
+      .path-box { background: #fff3e8 !important; border-color: #EE9249 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================================
+     ÉCRAN 0 — ACCUEIL
+     ============================================================ -->
+<div id="screen-accueil" class="screen active">
+  <div class="accueil-header">
+    <div class="emoji-hero">🔐</div>
+    <h1>Vos mots de passe</h1>
+    <p class="subtitle">Un guide simple, étape par étape,<br>fait pour vous.</p>
+  </div>
+
+  <div class="content">
+    <p style="font-size:16px; margin-bottom:20px;">Pour commencer, dites-moi quel téléphone vous utilisez&nbsp;:</p>
+
+    <button class="btn btn-device" onclick="chooseDevice('iphone')">
+      <span class="device-emoji">📱</span>
+      <span class="device-name">J'ai un iPhone</span>
+      <span class="device-desc">Apple · Trousseau iCloud</span>
+    </button>
+
+    <button class="btn btn-device" onclick="chooseDevice('android')">
+      <span class="device-emoji">🤖</span>
+      <span class="device-name">J'ai un téléphone Android</span>
+      <span class="device-desc">Samsung, Huawei, Xiaomi… · Google</span>
+    </button>
+
+    <div class="tip" style="margin-top:8px;">
+      Vous ne savez pas lequel vous avez ? Sur l'écran de votre téléphone, cherchez soit la pomme 🍎 (iPhone), soit autre chose (Android).
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 1 — LE PROBLÈME
+     ============================================================ -->
+<div id="screen-probleme" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 1 sur 6</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot current"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="emoji-hero">🤔</div>
+    <h1>Pourquoi c'est si compliqué&nbsp;?</h1>
+    <p class="subtitle">Vous n'êtes pas seul(e). Tout le monde galère.</p>
+
+    <div class="card card-accent">
+      <div class="card-title">📋 Trop de mots de passe</div>
+      <p>On utilise des dizaines de sites différents. Impossible de tout retenir.</p>
+    </div>
+
+    <div class="card card-accent">
+      <div class="card-title">🔄 On finit par faire des erreurs</div>
+      <p>On réutilise le même partout, ou on l'oublie et on se bloque soi-même.</p>
+    </div>
+
+    <div class="card card-accent">
+      <div class="card-title">⚠️ Et c'est risqué</div>
+      <p>Si quelqu'un vole votre mot de passe d'un seul site, il peut accéder à tout le reste.</p>
+    </div>
+
+    <div class="tip">
+      💡 La bonne nouvelle : votre téléphone peut gérer tout ça à votre place. Et c'est plus simple qu'il n'y paraît.
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goTo('screen-solution')">Je veux savoir comment ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 2 — LA SOLUTION
+     ============================================================ -->
+<div id="screen-solution" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 2 sur 6</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="emoji-hero">🔑</div>
+    <h1>La solution</h1>
+    <p class="subtitle" id="solution-subtitle"></p>
+
+    <p>Votre téléphone a un <strong>coffre-fort intégré</strong> pour vos mots de passe.</p>
+
+    <div class="card" style="border-left: 4px solid var(--canard); background: rgba(71,105,115,0.2); margin-bottom:20px;">
+      <div class="card-title" style="color: #a8d4db;" id="solution-tool-name"></div>
+      <p id="solution-tool-desc" style="color: #a8d4db;"></p>
+    </div>
+
+    <div class="card card-accent">
+      <div class="card-title">✅ Ce qu'il fait pour vous</div>
+      <p style="margin-bottom:6px;">• Il mémorise vos mots de passe automatiquement</p>
+      <p style="margin-bottom:6px;">• Il les remplit à votre place quand vous en avez besoin</p>
+      <p style="margin-bottom:0;">• Il peut même créer des mots de passe très sûrs</p>
+    </div>
+
+    <div class="tip">
+      💡 C'est gratuit. C'est déjà sur votre téléphone. Et c'est protégé par votre empreinte digitale ou votre Face ID.
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goTo('screen-passphrase')">Étape suivante ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 3 — PHRASE DE PASSE
+     ============================================================ -->
+<div id="screen-passphrase" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 3 sur 6</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="emoji-hero">🎲</div>
+    <h1>Créer un bon mot de passe</h1>
+    <p class="subtitle">Quand un site vous demande d'en créer un vous-même</p>
+
+    <p>Voici <strong>la méthode des 3 mots</strong> : simple à retenir, impossible à deviner.</p>
+
+    <div class="passphrase-box">
+      <div class="result-label">Vos 3 mots tirés au sort</div>
+      <div class="words-row" id="words-row"></div>
+      <div style="height:1px; background: var(--surface2); margin: 12px 0;"></div>
+      <div class="result-label">Votre mot de passe</div>
+      <div class="result-password" id="result-password"></div>
+      <div class="result-strength">✅ Très solide — difficile à deviner</div>
+      <button class="btn-reload" onclick="generatePassphrase()">🎲 Tirer d'autres mots</button>
+    </div>
+
+    <div class="card card-accent">
+      <div class="card-title">💡 Comment ça marche</div>
+      <p style="margin-bottom:4px;">On prend 3 mots aléatoires + un nombre + un symbole.</p>
+      <p style="margin-bottom:0;">Le résultat est long, fort, et vous pouvez visualiser les mots pour le retenir.</p>
+    </div>
+
+    <div class="tip">
+      Votre téléphone peut aussi <strong>générer et enregistrer automatiquement</strong> des mots de passe ultra-sûrs — sans que vous ayez besoin de les retenir. C'est ce qu'on va voir maintenant.
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goToDevice1()">Je continue ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 4a — iPHONE PARTIE 1
+     ============================================================ -->
+<div id="screen-iphone-1" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 4 sur 6 · iPhone</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2>📱 Sur votre iPhone</h2>
+    <p class="subtitle">Activer le trousseau et enregistrer vos premiers mots de passe</p>
+
+    <div class="step-card">
+      <div class="step-num">1</div>
+      <div class="step-title">Activer le Trousseau iCloud</div>
+      <div class="path-box">
+        ⚙️ Réglages
+        <span class="path-arrow">→</span>
+        Votre prénom (tout en haut)
+        <span class="path-arrow">→</span>
+        iCloud
+        <span class="path-arrow">→</span>
+        Mots de passe et trousseau
+        <span class="path-arrow">→</span>
+        Activer <span class="check">✓</span>
+      </div>
+      <div class="step-desc">Sur iOS&nbsp;18 ou plus récent, vous verrez aussi l'application <strong>Mots de passe</strong> (icône grise avec une clé 🔑) — elle est déjà prête à l'emploi.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-num">2</div>
+      <div class="step-title">Laisser Safari mémoriser un mot de passe</div>
+      <div class="step-desc" style="margin-bottom:10px;">Quand vous vous connectez sur un site dans Safari (le navigateur d'Apple), une suggestion apparaît en bas de l'écran :</div>
+      <div class="bubble">💬 « Enregistrer le mot de passe ? »</div>
+      <div class="step-desc" style="margin-top:8px;">Appuyez sur <strong>Enregistrer</strong>. <span class="check">✅</span><br>C'est tout. Il s'en souvient pour vous.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-num">3</div>
+      <div class="step-title">Safari peut aussi créer un mot de passe pour vous</div>
+      <div class="step-desc">Quand un site vous demande de créer un nouveau compte, appuyez sur le champ mot de passe. Safari vous propose :</div>
+      <div class="bubble" style="margin:8px 0;">🔑 « Utiliser un mot de passe suggéré »</div>
+      <div class="step-desc">Appuyez dessus. Le mot de passe est créé <strong>et enregistré</strong> automatiquement. Vous n'avez rien à retenir. <span class="check">✅</span></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goTo('screen-iphone-2')">Partie suivante ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 5a — iPHONE PARTIE 2
+     ============================================================ -->
+<div id="screen-iphone-2" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 5 sur 6 · iPhone</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2>📱 Sur votre iPhone</h2>
+    <p class="subtitle">Retrouver vos mots de passe et les utiliser au quotidien</p>
+
+    <div class="step-card">
+      <div class="step-num">4</div>
+      <div class="step-title">Retrouver un mot de passe oublié</div>
+
+      <div style="margin-bottom:10px;">
+        <div class="result-label" style="margin-bottom:6px;">iOS 18 et plus récent</div>
+        <div class="path-box">
+          🔑 Application <strong>Mots de passe</strong> (sur votre écran d'accueil)
+          <span class="path-arrow">→</span>
+          Face ID ou empreinte
+          <span class="path-arrow">→</span>
+          Cherchez le site dans la liste
+        </div>
+      </div>
+
+      <div>
+        <div class="result-label" style="margin-bottom:6px;">iOS 17 et versions antérieures</div>
+        <div class="path-box">
+          ⚙️ Réglages
+          <span class="path-arrow">→</span>
+          Mots de passe
+          <span class="path-arrow">→</span>
+          Face ID ou empreinte
+          <span class="path-arrow">→</span>
+          Cherchez le site
+        </div>
+      </div>
+
+      <div class="step-desc" style="margin-top:8px;">Vous voyez l'identifiant et le mot de passe. Vous pouvez les copier.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-num">5</div>
+      <div class="step-title">Utilisation au quotidien</div>
+      <div class="step-desc">La prochaine fois que vous visitez un site où vous avez un compte, Safari vous propose automatiquement de remplir vos identifiants :</div>
+      <div class="bubble" style="margin:8px 0;">🔑 « Utiliser "votre@email.fr" »</div>
+      <div class="step-desc">Appuyez dessus. Le formulaire se remplit tout seul. <span class="check">✅</span></div>
+    </div>
+
+    <div class="alert">
+      ⚠️ <strong>Attention</strong> — Si quelqu'un vous appelle ou vous envoie un SMS pour vous demander un mot de passe, <strong>c'est toujours une arnaque</strong>. Votre banque, La Poste, les impôts : personne ne vous demandera jamais ça.
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goTo('screen-recap')">Voir le récapitulatif ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 4b — ANDROID PARTIE 1
+     ============================================================ -->
+<div id="screen-android-1" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 4 sur 6 · Android</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+      <div class="dot"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2>🤖 Sur votre Android</h2>
+    <p class="subtitle">Activer le gestionnaire et enregistrer vos premiers mots de passe</p>
+
+    <div class="step-card">
+      <div class="step-num">1</div>
+      <div class="step-title">Activer le Gestionnaire de mots de passe Google</div>
+      <div class="step-desc" style="margin-bottom:10px;">Dans Chrome (le navigateur avec le rond coloré 🔵🔴🟡🟢) :</div>
+      <div class="path-box">
+        ⋮ (les 3 points en haut à droite)
+        <span class="path-arrow">→</span>
+        Paramètres
+        <span class="path-arrow">→</span>
+        Gestionnaire de mots de passe
+        <span class="path-arrow">→</span>
+        Activer « Proposer d'enregistrer les mots de passe » <span class="check">✓</span>
+      </div>
+      <div class="tip" style="margin-top:8px; margin-bottom:0;">Si vous avez un compte Google (Gmail), vos mots de passe seront synchronisés sur tous vos appareils.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-num">2</div>
+      <div class="step-title">Laisser Chrome mémoriser un mot de passe</div>
+      <div class="step-desc" style="margin-bottom:10px;">Quand vous vous connectez sur un site dans Chrome, une bulle apparaît en bas de l'écran :</div>
+      <div class="bubble">💬 « Enregistrer dans le Gestionnaire de mots de passe ? »</div>
+      <div class="step-desc" style="margin-top:8px;">Appuyez sur <strong>Enregistrer</strong>. <span class="check">✅</span><br>Chrome s'en souvient pour vous.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-num">3</div>
+      <div class="step-title">Chrome peut créer un mot de passe pour vous</div>
+      <div class="step-desc">Quand vous créez un nouveau compte sur un site, appuyez sur le champ mot de passe. Chrome vous propose :</div>
+      <div class="bubble" style="margin:8px 0;">🔑 « Utiliser le mot de passe suggéré »</div>
+      <div class="step-desc">Appuyez dessus. Le mot de passe est créé <strong>et enregistré</strong> automatiquement. <span class="check">✅</span></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goTo('screen-android-2')">Partie suivante ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 5b — ANDROID PARTIE 2
+     ============================================================ -->
+<div id="screen-android-2" class="screen">
+  <div class="header">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Étape 5 sur 6 · Android</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+      <div class="dot"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2>🤖 Sur votre Android</h2>
+    <p class="subtitle">Retrouver vos mots de passe et les utiliser au quotidien</p>
+
+    <div class="step-card">
+      <div class="step-num">4</div>
+      <div class="step-title">Retrouver un mot de passe oublié</div>
+
+      <div style="margin-bottom:12px;">
+        <div class="result-label" style="margin-bottom:6px;">Via Chrome</div>
+        <div class="path-box">
+          ⋮ (3 points)
+          <span class="path-arrow">→</span>
+          Gestionnaire de mots de passe
+          <span class="path-arrow">→</span>
+          Confirmez votre empreinte
+          <span class="path-arrow">→</span>
+          Cherchez le site dans la liste
+        </div>
+      </div>
+
+      <div>
+        <div class="result-label" style="margin-bottom:6px;">Via le site Google (plus simple)</div>
+        <div class="path-box" style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span>Ouvrez Chrome et tapez :</span>
+          <a href="https://passwords.google.com" target="_blank" style="color: var(--abricot); font-weight:bold; text-decoration:none; white-space:nowrap;">passwords.google.com</a>
+        </div>
+      </div>
+
+      <div class="step-desc" style="margin-top:8px;">Connectez-vous avec votre compte Google. Tous vos mots de passe sont là.</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-num">5</div>
+      <div class="step-title">Remplissage automatique au quotidien</div>
+      <div class="step-desc" style="margin-bottom:10px;">La prochaine fois que vous visitez un site où vous avez un compte, Chrome propose automatiquement vos identifiants.</div>
+      <div class="bubble">🔑 « votre@email.fr »</div>
+      <div class="step-desc" style="margin-top:8px;">Appuyez sur la suggestion. Le formulaire se remplit tout seul. <span class="check">✅</span></div>
+
+      <div class="tip" style="margin-top:10px; margin-bottom:0; font-size:12px;">
+        Si le remplissage ne fonctionne pas : Paramètres Android → Gestion des apps → Remplissage automatique → Sélectionner <strong>Google</strong>.
+      </div>
+    </div>
+
+    <div class="alert">
+      ⚠️ <strong>Attention</strong> — Ne communiquez jamais un mot de passe par téléphone ou par SMS. Ni à quelqu'un qui prétend être votre banque, les impôts, ou La Poste. <strong>C'est toujours une arnaque.</strong>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary" onclick="goTo('screen-recap')">Voir le récapitulatif ➜</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     ÉCRAN 6 — RÉCAPITULATIF
+     ============================================================ -->
+<div id="screen-recap" class="screen">
+  <div class="header no-print">
+    <div class="header-top">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div>
+        <div class="step-label">Récapitulatif · Étape 6 sur 6</div>
+      </div>
+    </div>
+    <div class="progress">
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot done"></div>
+      <div class="dot current"></div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="emoji-hero">🎉</div>
+    <h1>Vous êtes prêt(e)&nbsp;!</h1>
+    <p class="subtitle">Voici tout ce que vous savez faire maintenant.</p>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="recap-check">
+        <span class="icon">🎲</span>
+        <div class="text"><strong>Créer un mot de passe solide</strong> avec la méthode des 3 mots + un nombre</div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">💾</span>
+        <div class="text"><strong>Laisser votre téléphone mémoriser</strong> vos mots de passe automatiquement</div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">🔍</span>
+        <div class="text"><strong>Retrouver un mot de passe oublié</strong> en quelques secondes</div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">✨</span>
+        <div class="text"><strong>Connexion automatique</strong> : votre téléphone remplit les formulaires à votre place</div>
+      </div>
+    </div>
+
+    <h2 style="margin-bottom:10px;" id="recap-device-title"></h2>
+    <div class="recap-device-box" id="recap-device-content"></div>
+
+    <div class="alert">
+      ⚠️ <strong>À retenir absolument</strong><br><br>
+      Personne ne vous demandera jamais votre mot de passe par téléphone ou par SMS.
+      Pas votre banque. Pas les impôts. Pas La Poste.<br><br>
+      Si ça arrive : <strong>raccrochez ou supprimez</strong>.
+    </div>
+
+    <div class="tip">
+      💡 <strong>Un dernier conseil</strong> : activez l'empreinte digitale ou Face ID sur votre téléphone si ce n'est pas encore fait. C'est le meilleur rempart contre les accès non autorisés.
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn-primary no-print" onclick="window.print()">🖨️ Imprimer cette fiche</button>
+    <button class="btn btn-ghost no-print" onclick="restart()">↩️ Recommencer depuis le début</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+  /* ===== STATE ===== */
+  const state = {
+    device: null,
+    history: []
+  };
+
+  /* ===== WORDS FOR PASSPHRASE ===== */
+  const NOMS = [
+    'Chat','Soleil','Jardin','Livre','Pomme','Mer','Fleur','Pain','Lune',
+    'Étoile','Arbre','Pluie','Oiseau','Neige','Vague','Chemin','Forêt',
+    'Pierre','Nuage','Rivière','Maison','Bougie','Herbe','Moulin','Caillou'
+  ];
+  const ADJ = [
+    'Bleu','Rouge','Doux','Fort','Vieux','Beau','Calme','Drôle','Grand',
+    'Petit','Sage','Rond','Chaud','Frais','Gai','Léger','Vif','Joyeux'
+  ];
+
+  function rand(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function generatePassphrase() {
+    const w1 = rand(NOMS);
+    let w2 = rand(NOMS);
+    while (w2 === w1) w2 = rand(NOMS);
+    const adj = rand(ADJ);
+    const num = Math.floor(Math.random() * 90) + 10;
+    const symbols = ['!', '@', '#', '€', '?', '+'];
+    const sym = rand(symbols);
+
+    const password = w1 + w2 + adj + num + sym;
+
+    const row = document.getElementById('words-row');
+    row.innerHTML = [w1, w2, adj].map(w =>
+      `<span class="word-badge">${w}</span>`
+    ).join('');
+
+    document.getElementById('result-password').textContent = password;
+  }
+
+  /* ===== NAVIGATION ===== */
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById(id);
+    if (target) {
+      target.classList.add('active');
+      target.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function goTo(screenId) {
+    state.history.push(getCurrentScreen());
+    showScreen(screenId);
+  }
+
+  function goBack() {
+    if (state.history.length > 0) {
+      const prev = state.history.pop();
+      showScreen(prev);
+    }
+  }
+
+  function getCurrentScreen() {
+    const active = document.querySelector('.screen.active');
+    return active ? active.id : 'screen-accueil';
+  }
+
+  /* ===== DEVICE CHOICE ===== */
+  function chooseDevice(device) {
+    state.device = device;
+    updateDynamicContent();
+    goTo('screen-probleme');
+  }
+
+  function updateDynamicContent() {
+    const isIphone = state.device === 'iphone';
+
+    // Solution screen
+    document.getElementById('solution-subtitle').textContent =
+      isIphone
+        ? 'Sur votre iPhone, ça s\'appelle le Trousseau iCloud'
+        : 'Sur votre Android, ça s\'appelle le Gestionnaire de mots de passe Google';
+
+    document.getElementById('solution-tool-name').textContent =
+      isIphone ? '🍎 Trousseau iCloud · Application Mots de passe' : '🔵 Gestionnaire de mots de passe Google';
+
+    document.getElementById('solution-tool-desc').textContent =
+      isIphone
+        ? 'Intégré à votre iPhone et synchronisé sur tous vos appareils Apple via iCloud. Protégé par Face ID ou votre empreinte.'
+        : 'Intégré à Chrome et à votre compte Google. Synchronisé sur tous vos appareils si vous avez un compte Gmail.';
+
+    // Recap screen
+    document.getElementById('recap-device-title').textContent =
+      isIphone ? '📱 Les raccourcis iPhone à retenir' : '🤖 Les raccourcis Android à retenir';
+
+    document.getElementById('recap-device-content').innerHTML = isIphone ? `
+      <div class="recap-check">
+        <span class="icon">⚙️</span>
+        <div class="text"><strong>Activer</strong> : Réglages → votre prénom → iCloud → Mots de passe et trousseau</div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">🔑</span>
+        <div class="text"><strong>Retrouver</strong> : Application <em>Mots de passe</em> (iOS 18) ou Réglages → Mots de passe</div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">🌐</span>
+        <div class="text"><strong>Utiliser</strong> : Naviguez avec Safari — les mots de passe se remplissent tout seuls</div>
+      </div>
+    ` : `
+      <div class="recap-check">
+        <span class="icon">⚙️</span>
+        <div class="text"><strong>Activer</strong> : Chrome ⋮ → Paramètres → Gestionnaire de mots de passe</div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">🌐</span>
+        <div class="text"><strong>Retrouver</strong> : Chrome ⋮ → Gestionnaire de mots de passe, ou <strong>passwords.google.com</strong></div>
+      </div>
+      <div class="recap-check">
+        <span class="icon">🔑</span>
+        <div class="text"><strong>Utiliser</strong> : Naviguez avec Chrome — les mots de passe se remplissent tout seuls</div>
+      </div>
+    `;
+  }
+
+  function goToDevice1() {
+    if (state.device === 'iphone') {
+      goTo('screen-iphone-1');
+    } else {
+      goTo('screen-android-1');
+    }
+  }
+
+  function restart() {
+    state.device = null;
+    state.history = [];
+    showScreen('screen-accueil');
+  }
+
+  /* ===== INIT ===== */
+  generatePassphrase();
+</script>
+</body>
+</html>

@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Défi Picto ✏️</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#8B2252">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Défi Picto">
+  <link rel="apple-touch-icon" href="./Icons/icon-192.png">
+  <style>
+    :root {
+      --prune:    #6B3A6B;
+      --bordeaux: #8B2252;
+      --orange:   #E87040;
+      --canard:   #2A7A7A;
+      --jaune:    #F5C842;
+      --vert:     #3CB371;
+      --bg:       #F9F5EF;
+      --blanc:    #FFFFFF;
+      --gris:     #E4DECE;
+      --texte:    #2D2420;
+      --doux:     #7A6E65;
+      --radius:   12px;
+      --ombre:    0 3px 16px rgba(0,0,0,0.09);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--texte);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    .app-header {
+      background: linear-gradient(135deg, var(--bordeaux) 0%, var(--prune) 100%);
+      color: #fff;
+      padding: 0.9rem 1.1rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 150;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.22);
+    }
+    .hdr-left { display: flex; flex-direction: column; gap: 0.05rem; }
+    .hdr-left h1 { font-size: 1.15rem; font-weight: 800; line-height: 1; }
+    .hdr-left h1 span { color: var(--jaune); }
+    .hdr-sub { font-size: 0.67rem; opacity: 0.65; font-weight: 500; letter-spacing: 0.03em; }
+    .hdr-right { display: flex; align-items: center; gap: 0.55rem; }
+    .streak-pill {
+      background: rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 0.28rem 0.7rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.22rem;
+    }
+    .btn-icon {
+      background: rgba(255,255,255,0.13);
+      border: none;
+      color: #fff;
+      width: 33px;
+      height: 33px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+    }
+    .btn-icon:hover { background: rgba(255,255,255,0.25); }
+
+    /* ── VUES ── */
+    .vue { display: none; padding-bottom: 72px; animation: fadein 0.2s ease; }
+    .vue.active { display: block; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* ── GRILLE ── */
+    .grille-top {
+      background: #fff;
+      padding: 1rem 1.1rem 0.8rem;
+      border-bottom: 2px solid var(--gris);
+    }
+    .mois-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.55rem;
+    }
+    .mois-nav h2 { font-size: 1.25rem; font-weight: 800; color: var(--prune); }
+    .btn-nav {
+      background: none;
+      border: 2px solid var(--gris);
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--doux);
+      transition: all 0.15s;
+    }
+    .btn-nav:hover:not(:disabled) { border-color: var(--bordeaux); color: var(--bordeaux); }
+    .btn-nav:disabled { opacity: 0.25; cursor: default; }
+    .themes-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+    }
+    .tag {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 0.18rem 0.55rem;
+      border-radius: 9px;
+      background: var(--bg);
+      color: var(--doux);
+    }
+    .tag.hl { background: var(--orange); color: #fff; }
+    .prog-track {
+      background: var(--gris);
+      border-radius: 6px;
+      height: 7px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--canard), var(--vert));
+      border-radius: 6px;
+      transition: width 0.5s ease;
+    }
+    .prog-label { font-size: 0.72rem; color: var(--doux); text-align: right; margin-top: 0.28rem; }
+
+    /* Cellules */
+    .cells-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.45rem;
+      padding: 0.9rem;
+    }
+    .cell {
+      aspect-ratio: 3/4;
+      border-radius: 9px;
+      border: 2px solid var(--gris);
+      background: #fff;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.15rem 0.1rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .cell:hover:not(.futur) { transform: scale(1.05); box-shadow: var(--ombre); }
+    .cell.fait { border-color: var(--vert); background: #F1FBF4; padding: 0; }
+    .cell.aujourdhui { border-color: var(--orange); background: #FFF6EE; box-shadow: 0 0 0 3px rgba(232,112,64,0.22); }
+    .cell.futur { opacity: 0.38; cursor: default; }
+    .cell.defi-cell {
+      grid-column: span 2;
+      aspect-ratio: auto;
+      min-height: 72px;
+      border-color: var(--prune);
+      background: linear-gradient(135deg, #F4ECF4 0%, var(--bg) 100%);
+    }
+    .cell-num {
+      position: absolute;
+      top: 3px; left: 5px;
+      font-size: 0.58rem;
+      font-weight: 800;
+      color: var(--doux);
+    }
+    .cell.fait    .cell-num { color: var(--vert); }
+    .cell.aujourdhui .cell-num { color: var(--orange); }
+    .cell-thumb {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .cell.fait .cell-nom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(44,180,113,0.86);
+      color: #fff;
+      font-size: 0.5rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 2px 2px 3px;
+      margin-top: 0;
+      line-height: 1.2;
+    }
+    .cell-icon { font-size: 1.3rem; line-height: 1; }
+    .cell-nom {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: var(--texte);
+      line-height: 1.2;
+      margin-top: 2px;
+      padding: 0 2px;
+    }
+    .cell-check {
+      position: absolute;
+      top: 2px; right: 4px;
+      font-size: 0.65rem;
+    }
+
+    /* ── DESSIN ── */
+    .dessin-header {
+      background: #fff;
+      padding: 0.85rem 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--gris);
+    }
+    .dessin-header h2 { font-size: 1rem; font-weight: 800; color: var(--bordeaux); }
+    .dessin-header p { font-size: 0.75rem; color: var(--doux); margin-top: 0.1rem; line-height: 1.3; max-width: 240px; }
+    .btn-retour {
+      background: var(--bg);
+      border: 2px solid var(--gris);
+      padding: 0.38rem 0.85rem;
+      border-radius: 18px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--doux);
+      white-space: nowrap;
+    }
+    .canvas-zone {
+      margin: 0.75rem;
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--ombre);
+      overflow: hidden;
+      touch-action: none;
+      border: 2px solid var(--gris);
+      position: relative;
+    }
+    #cvs {
+      display: block;
+      width: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 0.75rem;
+      background: #fff;
+      margin: 0 0.75rem;
+      border-radius: var(--radius);
+      box-shadow: var(--ombre);
+      flex-wrap: wrap;
+    }
+    .tb-sep { width: 1px; height: 24px; background: var(--gris); flex-shrink: 0; }
+    .color-dot {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.12s;
+      flex-shrink: 0;
+    }
+    .color-dot.on, .color-dot:hover { transform: scale(1.25); border-color: #444; }
+    .sz-btn {
+      width: 28px; height: 28px;
+      background: var(--bg);
+      border: 2px solid var(--gris);
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.68rem;
+      font-weight: 800;
+      color: var(--doux);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s;
+    }
+    .sz-btn.on, .sz-btn:hover { background: var(--prune); color: #fff; border-color: var(--prune); }
+    .tb-btn {
+      background: var(--bg);
+      border: 2px solid var(--gris);
+      border-radius: 7px;
+      cursor: pointer;
+      padding: 0.22rem 0.45rem;
+      font-size: 1rem;
+      transition: all 0.12s;
+    }
+    .tb-btn:hover { background: var(--gris); }
+    .tb-btn.on { background: var(--orange); border-color: var(--orange); }
+    .dessin-actions {
+      display: flex;
+      gap: 0.6rem;
+      padding: 0.75rem 0.75rem 0.5rem;
+    }
+    .btn-val {
+      flex: 1;
+      padding: 0.78rem;
+      background: linear-gradient(135deg, var(--canard), #1B5C5C);
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      font-size: 0.97rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .btn-val:hover { opacity: 0.88; }
+    .btn-dl {
+      padding: 0.78rem 0.9rem;
+      background: var(--bg);
+      border: 2px solid var(--gris);
+      border-radius: 11px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .btn-dl:hover { background: var(--gris); }
+
+    /* ── GALERIE ── */
+    .section-header {
+      padding: 1rem 1.1rem 0.7rem;
+      background: #fff;
+      border-bottom: 2px solid var(--gris);
+    }
+    .section-header h2 { font-size: 1.15rem; font-weight: 800; color: var(--prune); }
+    .section-header p { font-size: 0.78rem; color: var(--doux); margin-top: 0.1rem; }
+    .galerie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 0.7rem;
+      padding: 0.9rem;
+    }
+    .gl-card {
+      background: #fff;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--ombre);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .gl-card:hover { transform: scale(1.04); }
+    .gl-card img { width: 100%; aspect-ratio: 1; object-fit: contain; padding: 3px; display: block; }
+    .gl-label { padding: 0.28rem 0.4rem; font-size: 0.65rem; font-weight: 700; text-align: center; color: var(--doux); border-top: 1px solid var(--gris); }
+    .empty-msg { padding: 2.5rem; text-align: center; color: var(--doux); font-size: 0.9rem; }
+    .empty-msg span { display: block; font-size: 2.5rem; margin-bottom: 0.5rem; }
+
+    /* ── RECAP ── */
+    .recap-body { padding: 0.9rem; }
+    .recap-canvas-box {
+      background: #fff;
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--ombre);
+      margin-bottom: 0.8rem;
+    }
+    #cvs-recap { width: 100%; display: block; }
+    .btn-export {
+      width: 100%;
+      padding: 0.85rem;
+      background: linear-gradient(135deg, var(--bordeaux), var(--prune));
+      color: #fff;
+      border: none;
+      border-radius: 11px;
+      font-size: 0.97rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* ── ADMIN ── */
+    .admin-body { padding: 0.9rem; display: flex; flex-direction: column; gap: 1rem; }
+    .admin-card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--ombre);
+      overflow: hidden;
+    }
+    .admin-card-title {
+      padding: 0.78rem 1.1rem;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--prune);
+      border-bottom: 2px solid var(--bg);
+      background: linear-gradient(90deg, #F4ECF4, #fff);
+    }
+    .field { padding: 0.65rem 1.1rem; display: flex; flex-direction: column; gap: 0.28rem; }
+    .field label { font-size: 0.77rem; font-weight: 700; color: var(--doux); }
+    .field input, .field textarea {
+      padding: 0.58rem 0.8rem;
+      border: 2px solid var(--gris);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      outline: none;
+      width: 100%;
+      background: var(--bg);
+      transition: border-color 0.18s;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--prune); background: #fff; }
+    .pictos-admin {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.4rem;
+      padding: 0.5rem 1.1rem 0.8rem;
+    }
+    .pa-cell { display: flex; flex-direction: column; gap: 2px; }
+    .pa-cell .pa-lbl { font-size: 0.58rem; color: var(--doux); font-weight: 600; text-align: center; }
+    .pa-cell input {
+      padding: 0.35rem 0.3rem;
+      border: 2px solid var(--gris);
+      border-radius: 6px;
+      font-size: 0.73rem;
+      outline: none;
+      text-align: center;
+      width: 100%;
+      background: var(--bg);
+    }
+    .pa-cell input:focus { border-color: var(--orange); background: #fff; }
+    .btn-primary {
+      margin: 0 1.1rem 1rem;
+      padding: 0.75rem;
+      background: linear-gradient(135deg, var(--prune), var(--bordeaux));
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      width: calc(100% - 2.2rem);
+      transition: opacity 0.15s;
+    }
+    .btn-primary:hover { opacity: 0.88; }
+    .mois-list { padding: 0.4rem 1.1rem 0.8rem; }
+    .mois-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid var(--gris);
+      gap: 0.5rem;
+    }
+    .mois-row:last-child { border-bottom: none; }
+    .mois-row span { font-size: 0.88rem; font-weight: 600; }
+    .mois-row small { font-size: 0.7rem; color: var(--doux); }
+    .btn-edit-mois {
+      background: none;
+      border: 2px solid var(--canard);
+      color: var(--canard);
+      padding: 0.25rem 0.6rem;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+    .btn-del {
+      background: none;
+      border: 2px solid #E74C3C;
+      color: #E74C3C;
+      padding: 0.25rem 0.6rem;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.73rem;
+      font-weight: 700;
+    }
+
+    /* ── BOTTOM NAV ── */
+    .bnav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 2px solid var(--gris);
+      display: flex;
+      z-index: 150;
+      box-shadow: 0 -3px 12px rgba(0,0,0,0.08);
+    }
+    .bnav-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0.5rem 0.2rem;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: var(--doux);
+      font-size: 0.63rem;
+      font-weight: 600;
+      gap: 0.15rem;
+      transition: color 0.15s;
+    }
+    .bnav-item .ni { font-size: 1.22rem; }
+    .bnav-item.on { color: var(--bordeaux); }
+
+    /* ── MODALS ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.52);
+      z-index: 400;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 18px;
+      padding: 1.4rem 1.3rem 1.2rem;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.28);
+    }
+    .modal h3 { font-size: 1.1rem; font-weight: 800; color: var(--prune); margin-bottom: 0.9rem; }
+    .modal input[type="password"] {
+      width: 100%;
+      padding: 0.68rem;
+      border: 2px solid var(--gris);
+      border-radius: 8px;
+      font-size: 1.05rem;
+      text-align: center;
+      letter-spacing: 0.18em;
+      outline: none;
+      margin-bottom: 0.6rem;
+    }
+    .modal input:focus { border-color: var(--prune); }
+    .modal-err { color: #E74C3C; font-size: 0.8rem; margin-bottom: 0.5rem; display: none; }
+    .modal-btns { display: flex; gap: 0.6rem; }
+    .modal-btns button {
+      flex: 1;
+      padding: 0.68rem;
+      border-radius: 9px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .mb-ok { background: var(--prune); color: #fff; }
+    .mb-cancel { background: var(--bg); color: var(--doux); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(70px);
+      background: #2D2420;
+      color: #fff;
+      padding: 0.6rem 1.3rem;
+      border-radius: 22px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      z-index: 500;
+      transition: transform 0.3s ease;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── VITRINE MOIS ── */
+    .vitrine-mois {
+      display: none;
+      overflow: hidden;
+      max-height: 50vh;
+      cursor: zoom-in;
+      position: relative;
+      background: #000;
+    }
+    .vitrine-mois.visible { display: block; }
+    .vitrine-mois img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .vitrine-mois:hover img { transform: scale(1.02); }
+    .vitrine-hint {
+      position: absolute;
+      bottom: 0.65rem;
+      right: 0.8rem;
+      background: rgba(0,0,0,0.48);
+      color: #fff;
+      font-size: 0.68rem;
+      padding: 0.22rem 0.6rem;
+      border-radius: 10px;
+      backdrop-filter: blur(4px);
+      pointer-events: none;
+    }
+
+    /* ── BOUTON MODÈLE (vue dessin) ── */
+    .btn-modele {
+      background: var(--jaune);
+      border: none;
+      padding: 0.38rem 0.7rem;
+      border-radius: 18px;
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--bordeaux);
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: none;
+      align-items: center;
+      gap: 0.2rem;
+    }
+    .btn-modele.visible { display: inline-flex; }
+
+    /* ── OVERLAY IMAGE MODÈLE ── */
+    .ov-img {
+      background: rgba(0,0,0,0.92);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      align-items: flex-start;
+      padding: 3rem 0.5rem 1.5rem;
+    }
+    .ov-img img {
+      width: min(620px, 95vw);
+      height: auto;
+      border-radius: var(--radius);
+      display: block;
+      box-shadow: 0 12px 50px rgba(0,0,0,0.5);
+    }
+    .ov-close-btn {
+      position: fixed;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: rgba(255,255,255,0.18);
+      border: none;
+      color: #fff;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+
+    /* ── MINI-MODÈLE PIN ── */
+    .modele-pin {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 58px;
+      height: 78px;
+      border-radius: 7px;
+      overflow: hidden;
+      cursor: zoom-in;
+      box-shadow: 0 3px 16px rgba(0,0,0,0.45);
+      border: 2.5px solid var(--jaune);
+      z-index: 20;
+      display: none;
+      opacity: 0.72;
+      transition: opacity 0.2s;
+    }
+    .modele-pin.visible { display: block; }
+    .modele-pin:hover { opacity: 1; }
+    .modele-pin img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .modele-pin-close {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 16px;
+      height: 16px;
+      background: rgba(0,0,0,0.62);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      font-size: 0.52rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      line-height: 1;
+      padding: 0;
+    }
+
+    /* ── UPLOAD IMAGE ADMIN ── */
+    .img-drop {
+      border: 2.5px dashed var(--bordeaux);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      cursor: pointer;
+      color: var(--bordeaux);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: background 0.18s;
+      user-select: none;
+    }
+    .img-drop:hover { background: #FEF0F6; }
+    .img-drop.ok { border-color: var(--vert); color: var(--vert); background: #F0FFF8; }
+    .admin-img-prev {
+      display: none;
+      width: 100%;
+      max-height: 180px;
+      object-fit: contain;
+      border-radius: 8px;
+      margin-top: 0.6rem;
+      border: 2px solid var(--gris);
+    }
+
+    @media (min-width: 560px) {
+      .cells-grid { grid-template-columns: repeat(6, 1fr); }
+    }
+    @media (min-width: 800px) {
+      .cells-grid { max-width: 700px; margin: 0 auto; }
+      .galerie-grid { max-width: 800px; margin: 0 auto; }
+    }
+
+    /* ── PAGE DE GARDE ── */
+    .splash {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, var(--bordeaux) 0%, var(--prune) 55%, #2A1040 100%);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 2rem 1.5rem 2.5rem;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .splash.hiding { opacity: 0; transform: scale(1.05); pointer-events: none; }
+    .splash.gone   { display: none; }
+
+    .splash-logo {
+      font-size: 3.8rem;
+      line-height: 1;
+      animation: splash-pop 0.6s cubic-bezier(.36,1.6,.5,1) both;
+    }
+    @keyframes splash-pop {
+      from { transform: scale(0.2); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .splash-title {
+      font-size: clamp(2rem, 8vw, 2.8rem);
+      font-weight: 900;
+      color: #fff;
+      text-align: center;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+    }
+    .splash-title span { color: var(--jaune); }
+
+    .splash-sub {
+      font-size: 0.92rem;
+      color: rgba(255,255,255,0.65);
+      text-align: center;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .splash-month-badge {
+      background: rgba(255,255,255,0.13);
+      border: 1.5px solid rgba(255,255,255,0.22);
+      border-radius: 22px;
+      padding: 0.42rem 1.1rem;
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    .splash-visual {
+      width: min(230px, 72vw);
+      border-radius: 14px;
+      box-shadow: 0 14px 50px rgba(0,0,0,0.5);
+      object-fit: cover;
+      object-position: top;
+      max-height: 200px;
+      display: none;
+      animation: splash-pop 0.7s 0.15s cubic-bezier(.36,1.6,.5,1) both;
+    }
+
+    .splash-stats {
+      display: flex;
+      gap: 1.2rem;
+    }
+    .splash-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.12rem;
+    }
+    .splash-stat strong {
+      font-size: 1.55rem;
+      font-weight: 900;
+      color: var(--jaune);
+      line-height: 1;
+    }
+    .splash-stat span {
+      font-size: 0.62rem;
+      color: rgba(255,255,255,0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    .splash-progress {
+      width: min(200px, 60vw);
+      height: 3px;
+      background: rgba(255,255,255,0.18);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .splash-progress-fill {
+      height: 100%;
+      background: var(--jaune);
+      border-radius: 2px;
+      width: 0%;
+    }
+
+    .splash-btn {
+      padding: 0.85rem 2.2rem;
+      background: var(--jaune);
+      color: var(--bordeaux);
+      border: none;
+      border-radius: 28px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 22px rgba(245,200,66,0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+      letter-spacing: 0.01em;
+    }
+    .splash-btn:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(245,200,66,0.55); }
+    .splash-hint {
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.38);
+      margin-top: -0.4rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- PAGE DE GARDE -->
+<div class="splash" id="splash" onclick="hideSplash()">
+  <img src="./Icons/splash-logo.png" alt="Défi Picto"
+       style="width:min(140px,38vw);border-radius:24px;box-shadow:0 8px 32px rgba(0,0,0,0.35);animation:splash-pop 0.6s cubic-bezier(.36,1.6,.5,1) both"
+       onerror="this.style.display='none';document.getElementById('splash-logo-fallback').style.display='block'">
+  <div id="splash-logo-fallback" style="display:none;font-size:3.8rem;animation:splash-pop 0.6s cubic-bezier(.36,1.6,.5,1) both">✏️</div>
+  <div class="splash-title">Défi <span>Picto</span></div>
+  <div class="splash-sub">1 pictogramme par jour</div>
+  <img class="splash-visual" id="splash-visual" src="" alt="Affiche du mois">
+  <div class="splash-month-badge" id="splash-month">—</div>
+  <div class="splash-stats">
+    <div class="splash-stat"><strong id="splash-done">0</strong><span>réalisés</span></div>
+    <div class="splash-stat"><strong id="splash-streak">0</strong><span>🔥 streak</span></div>
+    <div class="splash-stat"><strong id="splash-left">0</strong><span>restants</span></div>
+  </div>
+  <div class="splash-progress"><div class="splash-progress-fill" id="splash-bar"></div></div>
+  <button class="splash-btn" onclick="hideSplash();event.stopPropagation()">✨ Commencer !</button>
+  <div class="splash-hint">Appuie n'importe où pour passer</div>
+</div>
+
+<!-- HEADER -->
+<header class="app-header">
+  <div class="hdr-left">
+    <h1>Défi <span>Picto</span> ✏️</h1>
+    <div class="hdr-sub" id="hdr-sub">1 picto par jour</div>
+  </div>
+  <div class="hdr-right">
+    <div class="streak-pill">🔥 <span id="streak-n">0</span> j.</div>
+    <button class="btn-icon" id="btn-admin-toggle" onclick="ouvrirLoginAdmin()" title="Admin">⚙️</button>
+  </div>
+</header>
+
+<!-- ═══ VUE GRILLE ═══ -->
+<div class="vue active" id="vue-grille">
+  <!-- Vitrine image du mois -->
+  <div class="vitrine-mois" id="vitrine-mois" onclick="voirModele()">
+    <img id="vitrine-img" src="" alt="Affiche du mois">
+    <div class="vitrine-hint">🔍 Voir le modèle complet</div>
+  </div>
+  <div class="grille-top">
+    <div class="mois-nav">
+      <button class="btn-nav" id="btn-prev" onclick="navMois(-1)">←</button>
+      <h2 id="titre-mois">—</h2>
+      <button class="btn-nav" id="btn-next" onclick="navMois(1)">→</button>
+    </div>
+    <div class="themes-row" id="themes-row"></div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-label" id="prog-label">0 / 30</div>
+  </div>
+  <div class="cells-grid" id="cells-grid"></div>
+</div>
+
+<!-- ═══ VUE DESSIN ═══ -->
+<div class="vue" id="vue-dessin">
+  <div class="dessin-header">
+    <div>
+      <h2 id="des-titre">Jour 1 — Soleil</h2>
+      <p id="des-sous">Dessine ton picto du jour ✏️</p>
+    </div>
+    <div style="display:flex;gap:0.45rem;align-items:center;flex-shrink:0">
+      <button class="btn-modele" id="btn-modele" onclick="togglePin()">📋 Modèle</button>
+      <button class="btn-retour" onclick="goTo('grille')">← Retour</button>
+    </div>
+  </div>
+
+  <div class="canvas-zone" id="canvas-zone">
+    <canvas id="cvs"></canvas>
+    <div class="modele-pin" id="modele-pin" onclick="voirModele()">
+      <button class="modele-pin-close" onclick="hidePinModele(event)" title="Masquer">✕</button>
+      <img id="pin-img" src="" alt="Modèle">
+    </div>
+  </div>
+
+  <div class="toolbar" id="toolbar">
+    <div id="palette-row" style="display:flex;gap:0.38rem;align-items:center;flex-wrap:wrap"></div>
+    <div class="tb-sep"></div>
+    <button class="sz-btn on" data-s="5"  onclick="setTaille(5)">S</button>
+    <button class="sz-btn"    data-s="9"  onclick="setTaille(9)">M</button>
+    <button class="sz-btn"    data-s="16" onclick="setTaille(16)">L</button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn" id="btn-gomme" onclick="toggleGomme()" title="Gomme">🧹</button>
+    <button class="tb-btn" onclick="undo()" title="Annuler">↩️</button>
+    <button class="tb-btn" onclick="clearCanvas()" title="Effacer tout">🗑️</button>
+  </div>
+
+  <div class="dessin-actions">
+    <button class="btn-dl" onclick="dlDessin()" title="Télécharger">💾</button>
+    <button class="btn-val" onclick="valider()">✅ Valider le picto</button>
+  </div>
+</div>
+
+<!-- ═══ VUE GALERIE ═══ -->
+<div class="vue" id="vue-galerie">
+  <div class="section-header">
+    <h2>🖼️ Mes pictos</h2>
+    <p id="gal-sub">—</p>
+  </div>
+  <div class="galerie-grid" id="gal-grid"></div>
+</div>
+
+<!-- ═══ VUE RECAP ═══ -->
+<div class="vue" id="vue-recap">
+  <div class="section-header">
+    <h2>📸 Récapitulatif</h2>
+    <p>Tous tes pictos du mois réunis — image exportable</p>
+  </div>
+  <div class="recap-body">
+    <div class="recap-canvas-box">
+      <canvas id="cvs-recap"></canvas>
+    </div>
+    <button class="btn-export" onclick="exportRecap()">⬇️ Télécharger l'image</button>
+  </div>
+</div>
+
+<!-- ═══ VUE ADMIN ═══ -->
+<div class="vue" id="vue-admin">
+  <div class="section-header">
+    <h2>⚙️ Mode Admin</h2>
+    <p>Gérer les mois et les grilles de pictos</p>
+  </div>
+  <div class="admin-body">
+
+    <!-- Nouveau mois -->
+    <div class="admin-card">
+      <div class="admin-card-title">➕ Nouveau mois</div>
+      <div class="field">
+        <label>Identifiant (AAAA-MM) *</label>
+        <input type="text" id="a-id" placeholder="ex : 2026-09" maxlength="7" oninput="onMoisIdChange()">
+      </div>
+      <div class="field">
+        <label>Nom affiché *</label>
+        <input type="text" id="a-nom" placeholder="ex : Septembre 2026" oninput="this.dataset.autoFilled='0'">
+      </div>
+      <div class="field">
+        <label>Thèmes (séparés par des virgules)</label>
+        <div style="display:flex;gap:0.5rem;align-items:flex-start">
+          <input type="text" id="a-themes" placeholder="ex : Communication, Créativité, Impact" style="flex:1">
+          <button type="button" onclick="suggererThemes()" style="flex-shrink:0;padding:0.55rem 0.65rem;border:2px solid var(--canard);background:none;border-radius:8px;cursor:pointer;font-size:0.73rem;font-weight:700;color:var(--canard);white-space:nowrap">✨ Auto</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>🖼️ Affiche / image de référence du mois (optionnel)</label>
+        <div class="img-drop" id="a-img-drop" onclick="document.getElementById('a-img-input').click()">
+          🖼️ Charger l'affiche du mois
+          <div style="font-size:0.7rem;opacity:0.7;font-weight:500;margin-top:0.2rem">Nommer le fichier <strong>AAAA-MM.png</strong> pour tout configurer automatiquement ✨</div>
+        </div>
+        <input type="file" id="a-img-input" accept="image/*" style="display:none" onchange="loadAdminImg(event)">
+        <img id="a-img-prev" class="admin-img-prev" alt="Aperçu">
+      </div>
+      <div class="field"><label id="pa-count-label">30 pictogrammes (un par case) *</label></div>
+      <div class="pictos-admin" id="pa-grid"></div>
+      <div class="field">
+        <label>Défi final du mois *</label>
+        <textarea id="a-defi" rows="3" placeholder="ex : Dessine cette phrase avec tes pictos : « … »"></textarea>
+      </div>
+      <button class="btn-primary" onclick="saveMois()">💾 Sauvegarder ce mois</button>
+    </div>
+
+    <!-- Liste des mois -->
+    <div class="admin-card">
+      <div class="admin-card-title">📋 Mois configurés</div>
+      <div class="mois-list" id="mois-list"></div>
+    </div>
+
+    <!-- Mot de passe -->
+    <div class="admin-card">
+      <div class="admin-card-title">🔑 Mot de passe admin</div>
+      <div class="field">
+        <label>Nouveau mot de passe (min. 4 caractères)</label>
+        <input type="password" id="a-pwd-new" placeholder="Nouveau mot de passe">
+      </div>
+      <button class="btn-primary" onclick="changerPwd()"
+              style="background:linear-gradient(135deg,var(--canard),#1B5C5C)">
+        Modifier le mot de passe
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bnav" id="bnav">
+  <button class="bnav-item on" id="nav-grille"   onclick="goTo('grille')">  <span class="ni">📅</span>Grille</button>
+  <button class="bnav-item"    id="nav-galerie"  onclick="goTo('galerie')"> <span class="ni">🖼️</span>Galerie</button>
+  <button class="bnav-item"    id="nav-recap"    onclick="goTo('recap')">   <span class="ni">📸</span>Récap</button>
+  <button class="bnav-item"    id="nav-admin"    onclick="goTo('admin')" style="display:none"><span class="ni">⚙️</span>Admin</button>
+</nav>
+
+<!-- OVERLAY IMAGE MODÈLE -->
+<div class="overlay ov-img" id="ov-modele" onclick="closeOv('ov-modele')">
+  <button class="ov-close-btn" onclick="closeOv('ov-modele');event.stopPropagation()">✕</button>
+  <img id="modele-img" src="" alt="Modèle du mois" onclick="event.stopPropagation()">
+</div>
+
+<!-- MODAL LOGIN ADMIN -->
+<div class="overlay" id="ov-admin">
+  <div class="modal">
+    <h3>🔑 Mode Admin</h3>
+    <input type="password" id="pwd-input" placeholder="Mot de passe"
+           onkeydown="if(event.key==='Enter')checkPwd()">
+    <div class="modal-err" id="pwd-err">Mot de passe incorrect</div>
+    <div class="modal-btns">
+      <button class="mb-cancel" onclick="closeOv('ov-admin')">Annuler</button>
+      <button class="mb-ok"     onclick="checkPwd()">Entrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════
+   DONNÉES PAR DÉFAUT
+══════════════════════ */
+const GRILLES_DEFAUT = [
+  {
+    id: "2026-05",
+    nom: "Mai 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Fête du travail","Branche de muguet","Drapeau français","Colombe de la paix","Week-end prolongé",
+             "Soleil de printemps","Pique-nique","Libération 8 mai","Coquelicot","Jeanne d'Arc",
+             "Château de Loire","Vélo","Oiseau","Graines à planter","Arrosoir",
+             "Fête des mères","Glace","Carnet de voyage","Nuage doux","Appareil photo",
+             "Balade en nature","Livre ouvert","Chapeau de paille","Fête des voisins","Pétales",
+             "Barbecue","Flamme du souvenir","Voilier","Étoile filante","Soirée entre amis","Bonne humeur"],
+    img: "./images/2026-05.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-06",
+    nom: "Juin 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Soleil","Plage","Lunettes de soleil","Crème solaire","Palmier",
+             "Glace","Chapeau","Maillot de bain","Ballon de plage","Transat",
+             "Cocktail","Fête des pères","Moustache","Cœur","Fête de la musique",
+             "Guitare","Micro","Note de musique","Casque audio","Tambour",
+             "Disque vinyle","Gémeaux","Étoiles","Lune","Courgette",
+             "Brocolis","Cerises","Aubergine","Panier de saison","Citronnade"],
+    img: "./images/2026-06.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-07",
+    nom: "Juillet 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Valise","Soleil","Plage","Chapeau de paille","Lunettes de soleil",
+             "Crème solaire","Appareil photo","Palmier","Mer","Glace",
+             "Tong","Cocktail","Abricot","14 Juillet fête nationale","Feu d'artifice",
+             "Drapeau français","Fanion","Apéro","Martinière","Lunettes de plongée",
+             "Sandwich","Fin de l'école","Livre de vacances","Crayons de couleur","Bouée flamant rose",
+             "Ballon de plage","Serviette de plage","Prune","Étoile de mer","Coquillage","Coucher de soleil"],
+    img: "./images/2026-07.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-08",
+    nom: "Août 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Valise","Soleil","Plage","Chapeau de paille","Lunettes de soleil",
+             "Crème solaire","Appareil photo","Mer","Palmier","Coquillage",
+             "Glace","Tong","Pastèque","Cocktail","Assomption 15 août",
+             "Figue","Farniente","Camping","Caravane","Lunettes de plongée",
+             "Livre","Méditerranée","Melon","Concombre","Apéro",
+             "Barbecue","Étoile de mer","Voilier","Sieste","Citronnade","Coucher de soleil"],
+    img: "./images/2026-08.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-09",
+    nom: "Septembre 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Artichaud","Rentrée scolaire","Banane","Coing","Automne",
+             "Signe Vierge","Anniversaire","Pommes","Poireaux","Tarte",
+             "Journées du patrimoine","Feuille d'automne","Écharpe","Châtaigne","Pluie",
+             "Parapluie","Chaussures","Livre","Thé / Café","Lunettes",
+             "Calendrier","Vélo","Bouquet de fleurs","Champignon","Gilet",
+             "Hérisson","Récolte","Potiron","Boîte aux lettres","Douceur de saison"],
+    img: "./images/2026-09.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-10",
+    nom: "Octobre 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Changement d'heure","Halloween","Raisin","Poire","Endive",
+             "Ruttabaga","Chou fleur","Chute des feuilles","Octobre rose","Cancer du sein",
+             "Signe Balance","Châtaigne","Parapluie","Bougie","Pull doudou",
+             "Thé / Café","Pluie","Chapeau","Livre","Soirée cocooning",
+             "Chocolat chaud","Balai de sorcière","Lanterne","Chaussures d'automne","Panier d'automne",
+             "Nuage","Écharpe","Hibou","Citrouille","Fenêtre pluvieuse","Bonbons d'Halloween"],
+    img: "./images/2026-10.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-11",
+    nom: "Novembre 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Champignon","Forêt","Renard","Toussaint","Betterave",
+             "Pommes de terre","Raclette","Hello November","Travail","Trombone",
+             "Pluie","Écharpe","Thé / Café","Bougie","Vent",
+             "Noix","Citrouille","Enveloppe","Feuille d'automne","Repos",
+             "Livre","Châtaigne","Bottes","Bouquet de saison","Balade",
+             "Gant","Pause","Boîte à idées","Feu de cheminée","Gratitude"],
+    img: "./images/2026-11.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  },
+  {
+    id: "2026-12",
+    nom: "Décembre 2026",
+    themes: ["Observation","Apprentissage","Partage","Créativité","Impact"],
+    pictos: ["Calendrier de l'avent","Couronne de Noël","Sapin","Boule de Noël","Guirlande lumineuse",
+             "Cadeau","Bonnet de Noël","Chaussette de Noël","Candy cane","Flocon",
+             "Neige","Luge","Traîneau","Lutin","Rudolph",
+             "Étoile","Boule à neige","Pain d'épices","Chocolat chaud","Cheminée",
+             "Bougie","Tartiflette","Dinde","Réveillon de Noël","Repas de Noël",
+             "Repas de Noël J2","Bûche de Noël","Feu d'artifice","Pause cocooning","Bilan de l'année","Bonne année !"],
+    img: "./images/2026-12.png",
+    defi: "Dessine une phrase avec tes pictos du mois :\n« Sketcher, partager, connecter, inclure ! »"
+  }
+];
+
+const COULEURS = [
+  { n:"Noir",     v:"#1C1C1C" },
+  { n:"Bordeaux", v:"#8B2252" },
+  { n:"Orange",   v:"#E87040" },
+  { n:"Canard",   v:"#2A7A7A" },
+  { n:"Bleu",     v:"#1B6CA8" },
+  { n:"Vert",     v:"#3CB371" },
+  { n:"Jaune",    v:"#F5C842" },
+];
+
+/* ══════════════════════
+   ÉTAT
+══════════════════════ */
+let grilles   = [];
+let prog      = {};   // progression par moisId
+let moisIdx   = 0;
+let adminOn   = false;
+let adminPwd  = "picto2026";
+
+let cvs, ctx;
+let dessin    = false;
+let gomme     = false;
+let couleur   = "#1C1C1C";
+let taille    = 5;
+let histo     = [];  // ImageData[] pour undo
+
+let jourCtx     = null;  // { moisId, jour, estDefi }
+let adminImgData = null; // image temporaire dans le formulaire admin
+
+/* ══════════════════════
+   INIT
+══════════════════════ */
+function init() {
+  load();
+  // Ajouter les mois par défaut manquants (sans écraser les données existantes)
+  let changed = false;
+  GRILLES_DEFAUT.forEach(gd => {
+    if (!grilles.find(g => g.id === gd.id)) {
+      grilles.push(gd);
+      changed = true;
+    }
+  });
+  if (changed) {
+    grilles.sort((a,b) => a.id.localeCompare(b.id));
+    save();
+  }
+
+  const now = new Date();
+  const cur = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  moisIdx = grilles.findIndex(g => g.id === cur);
+  if (moisIdx < 0) moisIdx = grilles.length - 1;
+
+  initCanvas();
+  buildPalette();
+  buildAdminGrid();
+  renderGrille();
+  calcStreak();
+}
+
+/* ══════════════════════
+   PERSISTENCE
+══════════════════════ */
+function load() {
+  grilles  = JSON.parse(localStorage.getItem("dp_grilles")  || "[]");
+  prog     = JSON.parse(localStorage.getItem("dp_prog")     || "{}");
+  adminPwd = localStorage.getItem("dp_pwd") || "picto2026";
+}
+function save() {
+  localStorage.setItem("dp_grilles", JSON.stringify(grilles));
+  localStorage.setItem("dp_prog",    JSON.stringify(prog));
+}
+function getProg(id) {
+  if (!prog[id]) prog[id] = { dessins:{}, valides:[], defi_img:null, defi_ok:false };
+  return prog[id];
+}
+
+/* ══════════════════════
+   NAVIGATION
+══════════════════════ */
+function goTo(vue) {
+  document.querySelectorAll(".vue").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".bnav-item").forEach(b => b.classList.remove("on"));
+  document.getElementById("vue-" + vue).classList.add("active");
+  const nb = document.getElementById("nav-" + vue);
+  if (nb) nb.classList.add("on");
+
+  if (vue === "galerie") renderGalerie();
+  if (vue === "recap")   renderRecap();
+  if (vue === "admin")   renderAdmin();
+}
+
+/* ══════════════════════
+   GRILLE
+══════════════════════ */
+function getMois() { return grilles[moisIdx] || null; }
+
+function navMois(d) {
+  const ni = moisIdx + d;
+  if (ni < 0 || ni >= grilles.length) return;
+  moisIdx = ni;
+  renderGrille();
+}
+
+function renderGrille() {
+  const g = getMois();
+  if (!g) {
+    document.getElementById("cells-grid").innerHTML =
+      `<p style="grid-column:1/-1;padding:2rem;text-align:center;color:#999">
+        Aucun mois configuré.<br>Ajoutez un mois en mode admin (⚙️).
+       </p>`;
+    return;
+  }
+
+  document.getElementById("titre-mois").textContent = g.nom;
+  document.getElementById("hdr-sub").textContent = g.nom;
+  document.getElementById("btn-prev").disabled = moisIdx === 0;
+  document.getElementById("btn-next").disabled = moisIdx === grilles.length - 1;
+
+  // Vitrine image
+  const vit    = document.getElementById("vitrine-mois");
+  const vitImg = document.getElementById("vitrine-img");
+  if (g.img) {
+    vitImg.src = g.img;
+    vit.classList.add("visible");
+  } else {
+    vit.classList.remove("visible");
+    vitImg.src = "";
+  }
+
+  // Thèmes
+  document.getElementById("themes-row").innerHTML =
+    g.themes.map((t,i) => `<span class="tag${i===2?' hl':''}">${t}</span>`).join("");
+
+  // Progrès
+  const p    = getProg(g.id);
+  const done = p.valides.length;
+  const tot  = g.pictos.length;
+  const pct  = Math.round(done / tot * 100);
+  document.getElementById("prog-fill").style.width = pct + "%";
+  document.getElementById("prog-label").textContent = `${done} / ${tot} pictos validés`;
+
+  // Cellules
+  const now  = new Date();
+  const [yr, mo] = g.id.split("-").map(Number);
+  let html = "";
+
+  for (let j = 1; j <= tot; j++) {
+    const dj    = new Date(yr, mo-1, j);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const fait  = p.valides.includes(j);
+    const est   = dj.getTime() === today.getTime();
+    const futur = dj > today;
+
+    let cls = "cell";
+    if (fait) cls += " fait";
+    else if (est) cls += " aujourdhui";
+    else if (futur) cls += " futur";
+
+    const nom   = g.pictos[j-1] || "?";
+    const thumb = p.dessins[j];
+    const icone = fait ? "" : est ? "✏️" : "○";
+
+    html += `<div class="${cls}" onclick="${futur?"toast('🕐 Ce jour n\\'est pas encore arrivé !')":"ouvrirJour("+j+")"}">
+      <span class="cell-num">${j}</span>
+      ${fait && thumb
+        ? `<img class="cell-thumb" src="${thumb}" alt="">`
+        : `<span class="cell-icon">${icone}</span>`}
+      <span class="cell-nom">${nom}</span>
+      ${fait ? `<span class="cell-check">✅</span>` : ""}
+    </div>`;
+  }
+
+  // Défi final
+  const dfait = p.defi_ok;
+  html += `<div class="cell defi-cell" onclick="ouvrirDefi()">
+    <span class="cell-num">⭐</span>
+    <span class="cell-icon" style="margin-bottom:2px">${dfait?"🏆":"🎯"}</span>
+    <span class="cell-nom" style="font-size:0.6rem;padding:0 4px">${dfait?"Défi réussi !":"Défi final"}</span>
+  </div>`;
+
+  document.getElementById("cells-grid").innerHTML = html;
+}
+
+/* ══════════════════════
+   OUVERTURE DESSIN
+══════════════════════ */
+function ouvrirJour(j) {
+  const g = getMois();
+  jourCtx = { moisId: g.id, jour: j, estDefi: false };
+  document.getElementById("des-titre").textContent = `Jour ${j} — ${g.pictos[j-1]}`;
+  document.getElementById("des-sous").textContent = "Dessine ton picto du jour ✏️";
+  openCanvas(getProg(g.id).dessins[j] || null);
+}
+
+function ouvrirDefi() {
+  const g = getMois();
+  jourCtx = { moisId: g.id, jour: "defi", estDefi: true };
+  document.getElementById("des-titre").textContent = "⭐ Défi du mois";
+  document.getElementById("des-sous").textContent = g.defi;
+  openCanvas(getProg(g.id).defi_img || null);
+}
+
+function openCanvas(imgData) {
+  // Rendre la vue visible EN PREMIER
+  document.querySelectorAll(".vue").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".bnav-item").forEach(b => b.classList.remove("on"));
+  document.getElementById("vue-dessin").classList.add("active");
+
+  // Attendre 1 frame que le DOM soit peint
+  requestAnimationFrame(() => {
+    const zone = document.getElementById("canvas-zone");
+    const W = zone.clientWidth;
+    const H = Math.min(W, Math.round(window.innerHeight * 0.46));
+    cvs.width  = W;
+    cvs.height = H;
+    cvs.style.height = H + "px";
+
+    histo   = [];
+    gomme   = false;
+    document.getElementById("btn-gomme").classList.remove("on");
+    fondBlanc();
+
+    // Bouton Modèle : visible seulement si le mois a une image
+    const gCtx   = grilles.find(m => m.id === jourCtx.moisId);
+    const btnMod = document.getElementById("btn-modele");
+    btnMod.classList.toggle("visible", !!(gCtx && gCtx.img));
+
+    // Mini-pin modèle : auto-affiché si image disponible
+    const pinEl  = document.getElementById("modele-pin");
+    const pinImg = document.getElementById("pin-img");
+    if (gCtx && gCtx.img) {
+      pinImg.src = gCtx.img;
+      pinEl.classList.add("visible");
+    } else {
+      pinEl.classList.remove("visible");
+      pinImg.src = "";
+    }
+
+    if (imgData) {
+      const img = new Image();
+      img.onload = () => ctx.drawImage(img, 0, 0, W, H);
+      img.src = imgData;
+    }
+  });
+}
+
+/* ══════════════════════
+   CANVAS
+══════════════════════ */
+function initCanvas() {
+  cvs = document.getElementById("cvs");
+  ctx = cvs.getContext("2d");
+
+  // Mouse
+  cvs.addEventListener("mousedown",  startD);
+  cvs.addEventListener("mousemove",  moveD);
+  cvs.addEventListener("mouseup",    endD);
+  cvs.addEventListener("mouseleave", endD);
+
+  // Touch
+  cvs.addEventListener("touchstart",  e=>{ e.preventDefault(); startD(t2m(e)); }, {passive:false});
+  cvs.addEventListener("touchmove",   e=>{ e.preventDefault(); moveD(t2m(e));  }, {passive:false});
+  cvs.addEventListener("touchend",    e=>{ e.preventDefault(); endD();          }, {passive:false});
+}
+
+function t2m(e) {
+  const r  = cvs.getBoundingClientRect();
+  const sx = cvs.width  / r.width;
+  const sy = cvs.height / r.height;
+  const t  = e.touches[0];
+  return { offsetX:(t.clientX-r.left)*sx, offsetY:(t.clientY-r.top)*sy };
+}
+
+function fondBlanc() {
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0,0,cvs.width,cvs.height);
+}
+
+function snapHisto() {
+  histo.push(ctx.getImageData(0,0,cvs.width,cvs.height));
+  if (histo.length > 18) histo.shift();
+}
+
+function startD(e) {
+  dessin = true;
+  snapHisto();
+  ctx.beginPath();
+  ctx.moveTo(e.offsetX, e.offsetY);
+}
+function moveD(e) {
+  if (!dessin) return;
+  ctx.lineTo(e.offsetX, e.offsetY);
+  ctx.strokeStyle = gomme ? "#fff" : couleur;
+  ctx.lineWidth   = gomme ? taille*3.5 : taille;
+  ctx.lineCap     = "round";
+  ctx.lineJoin    = "round";
+  ctx.stroke();
+}
+function endD() { dessin = false; ctx.beginPath(); }
+
+function undo() {
+  if (!histo.length) return;
+  ctx.putImageData(histo.pop(), 0, 0);
+}
+function clearCanvas() {
+  if (!confirm("Effacer tout le dessin ?")) return;
+  snapHisto();
+  fondBlanc();
+}
+function toggleGomme() {
+  gomme = !gomme;
+  document.getElementById("btn-gomme").classList.toggle("on", gomme);
+}
+function setTaille(s) {
+  taille = s;
+  document.querySelectorAll(".sz-btn").forEach(b =>
+    b.classList.toggle("on", parseInt(b.dataset.s) === s));
+  gomme = false;
+  document.getElementById("btn-gomme").classList.remove("on");
+}
+
+/* ══════════════════════
+   PALETTE
+══════════════════════ */
+function buildPalette() {
+  document.getElementById("palette-row").innerHTML = COULEURS.map(c =>
+    `<button class="color-dot${c.v===couleur?' on':''}"
+      style="background:${c.v}"
+      onclick="setCouleur('${c.v}')"
+      title="${c.n}"></button>`
+  ).join("");
+}
+function setCouleur(v) {
+  couleur = v;
+  gomme   = false;
+  document.getElementById("btn-gomme").classList.remove("on");
+  document.querySelectorAll(".color-dot").forEach(b => {
+    b.classList.toggle("on", b.style.background === v || b.style.backgroundColor === hexToRgb(v));
+  });
+}
+// Helper : les boutons comparent en RGB
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/* ══════════════════════
+   VALIDER / TÉLÉCHARGER
+══════════════════════ */
+function valider() {
+  const data = cvs.toDataURL("image/png");
+  const p    = getProg(jourCtx.moisId);
+
+  if (jourCtx.estDefi) {
+    p.defi_img = data;
+    p.defi_ok  = true;
+    toast("🏆 Défi du mois validé !");
+  } else {
+    p.dessins[jourCtx.jour] = data;
+    if (!p.valides.includes(jourCtx.jour)) {
+      p.valides.push(jourCtx.jour);
+      p.valides.sort((a,b) => a-b);
+    }
+    toast(`✅ Picto jour ${jourCtx.jour} validé !`);
+  }
+  save();
+  calcStreak();
+  goTo("grille");
+  renderGrille();
+}
+
+function dlDessin() {
+  const a  = document.createElement("a");
+  a.href   = cvs.toDataURL("image/png");
+  a.download = jourCtx.estDefi ? "defi-mensuel.png" : `picto-j${jourCtx.jour}.png`;
+  a.click();
+}
+
+/* ══════════════════════
+   STREAK
+══════════════════════ */
+function calcStreak() {
+  const g = getMois();
+  if (!g) return;
+  const p  = getProg(g.id);
+  const d  = new Date().getDate();
+  let s    = 0;
+  for (let i = d; i >= 1; i--) {
+    if (p.valides.includes(i)) s++;
+    else break;
+  }
+  document.getElementById("streak-n").textContent = s;
+}
+
+/* ══════════════════════
+   GALERIE
+══════════════════════ */
+function renderGalerie() {
+  const g = getMois();
+  if (!g) return;
+  const p = getProg(g.id);
+  document.getElementById("gal-sub").textContent = `${g.nom} — ${p.valides.length} pictos réalisés`;
+
+  if (!p.valides.length && !p.defi_ok) {
+    document.getElementById("gal-grid").innerHTML =
+      `<div class="empty-msg" style="grid-column:1/-1"><span>✏️</span>Aucun picto validé pour ce mois.</div>`;
+    return;
+  }
+
+  let html = p.valides.map(j =>
+    `<div class="gl-card" onclick="reouvrir(${j})">
+       <img src="${p.dessins[j]}" alt="${g.pictos[j-1]}">
+       <div class="gl-label">${j}. ${g.pictos[j-1]}</div>
+     </div>`
+  ).join("");
+
+  if (p.defi_ok && p.defi_img) {
+    html += `<div class="gl-card" onclick="ouvrirDefi()">
+               <img src="${p.defi_img}" alt="Défi mensuel">
+               <div class="gl-label">⭐ Défi mensuel</div>
+             </div>`;
+  }
+  document.getElementById("gal-grid").innerHTML = html;
+}
+
+function reouvrir(j) {
+  const g = getMois();
+  jourCtx = { moisId: g.id, jour: j, estDefi: false };
+  document.getElementById("des-titre").textContent = `Jour ${j} — ${g.pictos[j-1]}`;
+  document.getElementById("des-sous").textContent = "Modifier / retoucher ton picto";
+  openCanvas(getProg(g.id).dessins[j] || null);
+}
+
+/* ══════════════════════
+   RÉCAP MENSUEL
+══════════════════════ */
+function renderRecap() {
+  const g = getMois();
+  if (!g) return;
+  const p    = getProg(g.id);
+  const NB   = g.pictos.length;
+  const COLS = 5;
+  const ROWS = Math.ceil(NB / COLS);
+  const W    = 1000;
+  const PAD  = 28;
+  const CELL = Math.floor((W - PAD*2) / COLS);
+  const HEAD = 110;
+  const H    = HEAD + ROWS * CELL + PAD;
+
+  const c  = document.getElementById("cvs-recap");
+  c.width  = W;
+  c.height = H;
+  const x  = c.getContext("2d");
+
+  // Fond
+  x.fillStyle = "#F9F5EF";
+  x.fillRect(0,0,W,H);
+
+  // Bandeau header
+  const gr = x.createLinearGradient(0,0,W,0);
+  gr.addColorStop(0,"#8B2252");
+  gr.addColorStop(1,"#6B3A6B");
+  x.fillStyle = gr;
+  x.beginPath();
+  x.roundRect(PAD, 14, W-PAD*2, 82, 12);
+  x.fill();
+
+  x.fillStyle = "#fff";
+  x.font = "bold 28px -apple-system,sans-serif";
+  x.textAlign = "center";
+  x.fillText("✏️ Défi Picto — " + g.nom, W/2, 55);
+  x.font = "15px -apple-system,sans-serif";
+  x.fillStyle = "rgba(255,255,255,0.68)";
+  x.fillText(`${p.valides.length} pictos réalisés sur ${NB}`, W/2, 80);
+
+  // Cellules
+  const imgs = [];
+  for (let j = 1; j <= NB; j++) {
+    const col = (j-1) % COLS;
+    const row = Math.floor((j-1) / COLS);
+    const cx  = PAD + col * CELL;
+    const cy  = HEAD + row * CELL;
+    const cw  = CELL - 6;
+
+    x.fillStyle = p.valides.includes(j) ? "#F1FBF4" : "#fff";
+    x.beginPath();
+    x.roundRect(cx, cy, cw, cw, 8);
+    x.fill();
+    x.strokeStyle = p.valides.includes(j) ? "#3CB371" : "#DDD";
+    x.lineWidth = 1.5;
+    x.stroke();
+
+    x.fillStyle = p.valides.includes(j) ? "#3CB371" : "#aaa";
+    x.font = "bold 11px sans-serif";
+    x.textAlign = "left";
+    x.fillText(j, cx+5, cy+14);
+
+    x.fillStyle = "#2D2420";
+    x.font = "bold 10px sans-serif";
+    x.textAlign = "center";
+    const nom = g.pictos[j-1] || "";
+    x.fillText(nom.length > 9 ? nom.slice(0,9)+"…" : nom, cx+cw/2, cy+cw-5);
+
+    if (p.dessins[j]) {
+      const im = new Image();
+      const jj = j, cxj = cx, cyj = cy, cwj = cw;
+      im.onload = () => x.drawImage(im, cxj+3, cyj+16, cwj-6, cwj-30);
+      im.src = p.dessins[j];
+      imgs.push(im); // keep reference
+    }
+  }
+}
+
+function exportRecap() {
+  renderRecap();
+  setTimeout(() => {
+    const c = document.getElementById("cvs-recap");
+    const a = document.createElement("a");
+    const g = getMois();
+    a.download = `defi-picto-${g ? g.id : "recap"}.png`;
+    a.href = c.toDataURL("image/png");
+    a.click();
+  }, 350);
+}
+
+/* ══════════════════════
+   IMAGE MODÈLE
+══════════════════════ */
+function loadAdminImg(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  // ── Auto-configuration depuis le nom de fichier AAAA-MM ──
+  const match = file.name.match(/(\d{4})-(\d{2})/);
+  if (match) {
+    const yr   = parseInt(match[1]);
+    const mo   = parseInt(match[2]);
+    const days = new Date(yr, mo, 0).getDate();
+    const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin",
+                  "Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+
+    const idEl  = document.getElementById("a-id");
+    const nomEl = document.getElementById("a-nom");
+
+    idEl.value  = `${match[1]}-${match[2]}`;
+    nomEl.value = `${MOIS[mo-1]} ${yr}`;
+    nomEl.dataset.autoFilled = "1";
+
+    buildAdminGrid(days);
+    toast(`✨ ${MOIS[mo-1]} ${yr} détecté — ${days} cases créées automatiquement`);
+  }
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      // Compression : max 1200px de large, qualité 82%
+      const maxW  = 1200;
+      const ratio = Math.min(1, maxW / img.width);
+      const c     = document.createElement("canvas");
+      c.width  = Math.round(img.width  * ratio);
+      c.height = Math.round(img.height * ratio);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      adminImgData = c.toDataURL("image/jpeg", 0.82);
+
+      const prev = document.getElementById("a-img-prev");
+      prev.src = adminImgData;
+      prev.style.display = "block";
+      const drop = document.getElementById("a-img-drop");
+      drop.classList.add("ok");
+      drop.innerHTML = `✅ ${file.name} <div style="font-size:0.7rem;opacity:0.7;font-weight:500;margin-top:0.15rem">Image chargée</div>`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function voirModele() {
+  const g = getMois();
+  if (!g || !g.img) return;
+  document.getElementById("modele-img").src = g.img;
+  document.getElementById("ov-modele").classList.add("open");
+}
+
+function togglePin() {
+  const pin = document.getElementById("modele-pin");
+  pin.classList.toggle("visible");
+}
+
+function hidePinModele(e) {
+  e.stopPropagation();
+  document.getElementById("modele-pin").classList.remove("visible");
+}
+
+function resetAdminImg() {
+  adminImgData = null;
+  const prev = document.getElementById("a-img-prev");
+  prev.style.display = "none";
+  prev.src = "";
+  const drop = document.getElementById("a-img-drop");
+  drop.classList.remove("ok");
+  drop.innerHTML = `🖼️ Cliquer pour charger l'affiche du mois<div style="font-size:0.7rem;opacity:0.7;font-weight:500;margin-top:0.2rem">JPG, PNG — sera compressée automatiquement</div>`;
+  document.getElementById("a-img-input").value = "";
+}
+
+/* ══════════════════════
+   ADMIN
+══════════════════════ */
+function buildAdminGrid(n = 30) {
+  let html = "";
+  for (let i = 1; i <= n; i++) {
+    html += `<div class="pa-cell">
+      <div class="pa-lbl">J${i}</div>
+      <input type="text" id="ap${i}" placeholder="Picto">
+    </div>`;
+  }
+  document.getElementById("pa-grid").innerHTML = html;
+  const lbl = document.getElementById("pa-count-label");
+  if (lbl) lbl.textContent = `${n} pictogrammes (un par case) *`;
+}
+
+function onMoisIdChange() {
+  const id = document.getElementById("a-id").value.trim();
+  if (!/^\d{4}-\d{2}$/.test(id)) return;
+  const [yr, mo] = id.split("-").map(Number);
+  const days = new Date(yr, mo, 0).getDate();
+  buildAdminGrid(days);
+  // Auto-remplir le nom si pas encore modifié manuellement
+  const nomEl = document.getElementById("a-nom");
+  if (!nomEl.value || nomEl.dataset.autoFilled === "1") {
+    const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin",
+                  "Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+    nomEl.value = `${MOIS[mo-1]} ${yr}`;
+    nomEl.dataset.autoFilled = "1";
+  }
+}
+
+function suggererThemes() {
+  const MAP = {
+    "Bulle":"Communication","Réseau":"Communication","Lien":"Communication","Wifi":"Communication",
+    "Groupe":"Collaboration","Équipe":"Collaboration",
+    "Main":"Inclusion","Puzzle":"Inclusion","Cœur":"Inclusion",
+    "Livre":"Apprentissage","Graduation":"Formation","Idée":"Créativité","Ampoule":"Créativité",
+    "Calendrier":"Organisation","Document":"Organisation","Boîte":"Organisation",
+    "Coffre":"Organisation","Liste":"Organisation",
+    "Écran":"Numérique","Ordinateur":"Numérique","Smartphone":"Numérique",
+    "Arbre":"Nature","Feuille":"Nature","Nuage":"Nature",
+    "Soleil":"Énergie","Étoile":"Excellence",
+    "Flèche":"Action","Route":"Action","Boussole":"Action","Avancer":"Action",
+    "Lentille":"Analyse","Engrenage":"Analyse",
+    "Tasse":"Convivialité","Cocktail":"Convivialité",
+    "Clés":"Autonomie",
+  };
+  const themes = new Set();
+  let i = 1;
+  while (document.getElementById(`ap${i}`)) {
+    const val = (document.getElementById(`ap${i}`).value || "").trim();
+    if (val) {
+      for (const [kw, th] of Object.entries(MAP)) {
+        if (val.toLowerCase().includes(kw.toLowerCase())) themes.add(th);
+      }
+    }
+    i++;
+  }
+  if (!themes.size) { toast("⚠️ Remplis d'abord les pictos pour suggérer des thèmes"); return; }
+  document.getElementById("a-themes").value = [...themes].join(", ");
+  toast("✨ Thèmes suggérés depuis tes pictos !");
+}
+
+function renderAdmin() {
+  const list = document.getElementById("mois-list");
+  if (!grilles.length) {
+    list.innerHTML = `<p style="color:var(--doux);font-size:0.82rem;padding:0.4rem 0">Aucun mois configuré.</p>`;
+    return;
+  }
+  list.innerHTML = grilles.map(g => {
+    const p = getProg(g.id);
+    return `<div class="mois-row">
+      <div>
+        <span>${g.nom}</span><br>
+        <small>${p.valides.length}/30 pictos validés</small>
+      </div>
+      <div style="display:flex;gap:0.4rem">
+        <button class="btn-edit-mois" onclick="chargerMoisAdmin('${g.id}')">Éditer</button>
+        <button class="btn-del" onclick="supprimerMois('${g.id}')">Suppr.</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function chargerMoisAdmin(id) {
+  const g = grilles.find(m => m.id === id);
+  if (!g) return;
+  document.getElementById("a-id").value     = g.id;
+  document.getElementById("a-nom").value    = g.nom;
+  document.getElementById("a-nom").dataset.autoFilled = "0";
+  document.getElementById("a-themes").value = g.themes.join(", ");
+  document.getElementById("a-defi").value   = g.defi;
+  buildAdminGrid(g.pictos.length);
+  g.pictos.forEach((p,i) => { const el = document.getElementById(`ap${i+1}`); if(el) el.value = p; });
+
+  // Image
+  adminImgData = g.img || null;
+  const prev = document.getElementById("a-img-prev");
+  const drop = document.getElementById("a-img-drop");
+  if (g.img) {
+    prev.src = g.img;
+    prev.style.display = "block";
+    drop.classList.add("ok");
+    drop.innerHTML = `✅ Image du mois chargée<div style="font-size:0.7rem;opacity:0.7;font-weight:500;margin-top:0.15rem">Cliquer pour en changer</div>`;
+  } else {
+    resetAdminImg();
+  }
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  toast("📋 Mois chargé pour modification");
+}
+
+function saveMois() {
+  const id     = document.getElementById("a-id").value.trim();
+  const nom    = document.getElementById("a-nom").value.trim();
+  const themes = document.getElementById("a-themes").value.split(",").map(t=>t.trim()).filter(Boolean);
+  const defi   = document.getElementById("a-defi").value.trim();
+
+  if (!/^\d{4}-\d{2}$/.test(id) || !nom || !defi) {
+    toast("⚠️ ID (AAAA-MM), nom et défi sont obligatoires"); return;
+  }
+
+  const pictos = [];
+  let pi = 1;
+  while (document.getElementById(`ap${pi}`)) {
+    const v = (document.getElementById(`ap${pi}`)?.value || "").trim();
+    pictos.push(v || `Picto ${pi}`);
+    pi++;
+  }
+
+  const existe = grilles.findIndex(g => g.id === id);
+  if (existe >= 0) {
+    if (!confirm(`Remplacer le mois "${id}" existant ?`)) return;
+    grilles.splice(existe, 1);
+  }
+
+  grilles.push({ id, nom, themes, pictos, defi, img: adminImgData || null });
+  grilles.sort((a,b) => a.id.localeCompare(b.id));
+  save();
+
+  // Reset form
+  ["a-id","a-nom","a-themes","a-defi"].forEach(k => document.getElementById(k).value = "");
+  buildAdminGrid();
+  resetAdminImg();
+
+  renderAdmin();
+  toast("✅ Mois sauvegardé !");
+}
+
+function supprimerMois(id) {
+  if (!confirm(`Supprimer le mois "${id}" ?\n(Les dessins enregistrés restent accessibles.)`)) return;
+  grilles = grilles.filter(g => g.id !== id);
+  save();
+  renderAdmin();
+  toast("🗑️ Mois supprimé");
+}
+
+function changerPwd() {
+  const np = document.getElementById("a-pwd-new").value.trim();
+  if (!np || np.length < 4) { toast("⚠️ Minimum 4 caractères"); return; }
+  adminPwd = np;
+  localStorage.setItem("dp_pwd", adminPwd);
+  document.getElementById("a-pwd-new").value = "";
+  toast("✅ Mot de passe modifié");
+}
+
+/* ══════════════════════
+   MODAL ADMIN
+══════════════════════ */
+function ouvrirLoginAdmin() {
+  if (adminOn) {
+    adminOn = false;
+    document.getElementById("nav-admin").style.display = "none";
+    goTo("grille");
+    toast("🔒 Mode admin désactivé");
+    return;
+  }
+  document.getElementById("pwd-input").value = "";
+  document.getElementById("pwd-err").style.display = "none";
+  document.getElementById("ov-admin").classList.add("open");
+  setTimeout(() => document.getElementById("pwd-input").focus(), 80);
+}
+
+function checkPwd() {
+  if (document.getElementById("pwd-input").value === adminPwd) {
+    adminOn = true;
+    closeOv("ov-admin");
+    document.getElementById("nav-admin").style.display = "";
+    goTo("admin");
+    toast("🔓 Mode admin activé");
+  } else {
+    document.getElementById("pwd-err").style.display = "block";
+    document.getElementById("pwd-input").value = "";
+    document.getElementById("pwd-input").focus();
+  }
+}
+
+function closeOv(id) { document.getElementById(id).classList.remove("open"); }
+
+/* ══════════════════════
+   TOAST
+══════════════════════ */
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => t.classList.remove("show"), 2700);
+}
+
+/* ══════════════════════
+   KEYBOARD
+══════════════════════ */
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeOv("ov-admin");
+    closeOv("ov-modele");
+    if (document.getElementById("vue-dessin").classList.contains("active")) goTo("grille");
+  }
+});
+
+/* ══════════════════════
+   PAGE DE GARDE
+══════════════════════ */
+function showSplash() {
+  const g   = getMois();
+  const el  = document.getElementById("splash");
+
+  if (g) {
+    const p   = getProg(g.id);
+    const tot = g.pictos.length;
+    const done = p.valides.length;
+
+    // Streak
+    const d = new Date().getDate();
+    let streak = 0;
+    for (let i = d; i >= 1; i--) {
+      if (p.valides.includes(i)) streak++;
+      else break;
+    }
+
+    document.getElementById("splash-month").textContent  = `📅 ${g.nom}`;
+    document.getElementById("splash-done").textContent   = done;
+    document.getElementById("splash-streak").textContent = streak;
+    document.getElementById("splash-left").textContent   = tot - done;
+
+    if (g.img) {
+      const sv = document.getElementById("splash-visual");
+      sv.src   = g.img;
+      sv.style.display = "block";
+    }
+  }
+
+  // Barre de progression animée (3 secondes)
+  const bar = document.getElementById("splash-bar");
+  bar.style.transition = "width 3s linear";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    bar.style.width = "100%";
+  }));
+
+  // Auto-dismiss après 3.2 secondes
+  el._tid = setTimeout(hideSplash, 3200);
+}
+
+function hideSplash() {
+  const el = document.getElementById("splash");
+  clearTimeout(el._tid);
+  el.classList.add("hiding");
+  setTimeout(() => el.classList.add("gone"), 600);
+}
+
+/* ══════════════════════
+   LANCEMENT
+══════════════════════ */
+init();
+showSplash();
+
+// Enregistrement du Service Worker (PWA)
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(err => console.warn("SW non enregistré :", err));
+  });
+}
+</script>
+</body>
+</html>
