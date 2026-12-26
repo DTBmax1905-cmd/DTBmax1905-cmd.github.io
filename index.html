@@ -33,6 +33,160 @@
     display: block;
   }
 
+  /* ===== Scène du chemin (bouledogue + niches + gamelles) ===== */
+  .path-scene {
+    position: relative;
+    width: 100%;
+    padding-top: 52%;
+    overflow: hidden;
+  }
+
+  .path-bg, .path-icons, .path-labels {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .path-bg { display: block; }
+
+  .trail {
+    fill: none;
+    stroke: rgba(255,255,255,0.35);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 2 18;
+    animation: trail-walk 18s linear infinite;
+  }
+
+  .trail-left { stroke: rgba(238,146,73,0.55); }
+  .trail-right { stroke: rgba(71,105,115,0.65); }
+
+  @keyframes trail-walk {
+    to { stroke-dashoffset: -400; }
+  }
+
+  .bulldog {
+    transform-origin: 500px 95px;
+    animation: bulldog-breathe 3.2s ease-in-out infinite;
+  }
+
+  @keyframes bulldog-breathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.035); }
+  }
+
+  .bulldog .ear-l { transform-origin: 452px 55px; animation: ear-wiggle-l 6s ease-in-out infinite; }
+  .bulldog .ear-r { transform-origin: 548px 55px; animation: ear-wiggle-r 6s ease-in-out infinite 0.6s; }
+
+  @keyframes ear-wiggle-l {
+    0%, 85%, 100% { transform: rotate(0deg); }
+    90% { transform: rotate(-6deg); }
+  }
+  @keyframes ear-wiggle-r {
+    0%, 85%, 100% { transform: rotate(0deg); }
+    90% { transform: rotate(6deg); }
+  }
+
+  .path-icon {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    margin-left: -15px;
+    margin-top: -15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: transform 0.15s ease;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+  }
+
+  .path-icon:hover, .path-icon:focus-visible {
+    transform: scale(1.3);
+    z-index: 5;
+  }
+
+  .path-icon:focus-visible {
+    outline: 2px solid var(--blanc);
+    outline-offset: 3px;
+    border-radius: 50%;
+  }
+
+  /* Niche (appli) : toit + façade */
+  .niche .face {
+    position: absolute;
+    bottom: 2px;
+    width: 22px;
+    height: 14px;
+    background: var(--terrecuite);
+    border-radius: 0 0 3px 3px;
+  }
+  .niche .face::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 9px;
+    height: 11px;
+    background: #2a0b20;
+    border-radius: 5px 5px 0 0;
+    transform: translateX(-50%);
+  }
+  .niche .roof {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    width: 0;
+    height: 0;
+    transform: translateX(-50%);
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-bottom: 13px solid var(--abricot);
+  }
+
+  /* Gamelle (skill) : bol + croquettes */
+  .bowl .dish {
+    position: absolute;
+    bottom: 3px;
+    width: 26px;
+    height: 14px;
+    background: var(--canard);
+    border-radius: 50%;
+    border: 2px solid #e9f2f1;
+  }
+  .bowl .kibble {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--abricot);
+  }
+  .bowl .kibble:nth-child(1) { width: 5px; height: 5px; top: 5px; left: 9px; }
+  .bowl .kibble:nth-child(2) { width: 4px; height: 4px; top: 8px; left: 15px; }
+  .bowl .kibble:nth-child(3) { width: 4px; height: 4px; top: 4px; left: 17px; }
+
+  .path-labels {
+    pointer-events: none;
+  }
+  .path-label {
+    position: absolute;
+    bottom: 2%;
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--blanc);
+    background: rgba(0,0,0,0.3);
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .path-label.left { left: 5%; }
+  .path-label.right { right: 5%; }
+
+  @media (max-width: 640px) {
+    .path-scene { padding-top: 92%; }
+    .path-icon { width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; }
+    .path-label { font-size: 11px; padding: 3px 8px; }
+  }
+
   .wrap {
     max-width: 780px;
     margin: 0 auto;
@@ -210,6 +364,85 @@
 </head>
 <body>
   <img class="banner" src="dtbmax-banner.jpg" alt="DTBmax">
+
+  <section class="path-scene" aria-label="Accès rapide aux applications et aux skills">
+    <svg class="path-bg" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
+      <defs>
+        <linearGradient id="sceneGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2a0b20"/>
+          <stop offset="100%" stop-color="#5A1743"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="1000" height="520" fill="url(#sceneGrad)"/>
+
+      <path class="trail trail-left" d="M500,100 C 420,150 300,170 90,460" />
+      <path class="trail trail-right" d="M500,100 C 580,150 700,170 910,460" />
+
+      <g class="bulldog">
+        <!-- ombre -->
+        <ellipse cx="500" cy="150" rx="55" ry="10" fill="rgba(0,0,0,0.25)"/>
+        <!-- oreilles -->
+        <g class="ear-l">
+          <path d="M452,70 L418,8 L472,58 Z" fill="#2a2530"/>
+          <path d="M452,66 L432,25 L465,55 Z" fill="#c97a86"/>
+        </g>
+        <g class="ear-r">
+          <path d="M548,70 L582,8 L528,58 Z" fill="#2a2530"/>
+          <path d="M548,66 L568,25 L535,55 Z" fill="#c97a86"/>
+        </g>
+        <!-- tete -->
+        <ellipse cx="500" cy="95" rx="70" ry="60" fill="#3d3640"/>
+        <!-- rides du front -->
+        <path d="M470,55 q30,-10 60,0" stroke="#2a2530" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M465,68 q35,-10 70,0" stroke="#2a2530" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- museau -->
+        <ellipse cx="500" cy="122" rx="42" ry="30" fill="#6b6270"/>
+        <!-- yeux -->
+        <circle cx="475" cy="88" r="8" fill="#1a1a1a"/>
+        <circle cx="478" cy="85" r="2" fill="#fff"/>
+        <circle cx="525" cy="88" r="8" fill="#1a1a1a"/>
+        <circle cx="528" cy="85" r="2" fill="#fff"/>
+        <!-- truffe -->
+        <ellipse cx="500" cy="108" rx="11" ry="8" fill="#1a1a1a"/>
+        <!-- bouche -->
+        <path d="M485,130 q15,10 30,0" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <!-- collier -->
+        <rect x="462" y="148" width="76" height="12" rx="6" fill="#EE9249"/>
+        <path d="M500,154 l5,9 l-10,0 Z" fill="#FBF3EA"/>
+      </g>
+    </svg>
+
+    <div class="path-icons">
+      <a class="path-icon niche" style="left:44%;top:25%" href="https://hocus-boocus.netlify.app" target="_blank" rel="noopener" title="Hocus Boocus" aria-label="Ouvrir Hocus Boocus"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:40.1%;top:29.8%" href="decodeur-whatsapp/" target="_blank" rel="noopener" title="Décodeur WhatsApp" aria-label="Ouvrir Décodeur WhatsApp"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:36.2%;top:41.3%" href="decouverte-ia/" target="_blank" rel="noopener" title="L'IA pour tous" aria-label="Ouvrir L'IA pour tous"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:32.3%;top:43.8%" href="defi-picto/" target="_blank" rel="noopener" title="Défi Picto" aria-label="Ouvrir Défi Picto"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:28.4%;top:55.6%" href="gerer-mes-mdp/" target="_blank" rel="noopener" title="Mes mots de passe" aria-label="Ouvrir Mes mots de passe"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:24.6%;top:57.9%" href="mon-dressing/" target="_blank" rel="noopener" title="Mon dressing" aria-label="Ouvrir Mon dressing"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:20.7%;top:69.6%" href="planification-repas/" target="_blank" rel="noopener" title="Planification repas" aria-label="Ouvrir Planification repas"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:16.8%;top:72.1%" href="recettes-cookeo/" target="_blank" rel="noopener" title="Mes recettes Cookeo" aria-label="Ouvrir Mes recettes Cookeo"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:12.9%;top:83.7%" href="atelier-excel/" target="_blank" rel="noopener" title="Atelier Excel" aria-label="Ouvrir Atelier Excel"><span class="roof"></span><span class="face"></span></a>
+      <a class="path-icon niche" style="left:9%;top:88.5%" href="mots-croises/" target="_blank" rel="noopener" title="Mots Croisés" aria-label="Ouvrir Mots Croisés"><span class="roof"></span><span class="face"></span></a>
+
+      <a class="path-icon bowl" style="left:56%;top:25%" href="skills/charte-graphique/SKILL.md" target="_blank" rel="noopener" title="Charte graphique DTBmax" aria-label="Voir le skill Charte graphique DTBmax"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:59.5%;top:29%" href="skills/jeux-html/SKILL.md" target="_blank" rel="noopener" title="Jeux HTML" aria-label="Voir le skill Jeux HTML"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:62.3%;top:36%" href="skills/supports-formation/SKILL.md" target="_blank" rel="noopener" title="Supports de formation" aria-label="Voir le skill Supports de formation"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:66.5%;top:41.7%" href="skills/profil-ton-de-voix/SKILL.md" target="_blank" rel="noopener" title="Mon ton de voix" aria-label="Voir le skill Mon ton de voix"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:70%;top:52.7%" href="skills/buffer-social/SKILL.md" target="_blank" rel="noopener" title="Posts réseaux sociaux" aria-label="Voir le skill Posts réseaux sociaux"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:73.5%;top:54.4%" href="skills/analyse-donnees/SKILL.md" target="_blank" rel="noopener" title="Analyse de données" aria-label="Voir le skill Analyse de données"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:77%;top:65.4%" href="skills/leia-optimizer/SKILL.md" target="_blank" rel="noopener" title="Leia — optimisatrice de prompts" aria-label="Voir le skill Leia, optimisatrice de prompts"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:80.5%;top:67.1%" href="skills/carrousel-linkedin/SKILL.md" target="_blank" rel="noopener" title="Carrousel LinkedIn" aria-label="Voir le skill Carrousel LinkedIn"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:84%;top:78.1%" href="skills/creer-escape-games/SKILL.md" target="_blank" rel="noopener" title="Créer des escape games" aria-label="Voir le skill Créer des escape games"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:87.5%;top:79.8%" href="skills/construire-base-grist/SKILL.md" target="_blank" rel="noopener" title="Construire une base Grist" aria-label="Voir le skill Construire une base Grist"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+      <a class="path-icon bowl" style="left:91%;top:89.8%" href="skills/accessibilite-rgaa/SKILL.md" target="_blank" rel="noopener" title="Accessibilité RGAA" aria-label="Voir le skill Accessibilité RGAA"><span class="dish"></span><span class="kibble"></span><span class="kibble"></span><span class="kibble"></span></a>
+    </div>
+
+    <div class="path-labels">
+      <span class="path-label left">🏠 Mes applications</span>
+      <span class="path-label right">🥣 Mes skills</span>
+    </div>
+  </section>
+
   <div class="wrap">
     <header>
       <div class="header-top">
