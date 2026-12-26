@@ -50,46 +50,45 @@
 
   .path-bg { display: block; }
 
-  .path-road {
+  .path-border {
     fill: none;
-    stroke: #FBF3EA;
-    stroke-opacity: 0.16;
-    stroke-width: 28;
+    stroke: #5a3824;
+    stroke-width: 38;
+    stroke-linecap: round;
+  }
+
+  .path-surface {
+    fill: none;
+    stroke: #F2DFC0;
+    stroke-width: 26;
     stroke-linecap: round;
   }
 
   .trail {
     fill: none;
-    stroke: rgba(255,255,255,0.4);
-    stroke-width: 3.5;
+    stroke-width: 5;
     stroke-linecap: round;
-    stroke-dasharray: 2 16;
+    stroke-dasharray: 1 15;
     animation: trail-walk 18s linear infinite;
   }
 
-  .trail-left { stroke: rgba(238,146,73,0.7); }
-  .trail-right { stroke: rgba(107,139,148,0.85); }
+  .trail-left { stroke: var(--terrecuite); }
+  .trail-right { stroke: var(--canard); }
 
   @keyframes trail-walk {
     to { stroke-dashoffset: -400; }
   }
 
-  .paw { fill: #FBF3EA; opacity: 0.18; }
+  .paw { fill: #5a3824; opacity: 0.35; }
 
   .bulldog-wrap {
-    transform-origin: 500px 95px;
+    transform-origin: 500px 110px;
     animation: bulldog-breathe 3.6s ease-in-out infinite;
   }
 
   @keyframes bulldog-breathe {
     0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-4px) scale(1.02); }
-  }
-
-  .bulldog-ring {
-    fill: none;
-    stroke: var(--abricot);
-    stroke-width: 3;
+    50% { transform: translateY(-5px) scale(1.015); }
   }
 
   .path-icon {
@@ -331,54 +330,32 @@
           <stop offset="0%" stop-color="#2a0b20"/>
           <stop offset="100%" stop-color="#5A1743"/>
         </linearGradient>
-        <clipPath id="bulldogClip">
-          <circle cx="500" cy="95" r="68"/>
-        </clipPath>
-
-        <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#E8824A"/>
-          <stop offset="100%" stop-color="#B2571F"/>
-        </linearGradient>
-        <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#F2DFC0"/>
-          <stop offset="100%" stop-color="#D9B98A"/>
-        </linearGradient>
-        <radialGradient id="bowlGrad" cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stop-color="#8FB0B8"/>
-          <stop offset="55%" stop-color="#476973"/>
-          <stop offset="100%" stop-color="#2d4349"/>
-        </radialGradient>
-        <radialGradient id="kibbleGrad" cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stop-color="#F7B87A"/>
-          <stop offset="100%" stop-color="#D76F30"/>
-        </radialGradient>
-
-        <symbol id="niche-icon" viewBox="0 0 40 40">
-          <ellipse cx="20" cy="36.5" rx="13" ry="2.5" fill="rgba(0,0,0,0.35)"/>
-          <rect x="8" y="20" width="24" height="14" rx="1.5" fill="url(#woodGrad)"/>
-          <line x1="16" y1="20.5" x2="16" y2="33.5" stroke="#B2946A" stroke-width="1"/>
-          <line x1="24" y1="20.5" x2="24" y2="33.5" stroke="#B2946A" stroke-width="1"/>
-          <path d="M14,34 L14,26.5 a6,6 0 0 1 12,0 L26,34 Z" fill="#231320"/>
-          <g fill="#FBF3EA">
-            <circle cx="17.3" cy="30.5" r="1.6"/>
-            <circle cx="22.7" cy="30.5" r="1.6"/>
-            <rect x="17" y="29.3" width="6" height="2.4" rx="1"/>
+        <symbol id="niche-icon" viewBox="-48 -46 96 94">
+          <ellipse cy="33" rx="46" ry="9" fill="#0002"/>
+          <path d="M-30-6H30V34H-30Z" fill="#c99560"/>
+          <path d="M-18-6V34M0-6V34M18-6V34" stroke="#a8764a" stroke-width="1.5"/>
+          <path d="M-30-6L0-34L30-6Z" fill="#c99560"/>
+          <path d="M-14 34V16a14 14 0 0 1 28 0V34Z" fill="#2a1710"/>
+          <path d="M-42-2L0-42L42-2L34 5L0-27L-34 5Z" fill="#D76F30"/>
+          <g transform="translate(0 -10)" fill="#2a1710">
+            <rect x="-8" y="-2" width="16" height="4"/>
+            <circle cx="-9" cy="-3" r="3.5"/><circle cx="-9" cy="3" r="3.5"/>
+            <circle cx="9" cy="-3" r="3.5"/><circle cx="9" cy="3" r="3.5"/>
           </g>
-          <path d="M5,20 L20,5 L35,20 Z" fill="url(#roofGrad)"/>
-          <path d="M8,18.5 L20,8 M12,20 L22,10" stroke="rgba(0,0,0,0.14)" stroke-width="1" fill="none"/>
-          <rect x="18" y="3" width="4" height="4.5" rx="1" fill="#5A1743"/>
         </symbol>
 
-        <symbol id="bowl-icon" viewBox="0 0 40 40">
-          <ellipse cx="20" cy="33.5" rx="14.5" ry="2.5" fill="rgba(0,0,0,0.3)"/>
-          <ellipse cx="20" cy="27" rx="14.5" ry="6.5" fill="url(#bowlGrad)"/>
-          <ellipse cx="20" cy="22.5" rx="14.5" ry="4.8" fill="none" stroke="#EAF3F2" stroke-width="1.8"/>
-          <path d="M8,21 a12,4 0 0 0 10,4" stroke="rgba(255,255,255,0.45)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
-          <g>
-            <circle cx="14" cy="19" r="2.3" fill="url(#kibbleGrad)"/>
-            <circle cx="20" cy="16.5" r="2" fill="url(#kibbleGrad)"/>
-            <circle cx="25.5" cy="19.2" r="2.1" fill="url(#kibbleGrad)"/>
-            <circle cx="20.5" cy="21.5" r="1.7" fill="url(#kibbleGrad)"/>
+        <symbol id="bowl-icon" viewBox="-48 -20 96 58">
+          <ellipse cy="25" rx="45" ry="9" fill="#0002"/>
+          <g fill="#D76F30" stroke="#a8521f">
+            <circle cx="-18" cy="-2" r="8"/><circle cx="-4" cy="-7" r="9"/>
+            <circle cx="12" cy="-5" r="8"/><circle cx="23" cy="0" r="7"/>
+            <circle cx="3" cy="1" r="9"/><circle cx="-11" cy="3" r="8"/>
+          </g>
+          <path d="M-33 2H33L40 24Q0 33-40 24Z" fill="#476973"/>
+          <g transform="translate(0 15)" fill="#fff">
+            <rect x="-9" y="-2" width="18" height="4"/>
+            <circle cx="-10" cy="-3" r="3.5"/><circle cx="-10" cy="3" r="3.5"/>
+            <circle cx="10" cy="-3" r="3.5"/><circle cx="10" cy="3" r="3.5"/>
           </g>
         </symbol>
 
@@ -393,23 +370,24 @@
 
       <rect x="0" y="0" width="1000" height="520" fill="url(#sceneGrad)"/>
 
-      <path class="path-road" d="M500,115 C 420,165 300,185 90,460" />
-      <path class="path-road" d="M500,115 C 580,165 700,185 910,460" />
-      <path class="trail trail-left" d="M500,115 C 420,165 300,185 90,460" />
-      <path class="trail trail-right" d="M500,115 C 580,165 700,185 910,460" />
+      <path class="path-border" d="M500,130 C 420,180 300,195 90,460" />
+      <path class="path-surface" d="M500,130 C 420,180 300,195 90,460" />
+      <path class="path-border" d="M500,130 C 580,180 700,195 910,460" />
+      <path class="path-surface" d="M500,130 C 580,180 700,195 910,460" />
+      <path class="trail trail-left" d="M500,130 C 420,180 300,195 90,460" />
+      <path class="trail trail-right" d="M500,130 C 580,180 700,195 910,460" />
 
-      <use href="#paw-icon" class="paw" x="370" y="135" width="26" height="26" transform="rotate(-25 383 148)"/>
-      <use href="#paw-icon" class="paw" x="255" y="250" width="26" height="26" transform="rotate(-35 268 263)"/>
-      <use href="#paw-icon" class="paw" x="150" y="365" width="26" height="26" transform="rotate(-42 163 378)"/>
-      <use href="#paw-icon" class="paw" x="605" y="135" width="26" height="26" transform="rotate(25 618 148)"/>
-      <use href="#paw-icon" class="paw" x="715" y="250" width="26" height="26" transform="rotate(35 728 263)"/>
-      <use href="#paw-icon" class="paw" x="815" y="365" width="26" height="26" transform="rotate(42 828 378)"/>
+      <use href="#paw-icon" class="paw" x="370" y="150" width="24" height="24" transform="rotate(-25 382 162)"/>
+      <use href="#paw-icon" class="paw" x="255" y="258" width="24" height="24" transform="rotate(-35 267 270)"/>
+      <use href="#paw-icon" class="paw" x="150" y="368" width="24" height="24" transform="rotate(-42 162 380)"/>
+      <use href="#paw-icon" class="paw" x="605" y="150" width="24" height="24" transform="rotate(25 617 162)"/>
+      <use href="#paw-icon" class="paw" x="715" y="258" width="24" height="24" transform="rotate(35 727 270)"/>
+      <use href="#paw-icon" class="paw" x="815" y="368" width="24" height="24" transform="rotate(42 827 380)"/>
 
       <g class="bulldog-wrap">
-        <ellipse cx="500" cy="168" rx="58" ry="10" fill="rgba(0,0,0,0.3)"/>
-        <image href="images/avatar-tartine.webp" x="420" y="15" width="160" height="160"
-               preserveAspectRatio="xMidYMid slice" clip-path="url(#bulldogClip)"/>
-        <circle class="bulldog-ring" cx="500" cy="95" r="68"/>
+        <ellipse cx="500" cy="172" rx="48" ry="11" fill="rgba(0,0,0,0.35)"/>
+        <image href="images/bulldog-fork.webp" x="430" y="-20" width="140" height="192"
+               preserveAspectRatio="xMidYMax meet"/>
       </g>
     </svg>
 
