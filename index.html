@@ -33,116 +33,68 @@
     display: block;
   }
 
-  /* ===== Scène du chemin (bouledogue + niches + gamelles) ===== */
-  .path-scene {
-    position: relative;
-    width: 100%;
-    padding-top: 52%;
-    overflow: hidden;
+  /* ===== La balade de Tartine & Appy (mode difficile) ===== */
+  .balade-hero {
+    background: linear-gradient(160deg, var(--prune) 0%, #3a1030 60%, var(--canard) 100%);
+    padding: 22px 16px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
   }
-
-  .path-bg, .path-icons, .path-labels {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .path-bg { display: block; }
-
-  .path-border {
-    fill: none;
-    stroke: #5a3824;
-    stroke-width: 38;
-    stroke-linecap: round;
-  }
-
-  .path-surface {
-    fill: none;
-    stroke: #F2DFC0;
-    stroke-width: 26;
-    stroke-linecap: round;
-  }
-
-  .trail {
-    fill: none;
-    stroke-width: 5;
-    stroke-linecap: round;
-    stroke-dasharray: 1 15;
-    animation: trail-walk 18s linear infinite;
-  }
-
-  .trail-left { stroke: var(--terrecuite); }
-  .trail-right { stroke: var(--canard); }
-
-  @keyframes trail-walk {
-    to { stroke-dashoffset: -400; }
-  }
-
-  .paw { fill: #5a3824; opacity: 0.35; }
-
-  .bulldog-wrap {
-    transform-origin: 500px 110px;
-    animation: bulldog-breathe 3.6s ease-in-out infinite;
-  }
-
-  @keyframes bulldog-breathe {
-    0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-5px) scale(1.015); }
-  }
-
-  .path-icon {
-    position: absolute;
-    width: 42px;
-    height: 42px;
-    margin-left: -21px;
-    margin-top: -21px;
-    display: block;
-    text-decoration: none;
-    transition: transform 0.15s ease;
-    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
-  }
-
-  .path-icon .icon-svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-    overflow: visible;
-  }
-
-  .path-icon:hover, .path-icon:focus-visible {
-    transform: scale(1.22) translateY(-2px);
-    z-index: 5;
-    filter: drop-shadow(0 5px 8px rgba(0,0,0,0.5));
-  }
-
-  .path-icon:focus-visible {
-    outline: 2px solid var(--blanc);
-    outline-offset: 3px;
-    border-radius: 50%;
-  }
-
-  .path-labels {
-    pointer-events: none;
-  }
-  .path-label {
-    position: absolute;
-    bottom: 2%;
-    font-size: 13px;
+  .balade-mission {
     font-weight: bold;
+    text-align: center;
+    font-size: 15px;
     color: var(--blanc);
-    background: rgba(0,0,0,0.3);
-    padding: 4px 10px;
-    border-radius: 20px;
-    white-space: nowrap;
+    max-width: 520px;
   }
-  .path-label.left { left: 5%; }
-  .path-label.right { right: 5%; }
-
-  @media (max-width: 640px) {
-    .path-scene { padding-top: 92%; }
-    .path-icon { width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; }
-    .path-label { font-size: 11px; padding: 3px 8px; }
+  .balade-board-wrap {
+    width: 100%;
+    max-width: 460px;
+  }
+  #balade-board {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #8ccb5e;
+    border-radius: 22px;
+    border: 6px solid #f6d9cf;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #balade-board:focus-visible {
+    outline: 3px solid var(--abricot);
+    outline-offset: 2px;
+  }
+  .balade-info {
+    font-size: 13px;
+    min-height: 1.4em;
+    text-align: center;
+    color: var(--blanc);
+  }
+  .balade-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .balade-btn {
+    font: inherit;
+    font-weight: bold;
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 2px solid var(--blanc);
+    border-radius: 22px;
+    background: transparent;
+    color: var(--blanc);
+    cursor: pointer;
+  }
+  .balade-btn:hover { background: rgba(255,255,255,0.15); }
+  .balade-btn:focus-visible {
+    outline: 3px solid var(--abricot);
+    outline-offset: 2px;
   }
 
   .wrap {
@@ -323,102 +275,15 @@
 <body>
   <img class="banner" src="dtbmax-banner.jpg" alt="DTBmax">
 
-  <section class="path-scene" aria-label="Accès rapide aux applications et aux skills">
-    <svg class="path-bg" viewBox="0 0 1000 520" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
-      <defs>
-        <linearGradient id="sceneGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#2a0b20"/>
-          <stop offset="100%" stop-color="#5A1743"/>
-        </linearGradient>
-        <symbol id="niche-icon" viewBox="-48 -46 96 94">
-          <ellipse cy="33" rx="46" ry="9" fill="#0002"/>
-          <path d="M-30-6H30V34H-30Z" fill="#c99560"/>
-          <path d="M-18-6V34M0-6V34M18-6V34" stroke="#a8764a" stroke-width="1.5"/>
-          <path d="M-30-6L0-34L30-6Z" fill="#c99560"/>
-          <path d="M-14 34V16a14 14 0 0 1 28 0V34Z" fill="#2a1710"/>
-          <path d="M-42-2L0-42L42-2L34 5L0-27L-34 5Z" fill="#D76F30"/>
-          <g transform="translate(0 -10)" fill="#2a1710">
-            <rect x="-8" y="-2" width="16" height="4"/>
-            <circle cx="-9" cy="-3" r="3.5"/><circle cx="-9" cy="3" r="3.5"/>
-            <circle cx="9" cy="-3" r="3.5"/><circle cx="9" cy="3" r="3.5"/>
-          </g>
-        </symbol>
-
-        <symbol id="bowl-icon" viewBox="-48 -20 96 58">
-          <ellipse cy="25" rx="45" ry="9" fill="#0002"/>
-          <g fill="#D76F30" stroke="#a8521f">
-            <circle cx="-18" cy="-2" r="8"/><circle cx="-4" cy="-7" r="9"/>
-            <circle cx="12" cy="-5" r="8"/><circle cx="23" cy="0" r="7"/>
-            <circle cx="3" cy="1" r="9"/><circle cx="-11" cy="3" r="8"/>
-          </g>
-          <path d="M-33 2H33L40 24Q0 33-40 24Z" fill="#476973"/>
-          <g transform="translate(0 15)" fill="#fff">
-            <rect x="-9" y="-2" width="18" height="4"/>
-            <circle cx="-10" cy="-3" r="3.5"/><circle cx="-10" cy="3" r="3.5"/>
-            <circle cx="10" cy="-3" r="3.5"/><circle cx="10" cy="3" r="3.5"/>
-          </g>
-        </symbol>
-
-        <symbol id="paw-icon" viewBox="0 0 20 20">
-          <ellipse cx="10" cy="13.5" rx="6" ry="5"/>
-          <ellipse cx="4.5" cy="7" rx="2" ry="2.6"/>
-          <ellipse cx="9" cy="4.3" rx="2" ry="2.6"/>
-          <ellipse cx="13.8" cy="5.2" rx="2" ry="2.8"/>
-          <ellipse cx="16.8" cy="9" rx="1.8" ry="2.4"/>
-        </symbol>
-      </defs>
-
-      <rect x="0" y="0" width="1000" height="520" fill="url(#sceneGrad)"/>
-
-      <path class="path-border" d="M500,130 C 420,180 300,195 90,460" />
-      <path class="path-surface" d="M500,130 C 420,180 300,195 90,460" />
-      <path class="path-border" d="M500,130 C 580,180 700,195 910,460" />
-      <path class="path-surface" d="M500,130 C 580,180 700,195 910,460" />
-      <path class="trail trail-left" d="M500,130 C 420,180 300,195 90,460" />
-      <path class="trail trail-right" d="M500,130 C 580,180 700,195 910,460" />
-
-      <use href="#paw-icon" class="paw" x="370" y="150" width="24" height="24" transform="rotate(-25 382 162)"/>
-      <use href="#paw-icon" class="paw" x="255" y="258" width="24" height="24" transform="rotate(-35 267 270)"/>
-      <use href="#paw-icon" class="paw" x="150" y="368" width="24" height="24" transform="rotate(-42 162 380)"/>
-      <use href="#paw-icon" class="paw" x="605" y="150" width="24" height="24" transform="rotate(25 617 162)"/>
-      <use href="#paw-icon" class="paw" x="715" y="258" width="24" height="24" transform="rotate(35 727 270)"/>
-      <use href="#paw-icon" class="paw" x="815" y="368" width="24" height="24" transform="rotate(42 827 380)"/>
-
-      <g class="bulldog-wrap">
-        <ellipse cx="500" cy="172" rx="48" ry="11" fill="rgba(0,0,0,0.35)"/>
-        <image href="images/bulldog-fork.webp" x="430" y="-20" width="140" height="192"
-               preserveAspectRatio="xMidYMax meet"/>
-      </g>
-    </svg>
-
-    <div class="path-icons">
-      <a class="path-icon niche" style="left:44%;top:25%" href="https://hocus-boocus.netlify.app" target="_blank" rel="noopener" title="Hocus Boocus" aria-label="Ouvrir Hocus Boocus"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:40.1%;top:29.8%" href="decodeur-whatsapp/" target="_blank" rel="noopener" title="Décodeur WhatsApp" aria-label="Ouvrir Décodeur WhatsApp"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:36.2%;top:41.3%" href="decouverte-ia/" target="_blank" rel="noopener" title="L'IA pour tous" aria-label="Ouvrir L'IA pour tous"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:32.3%;top:43.8%" href="defi-picto/" target="_blank" rel="noopener" title="Défi Picto" aria-label="Ouvrir Défi Picto"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:28.4%;top:55.6%" href="gerer-mes-mdp/" target="_blank" rel="noopener" title="Mes mots de passe" aria-label="Ouvrir Mes mots de passe"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:24.6%;top:57.9%" href="mon-dressing/" target="_blank" rel="noopener" title="Mon dressing" aria-label="Ouvrir Mon dressing"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:20.7%;top:69.6%" href="planification-repas/" target="_blank" rel="noopener" title="Planification repas" aria-label="Ouvrir Planification repas"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:16.8%;top:72.1%" href="recettes-cookeo/" target="_blank" rel="noopener" title="Mes recettes Cookeo" aria-label="Ouvrir Mes recettes Cookeo"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:12.9%;top:83.7%" href="atelier-excel/" target="_blank" rel="noopener" title="Atelier Excel" aria-label="Ouvrir Atelier Excel"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-      <a class="path-icon niche" style="left:9%;top:88.5%" href="mots-croises/" target="_blank" rel="noopener" title="Mots Croisés" aria-label="Ouvrir Mots Croisés"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
-
-      <a class="path-icon bowl" style="left:56%;top:25%" href="skills/charte-graphique/SKILL.md" target="_blank" rel="noopener" title="Charte graphique DTBmax" aria-label="Voir le skill Charte graphique DTBmax"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:59.5%;top:29%" href="skills/jeux-html/SKILL.md" target="_blank" rel="noopener" title="Jeux HTML" aria-label="Voir le skill Jeux HTML"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:62.3%;top:36%" href="skills/supports-formation/SKILL.md" target="_blank" rel="noopener" title="Supports de formation" aria-label="Voir le skill Supports de formation"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:66.5%;top:41.7%" href="skills/profil-ton-de-voix/SKILL.md" target="_blank" rel="noopener" title="Mon ton de voix" aria-label="Voir le skill Mon ton de voix"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:70%;top:52.7%" href="skills/buffer-social/SKILL.md" target="_blank" rel="noopener" title="Posts réseaux sociaux" aria-label="Voir le skill Posts réseaux sociaux"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:73.5%;top:54.4%" href="skills/analyse-donnees/SKILL.md" target="_blank" rel="noopener" title="Analyse de données" aria-label="Voir le skill Analyse de données"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:77%;top:65.4%" href="skills/leia-optimizer/SKILL.md" target="_blank" rel="noopener" title="Leia — optimisatrice de prompts" aria-label="Voir le skill Leia, optimisatrice de prompts"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:80.5%;top:67.1%" href="skills/carrousel-linkedin/SKILL.md" target="_blank" rel="noopener" title="Carrousel LinkedIn" aria-label="Voir le skill Carrousel LinkedIn"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:84%;top:78.1%" href="skills/creer-escape-games/SKILL.md" target="_blank" rel="noopener" title="Créer des escape games" aria-label="Voir le skill Créer des escape games"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:87.5%;top:79.8%" href="skills/construire-base-grist/SKILL.md" target="_blank" rel="noopener" title="Construire une base Grist" aria-label="Voir le skill Construire une base Grist"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
-      <a class="path-icon bowl" style="left:91%;top:89.8%" href="skills/accessibilite-rgaa/SKILL.md" target="_blank" rel="noopener" title="Accessibilité RGAA" aria-label="Voir le skill Accessibilité RGAA"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+  <section class="balade-hero" aria-label="La balade de Tartine : rejoignez la niche pour les applications, la gamelle pour les skills">
+    <div id="balade-mission" class="balade-mission">Guidez le chien sur les chemins : la niche mène à mes applications, la gamelle à mes skills.</div>
+    <div class="balade-board-wrap">
+      <svg id="balade-board" tabindex="0" role="application" aria-label="Labyrinthe : déplacez le chien avec les flèches du clavier ou en le faisant glisser"></svg>
     </div>
-
-    <div class="path-labels">
-      <span class="path-label left">🏠 Mes applications</span>
-      <span class="path-label right">🥣 Mes skills</span>
+    <div id="balade-info" class="balade-info" aria-live="polite"></div>
+    <div class="balade-controls">
+      <button type="button" id="balade-restart" class="balade-btn">Retour au départ</button>
+      <button type="button" id="balade-newgame" class="balade-btn">Nouvelle balade</button>
     </div>
   </section>
 
@@ -437,7 +302,7 @@
       </div>
     </header>
 
-    <section>
+    <section id="mes-applications">
       <h2>Mes applications</h2>
       <div class="bio" style="margin-top:0; margin-bottom:20px;">
         <p>L'accessibilité numérique, c'est permettre à une personne handicapée d'utiliser un site ou une application — lecteur d'écran, contraste, navigation au clavier. Les applications ci-dessous n'y sont pas encore adaptées : je les construis d'abord pour moi, et ce besoin ne s'est pas posé au départ. J'ai créé un skill Claude dédié (<a href="skills/accessibilite-rgaa/SKILL.md" target="_blank" rel="noopener">Accessibilité RGAA</a>, plus bas) pour les mettre progressivement en conformité.</p>
@@ -540,7 +405,7 @@
       </div>
     </section>
 
-    <section>
+    <section id="mes-skills">
       <h2>Mes skills Claude</h2>
       <p class="tagline" style="margin-bottom:20px;">Des méthodes réutilisables pour Claude, écrites au fil de mes projets. Fichier <code>SKILL.md</code> à copier dans son propre dossier de skills.</p>
       <div class="grid">
@@ -638,5 +503,127 @@
       <a href="https://www.dtbmax.com" target="_blank" rel="noopener">www.dtbmax.com</a>
     </footer>
   </div>
+
+<script>
+(function(){
+  const DOG_IMG='images/bulldog-fork.webp';
+  const W0=8,H0=11,C=100; // mode difficile (balade-tartine-appy.html : LEVELS[2])
+  const svg=document.getElementById('balade-board');
+  const info=document.getElementById('balade-info');
+  let W,H,N,adj,pos,goals,cur,trail,queue=[],drag=false,raf=0,token,trailEl,done=false;
+
+  const rnd=n=>Math.random()*n|0;
+  const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+
+  function cellNeighbours(i){const x=i%W,y=i/W|0,r=[];if(x)r.push(i-1);if(x<W-1)r.push(i+1);if(y)r.push(i-W);if(y<H-1)r.push(i+W);return r}
+  function bfs(s){const d=Array(N).fill(-1),p=Array(N).fill(-1),q=[s];d[s]=0;for(const a of q)for(const b of adj[a])if(d[b]<0){d[b]=d[a]+1;p[b]=a;q.push(b)}return{d,p}}
+
+  function build(){
+    W=W0;H=H0;N=W*H;
+    do{
+      adj=[...Array(N)].map(()=>[]);
+      pos=[...Array(N)].map((_,i)=>[(i%W)*C+C/2+rnd(29)-14,(i/W|0)*C+C/2+rnd(29)-14]);
+      const seen=new Set([0]),stack=[0];
+      while(stack.length){
+        const a=stack.at(-1),free=cellNeighbours(a).filter(b=>!seen.has(b));
+        if(!free.length){stack.pop();continue}
+        const b=free[rnd(free.length)];adj[a].push(b);adj[b].push(a);seen.add(b);stack.push(b);
+      }
+    }while(adj.filter((v,i)=>i&&v.length===1).length<2);
+    const far=score=>[...Array(N).keys()].filter(i=>i&&adj[i].length===1).sort((a,b)=>score(b)-score(a))[0];
+    const d0=bfs(0).d, niche=far(i=>d0[i]), d1=bfs(niche).d;
+    goals={niche,gamelle:far(i=>i===niche?-1:Math.min(d0[i],d1[i]))};
+  }
+
+  function half(a,b){
+    const n=adj[a];
+    if(n.length!==2){const m=mid(pos[a],pos[b]);return[...Array(7)].map((_,k)=>[pos[a][0]+(m[0]-pos[a][0])*k/6,pos[a][1]+(m[1]-pos[a][1])*k/6])}
+    const o=n[0]===b?n[1]:n[0], p0=mid(pos[a],pos[o]), p2=mid(pos[a],pos[b]), c=pos[a];
+    return[...Array(7)].map((_,k)=>{const t=.5+k/12,u=1-t;return[u*u*p0[0]+2*u*t*c[0]+t*t*p2[0],u*u*p0[1]+2*u*t*c[1]+t*t*p2[1]]});
+  }
+  const centre=a=>half(a,adj[a][0])[0];
+  const edge=(a,b)=>half(a,b).concat(half(b,a).reverse());
+  const dstr=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');
+
+  const fir=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="10" width="6" height="10" fill="#7a5233"/><path d="M0-24L12-6H6L17 12H-17L-6-6H-12Z" fill="#2f7d4a"/><path d="M0-24L7-13L2-15L-2-12L-7-13Z" fill="#fff"/></g>`;
+  const tuft=(x,y)=>`<path d="M${x-8} ${y}q4-2 4-9q3 5 4-3q2 9 5 2q0 6 5 10z" fill="#5da53c"/>`;
+  const nicheIcon=`<ellipse cy="33" rx="46" ry="9" fill="#0002"/><path d="M-30-6H30V34H-30Z" fill="#c99560"/><path d="M-18-6V34M0-6V34M18-6V34" stroke="#a8764a" stroke-width="1.5"/><path d="M-30-6L0-34L30-6Z" fill="#c99560"/><path d="M-14 34V16a14 14 0 0 1 28 0V34Z" fill="#3b2217"/><path d="M-42-2L0-42L42-2L34 5L0-27L-34 5Z" fill="#cf2e33"/><g transform="translate(0 -10)" fill="#3b2217"><rect x="-8" y="-2" width="16" height="4"/><circle cx="-9" cy="-3" r="3.5"/><circle cx="-9" cy="3" r="3.5"/><circle cx="9" cy="-3" r="3.5"/><circle cx="9" cy="3" r="3.5"/></g>`;
+  const bowlIcon=`<ellipse cy="25" rx="45" ry="9" fill="#0002"/><g fill="#a5672f" stroke="#7d4a1f"><circle cx="-18" cy="-2" r="8"/><circle cx="-4" cy="-7" r="9"/><circle cx="12" cy="-5" r="8"/><circle cx="23" cy="0" r="7"/><circle cx="3" cy="1" r="9"/><circle cx="-11" cy="3" r="8"/></g><path d="M-33 2H33L40 24Q0 33-40 24Z" fill="#2e8b4a"/><g transform="translate(0 15)" fill="#fff"><rect x="-9" y="-2" width="18" height="4"/><circle cx="-10" cy="-3" r="3.5"/><circle cx="-10" cy="3" r="3.5"/><circle cx="10" cy="-3" r="3.5"/><circle cx="10" cy="3" r="3.5"/></g>`;
+
+  function draw(){
+    svg.setAttribute('viewBox',`-14 -50 ${W*C+28} ${H*C+64}`);
+    let d='',deco='';
+    for(let a=0;a<N;a++)for(const b of adj[a])d+=dstr(half(a,b));
+    for(let y=1;y<H;y++)for(let x=1;x<W;x++){const r=Math.random();if(r<.2)deco+=fir(x*C,y*C,.8);else if(r<.55)deco+=tuft(x*C,y*C+6)}
+    const at=(i,g,l)=>{const p=centre(i);return`<g transform="translate(${p[0]} ${p[1]}) scale(1.3)" role="img" aria-label="${l}">${g}</g>`};
+    svg.innerHTML=`<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#6fb246" stroke-width="44"/><path d="${d}" stroke="#fff" stroke-width="32"/><path id="balade-trail" stroke="#f3a33c" stroke-width="7" stroke-dasharray="1 15"/></g>${deco}${at(goals.niche,nicheIcon,'La niche — mes applications')}${at(goals.gamelle,bowlIcon,'La gamelle — mes skills')}<g id="balade-token"><ellipse cy="24" rx="26" ry="7" fill="#0003"/><image href="${DOG_IMG}" x="-45" y="-112" width="90" height="145" preserveAspectRatio="xMidYMax meet"/></g>`;
+    token=document.getElementById('balade-token');trailEl=document.getElementById('balade-trail');
+  }
+
+  const place=p=>token.setAttribute('transform',`translate(${p[0]} ${p[1]})`);
+  function reset(){
+    cancelAnimationFrame(raf);raf=0;queue=[];cur=0;trail=[0];drag=false;done=false;
+    place(centre(0));trailEl.setAttribute('d','');
+    info.textContent='Attrapez le chien et suivez les chemins blancs.';
+  }
+  function startRound(){ build();draw();reset(); }
+
+  function move(b){
+    if(done||!adj[cur].includes(b))return;
+    queue.push(...edge(cur,b));
+    if(trail.length>1&&trail.at(-2)===b)trail.pop();else trail.push(b);
+    cur=b;
+    trailEl.setAttribute('d',trail.slice(1).map((v,i)=>dstr(edge(trail[i],v))).join(''));
+    const hit=Object.keys(goals).find(k=>goals[k]===b);
+    if(hit){
+      done=true;drag=false;
+      const toApps=hit==='niche';
+      info.textContent=toApps?'Bien au chaud à la niche — direction les applications !':'À table — direction les skills !';
+      const targetId=toApps?'mes-applications':'mes-skills';
+      setTimeout(()=>{
+        document.getElementById(targetId)?.scrollIntoView({behavior:'smooth',block:'start'});
+      },1200);
+    }
+    if(!raf)raf=requestAnimationFrame(tick);
+  }
+  function tick(){
+    let k=Math.max(2,queue.length/8|0),p;
+    while(k--&&queue.length)p=queue.shift();
+    if(p)place(p);
+    if(queue.length){raf=requestAnimationFrame(tick);return}
+    raf=0;
+  }
+
+  function point(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return[p.x,p.y]}
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  function follow(p){
+    for(let n=0;n<3&&!done;n++){
+      let best=null,d=dist(p,centre(cur))-12;
+      for(const b of adj[cur]){const e=dist(p,centre(b));if(e<d){d=e;best=b}}
+      if(best===null||d>C*.8)break;
+      move(best);
+    }
+  }
+  svg.addEventListener('pointerdown',e=>{
+    const p=point(e);
+    if(dist(p,centre(cur))<C*1.3){drag=true;svg.setPointerCapture(e.pointerId);follow(p)}
+  });
+  svg.addEventListener('pointermove',e=>{if(drag)follow(point(e))});
+  ['pointerup','pointercancel'].forEach(t=>svg.addEventListener(t,()=>drag=false));
+  svg.addEventListener('keydown',e=>{
+    const v={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+    if(!v)return;
+    e.preventDefault();
+    let best=null,s=.5;
+    for(const b of adj[cur]){const dx=(b%W)-(cur%W),dy=(b/W|0)-(cur/W|0),c=dx*v[0]+dy*v[1];if(c>s){s=c;best=b}}
+    if(best!==null)move(best);
+  });
+
+  document.getElementById('balade-restart').onclick=()=>{if(!done){reset();info.textContent='Retour au départ.'}};
+  document.getElementById('balade-newgame').onclick=startRound;
+
+  startRound();
+})();
+</script>
 </body>
 </html>
