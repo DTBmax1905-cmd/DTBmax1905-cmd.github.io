@@ -50,21 +50,31 @@
 
   .path-bg { display: block; }
 
+  .path-road {
+    fill: none;
+    stroke: #FBF3EA;
+    stroke-opacity: 0.16;
+    stroke-width: 28;
+    stroke-linecap: round;
+  }
+
   .trail {
     fill: none;
-    stroke: rgba(255,255,255,0.35);
-    stroke-width: 4;
+    stroke: rgba(255,255,255,0.4);
+    stroke-width: 3.5;
     stroke-linecap: round;
-    stroke-dasharray: 2 18;
+    stroke-dasharray: 2 16;
     animation: trail-walk 18s linear infinite;
   }
 
-  .trail-left { stroke: rgba(238,146,73,0.55); }
-  .trail-right { stroke: rgba(71,105,115,0.65); }
+  .trail-left { stroke: rgba(238,146,73,0.7); }
+  .trail-right { stroke: rgba(107,139,148,0.85); }
 
   @keyframes trail-walk {
     to { stroke-dashoffset: -400; }
   }
+
+  .paw { fill: #FBF3EA; opacity: 0.18; }
 
   .bulldog-wrap {
     transform-origin: 500px 95px;
@@ -84,34 +94,33 @@
 
   .path-icon {
     position: absolute;
-    width: 36px;
-    height: 36px;
-    margin-left: -18px;
-    margin-top: -18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 42px;
+    height: 42px;
+    margin-left: -21px;
+    margin-top: -21px;
+    display: block;
     text-decoration: none;
-    font-size: 22px;
-    line-height: 1;
-    border-radius: 50%;
-    background: rgba(0,0,0,0.28);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(255,255,255,0.12);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.15s ease;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
   }
 
-  .niche { box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(238,146,73,0.55); }
-  .bowl { box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(71,105,115,0.65); }
+  .path-icon .icon-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
 
   .path-icon:hover, .path-icon:focus-visible {
-    transform: scale(1.25);
+    transform: scale(1.22) translateY(-2px);
     z-index: 5;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.45), inset 0 0 0 2px var(--abricot);
+    filter: drop-shadow(0 5px 8px rgba(0,0,0,0.5));
   }
 
   .path-icon:focus-visible {
     outline: 2px solid var(--blanc);
     outline-offset: 3px;
+    border-radius: 50%;
   }
 
   .path-labels {
@@ -322,17 +331,80 @@
           <stop offset="0%" stop-color="#2a0b20"/>
           <stop offset="100%" stop-color="#5A1743"/>
         </linearGradient>
-      </defs>
-      <rect x="0" y="0" width="1000" height="520" fill="url(#sceneGrad)"/>
-
-      <path class="trail trail-left" d="M500,115 C 420,165 300,185 90,460" />
-      <path class="trail trail-right" d="M500,115 C 580,165 700,185 910,460" />
-
-      <defs>
         <clipPath id="bulldogClip">
           <circle cx="500" cy="95" r="68"/>
         </clipPath>
+
+        <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E8824A"/>
+          <stop offset="100%" stop-color="#B2571F"/>
+        </linearGradient>
+        <linearGradient id="woodGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#F2DFC0"/>
+          <stop offset="100%" stop-color="#D9B98A"/>
+        </linearGradient>
+        <radialGradient id="bowlGrad" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#8FB0B8"/>
+          <stop offset="55%" stop-color="#476973"/>
+          <stop offset="100%" stop-color="#2d4349"/>
+        </radialGradient>
+        <radialGradient id="kibbleGrad" cx="35%" cy="30%" r="75%">
+          <stop offset="0%" stop-color="#F7B87A"/>
+          <stop offset="100%" stop-color="#D76F30"/>
+        </radialGradient>
+
+        <symbol id="niche-icon" viewBox="0 0 40 40">
+          <ellipse cx="20" cy="36.5" rx="13" ry="2.5" fill="rgba(0,0,0,0.35)"/>
+          <rect x="8" y="20" width="24" height="14" rx="1.5" fill="url(#woodGrad)"/>
+          <line x1="16" y1="20.5" x2="16" y2="33.5" stroke="#B2946A" stroke-width="1"/>
+          <line x1="24" y1="20.5" x2="24" y2="33.5" stroke="#B2946A" stroke-width="1"/>
+          <path d="M14,34 L14,26.5 a6,6 0 0 1 12,0 L26,34 Z" fill="#231320"/>
+          <g fill="#FBF3EA">
+            <circle cx="17.3" cy="30.5" r="1.6"/>
+            <circle cx="22.7" cy="30.5" r="1.6"/>
+            <rect x="17" y="29.3" width="6" height="2.4" rx="1"/>
+          </g>
+          <path d="M5,20 L20,5 L35,20 Z" fill="url(#roofGrad)"/>
+          <path d="M8,18.5 L20,8 M12,20 L22,10" stroke="rgba(0,0,0,0.14)" stroke-width="1" fill="none"/>
+          <rect x="18" y="3" width="4" height="4.5" rx="1" fill="#5A1743"/>
+        </symbol>
+
+        <symbol id="bowl-icon" viewBox="0 0 40 40">
+          <ellipse cx="20" cy="33.5" rx="14.5" ry="2.5" fill="rgba(0,0,0,0.3)"/>
+          <ellipse cx="20" cy="27" rx="14.5" ry="6.5" fill="url(#bowlGrad)"/>
+          <ellipse cx="20" cy="22.5" rx="14.5" ry="4.8" fill="none" stroke="#EAF3F2" stroke-width="1.8"/>
+          <path d="M8,21 a12,4 0 0 0 10,4" stroke="rgba(255,255,255,0.45)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          <g>
+            <circle cx="14" cy="19" r="2.3" fill="url(#kibbleGrad)"/>
+            <circle cx="20" cy="16.5" r="2" fill="url(#kibbleGrad)"/>
+            <circle cx="25.5" cy="19.2" r="2.1" fill="url(#kibbleGrad)"/>
+            <circle cx="20.5" cy="21.5" r="1.7" fill="url(#kibbleGrad)"/>
+          </g>
+        </symbol>
+
+        <symbol id="paw-icon" viewBox="0 0 20 20">
+          <ellipse cx="10" cy="13.5" rx="6" ry="5"/>
+          <ellipse cx="4.5" cy="7" rx="2" ry="2.6"/>
+          <ellipse cx="9" cy="4.3" rx="2" ry="2.6"/>
+          <ellipse cx="13.8" cy="5.2" rx="2" ry="2.8"/>
+          <ellipse cx="16.8" cy="9" rx="1.8" ry="2.4"/>
+        </symbol>
       </defs>
+
+      <rect x="0" y="0" width="1000" height="520" fill="url(#sceneGrad)"/>
+
+      <path class="path-road" d="M500,115 C 420,165 300,185 90,460" />
+      <path class="path-road" d="M500,115 C 580,165 700,185 910,460" />
+      <path class="trail trail-left" d="M500,115 C 420,165 300,185 90,460" />
+      <path class="trail trail-right" d="M500,115 C 580,165 700,185 910,460" />
+
+      <use href="#paw-icon" class="paw" x="370" y="135" width="26" height="26" transform="rotate(-25 383 148)"/>
+      <use href="#paw-icon" class="paw" x="255" y="250" width="26" height="26" transform="rotate(-35 268 263)"/>
+      <use href="#paw-icon" class="paw" x="150" y="365" width="26" height="26" transform="rotate(-42 163 378)"/>
+      <use href="#paw-icon" class="paw" x="605" y="135" width="26" height="26" transform="rotate(25 618 148)"/>
+      <use href="#paw-icon" class="paw" x="715" y="250" width="26" height="26" transform="rotate(35 728 263)"/>
+      <use href="#paw-icon" class="paw" x="815" y="365" width="26" height="26" transform="rotate(42 828 378)"/>
+
       <g class="bulldog-wrap">
         <ellipse cx="500" cy="168" rx="58" ry="10" fill="rgba(0,0,0,0.3)"/>
         <image href="images/avatar-tartine.webp" x="420" y="15" width="160" height="160"
@@ -342,28 +414,28 @@
     </svg>
 
     <div class="path-icons">
-      <a class="path-icon niche" style="left:44%;top:25%" href="https://hocus-boocus.netlify.app" target="_blank" rel="noopener" title="Hocus Boocus" aria-label="Ouvrir Hocus Boocus">🏠</a>
-      <a class="path-icon niche" style="left:40.1%;top:29.8%" href="decodeur-whatsapp/" target="_blank" rel="noopener" title="Décodeur WhatsApp" aria-label="Ouvrir Décodeur WhatsApp">🏠</a>
-      <a class="path-icon niche" style="left:36.2%;top:41.3%" href="decouverte-ia/" target="_blank" rel="noopener" title="L'IA pour tous" aria-label="Ouvrir L'IA pour tous">🏠</a>
-      <a class="path-icon niche" style="left:32.3%;top:43.8%" href="defi-picto/" target="_blank" rel="noopener" title="Défi Picto" aria-label="Ouvrir Défi Picto">🏠</a>
-      <a class="path-icon niche" style="left:28.4%;top:55.6%" href="gerer-mes-mdp/" target="_blank" rel="noopener" title="Mes mots de passe" aria-label="Ouvrir Mes mots de passe">🏠</a>
-      <a class="path-icon niche" style="left:24.6%;top:57.9%" href="mon-dressing/" target="_blank" rel="noopener" title="Mon dressing" aria-label="Ouvrir Mon dressing">🏠</a>
-      <a class="path-icon niche" style="left:20.7%;top:69.6%" href="planification-repas/" target="_blank" rel="noopener" title="Planification repas" aria-label="Ouvrir Planification repas">🏠</a>
-      <a class="path-icon niche" style="left:16.8%;top:72.1%" href="recettes-cookeo/" target="_blank" rel="noopener" title="Mes recettes Cookeo" aria-label="Ouvrir Mes recettes Cookeo">🏠</a>
-      <a class="path-icon niche" style="left:12.9%;top:83.7%" href="atelier-excel/" target="_blank" rel="noopener" title="Atelier Excel" aria-label="Ouvrir Atelier Excel">🏠</a>
-      <a class="path-icon niche" style="left:9%;top:88.5%" href="mots-croises/" target="_blank" rel="noopener" title="Mots Croisés" aria-label="Ouvrir Mots Croisés">🏠</a>
+      <a class="path-icon niche" style="left:44%;top:25%" href="https://hocus-boocus.netlify.app" target="_blank" rel="noopener" title="Hocus Boocus" aria-label="Ouvrir Hocus Boocus"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:40.1%;top:29.8%" href="decodeur-whatsapp/" target="_blank" rel="noopener" title="Décodeur WhatsApp" aria-label="Ouvrir Décodeur WhatsApp"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:36.2%;top:41.3%" href="decouverte-ia/" target="_blank" rel="noopener" title="L'IA pour tous" aria-label="Ouvrir L'IA pour tous"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:32.3%;top:43.8%" href="defi-picto/" target="_blank" rel="noopener" title="Défi Picto" aria-label="Ouvrir Défi Picto"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:28.4%;top:55.6%" href="gerer-mes-mdp/" target="_blank" rel="noopener" title="Mes mots de passe" aria-label="Ouvrir Mes mots de passe"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:24.6%;top:57.9%" href="mon-dressing/" target="_blank" rel="noopener" title="Mon dressing" aria-label="Ouvrir Mon dressing"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:20.7%;top:69.6%" href="planification-repas/" target="_blank" rel="noopener" title="Planification repas" aria-label="Ouvrir Planification repas"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:16.8%;top:72.1%" href="recettes-cookeo/" target="_blank" rel="noopener" title="Mes recettes Cookeo" aria-label="Ouvrir Mes recettes Cookeo"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:12.9%;top:83.7%" href="atelier-excel/" target="_blank" rel="noopener" title="Atelier Excel" aria-label="Ouvrir Atelier Excel"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
+      <a class="path-icon niche" style="left:9%;top:88.5%" href="mots-croises/" target="_blank" rel="noopener" title="Mots Croisés" aria-label="Ouvrir Mots Croisés"><svg class="icon-svg"><use href="#niche-icon"/></svg></a>
 
-      <a class="path-icon bowl" style="left:56%;top:25%" href="skills/charte-graphique/SKILL.md" target="_blank" rel="noopener" title="Charte graphique DTBmax" aria-label="Voir le skill Charte graphique DTBmax">🥣</a>
-      <a class="path-icon bowl" style="left:59.5%;top:29%" href="skills/jeux-html/SKILL.md" target="_blank" rel="noopener" title="Jeux HTML" aria-label="Voir le skill Jeux HTML">🥣</a>
-      <a class="path-icon bowl" style="left:62.3%;top:36%" href="skills/supports-formation/SKILL.md" target="_blank" rel="noopener" title="Supports de formation" aria-label="Voir le skill Supports de formation">🥣</a>
-      <a class="path-icon bowl" style="left:66.5%;top:41.7%" href="skills/profil-ton-de-voix/SKILL.md" target="_blank" rel="noopener" title="Mon ton de voix" aria-label="Voir le skill Mon ton de voix">🥣</a>
-      <a class="path-icon bowl" style="left:70%;top:52.7%" href="skills/buffer-social/SKILL.md" target="_blank" rel="noopener" title="Posts réseaux sociaux" aria-label="Voir le skill Posts réseaux sociaux">🥣</a>
-      <a class="path-icon bowl" style="left:73.5%;top:54.4%" href="skills/analyse-donnees/SKILL.md" target="_blank" rel="noopener" title="Analyse de données" aria-label="Voir le skill Analyse de données">🥣</a>
-      <a class="path-icon bowl" style="left:77%;top:65.4%" href="skills/leia-optimizer/SKILL.md" target="_blank" rel="noopener" title="Leia — optimisatrice de prompts" aria-label="Voir le skill Leia, optimisatrice de prompts">🥣</a>
-      <a class="path-icon bowl" style="left:80.5%;top:67.1%" href="skills/carrousel-linkedin/SKILL.md" target="_blank" rel="noopener" title="Carrousel LinkedIn" aria-label="Voir le skill Carrousel LinkedIn">🥣</a>
-      <a class="path-icon bowl" style="left:84%;top:78.1%" href="skills/creer-escape-games/SKILL.md" target="_blank" rel="noopener" title="Créer des escape games" aria-label="Voir le skill Créer des escape games">🥣</a>
-      <a class="path-icon bowl" style="left:87.5%;top:79.8%" href="skills/construire-base-grist/SKILL.md" target="_blank" rel="noopener" title="Construire une base Grist" aria-label="Voir le skill Construire une base Grist">🥣</a>
-      <a class="path-icon bowl" style="left:91%;top:89.8%" href="skills/accessibilite-rgaa/SKILL.md" target="_blank" rel="noopener" title="Accessibilité RGAA" aria-label="Voir le skill Accessibilité RGAA">🥣</a>
+      <a class="path-icon bowl" style="left:56%;top:25%" href="skills/charte-graphique/SKILL.md" target="_blank" rel="noopener" title="Charte graphique DTBmax" aria-label="Voir le skill Charte graphique DTBmax"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:59.5%;top:29%" href="skills/jeux-html/SKILL.md" target="_blank" rel="noopener" title="Jeux HTML" aria-label="Voir le skill Jeux HTML"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:62.3%;top:36%" href="skills/supports-formation/SKILL.md" target="_blank" rel="noopener" title="Supports de formation" aria-label="Voir le skill Supports de formation"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:66.5%;top:41.7%" href="skills/profil-ton-de-voix/SKILL.md" target="_blank" rel="noopener" title="Mon ton de voix" aria-label="Voir le skill Mon ton de voix"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:70%;top:52.7%" href="skills/buffer-social/SKILL.md" target="_blank" rel="noopener" title="Posts réseaux sociaux" aria-label="Voir le skill Posts réseaux sociaux"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:73.5%;top:54.4%" href="skills/analyse-donnees/SKILL.md" target="_blank" rel="noopener" title="Analyse de données" aria-label="Voir le skill Analyse de données"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:77%;top:65.4%" href="skills/leia-optimizer/SKILL.md" target="_blank" rel="noopener" title="Leia — optimisatrice de prompts" aria-label="Voir le skill Leia, optimisatrice de prompts"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:80.5%;top:67.1%" href="skills/carrousel-linkedin/SKILL.md" target="_blank" rel="noopener" title="Carrousel LinkedIn" aria-label="Voir le skill Carrousel LinkedIn"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:84%;top:78.1%" href="skills/creer-escape-games/SKILL.md" target="_blank" rel="noopener" title="Créer des escape games" aria-label="Voir le skill Créer des escape games"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:87.5%;top:79.8%" href="skills/construire-base-grist/SKILL.md" target="_blank" rel="noopener" title="Construire une base Grist" aria-label="Voir le skill Construire une base Grist"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
+      <a class="path-icon bowl" style="left:91%;top:89.8%" href="skills/accessibilite-rgaa/SKILL.md" target="_blank" rel="noopener" title="Accessibilité RGAA" aria-label="Voir le skill Accessibilité RGAA"><svg class="icon-svg"><use href="#bowl-icon"/></svg></a>
     </div>
 
     <div class="path-labels">
